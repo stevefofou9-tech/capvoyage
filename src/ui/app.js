@@ -23,7 +23,7 @@ import { dialHtml, morph } from './dial.js';
 import { createHomeScreen } from './home.js';
 import { createPlanScreen } from './plan.js';
 import { createPrepareScreen } from './prepare.js';
-import { bringToFront, clearPages, esc, historySettled, openDialog, plural, popPage, pushPage, startHistory } from './sheet.js';
+import { bringToFront, clearPages, esc, historySettled, openDialog, plural, popPage, pushPage, setupSheet, startHistory } from './sheet.js';
 import { createTripScreen } from './trip.js';
 
 const SESSION_KEY = 'capvoyage_session';
@@ -31,7 +31,7 @@ const PASSPORTS_KEY = 'capvoyage_passports';
 const LAST_EMAIL_KEY = 'capvoyage_last_email';
 const OPEN_TRIP_KEY = 'capvoyage_open_trip'; // sessionStorage : un rechargement rouvre le même voyage
 const DEMO_TRIP_ID = 'trip-cameroun-seed';
-const APP_VERSION = '2.7.1';
+const APP_VERSION = '3.0';
 // Build du code réellement chargé (app.js?v=...). Le demander au serveur ferait croire à un code
 // périmé, restauré par iOS, qu'il est à jour.
 const RUNNING_BUILD = new URL(import.meta.url).searchParams.get('v');
@@ -78,7 +78,6 @@ const store = () => (isAuthenticated() ? stores.account : stores.demo);
 // SYSTÈME DE TOASTS & ACCESSIBILITÉ DES DIALOGUES (WCAG CONFORME)
 // ==========================================================================
 const screens = {};           // { home, create, login, trip, prepare, plan, budget }
-let lastFocusedElement = null;
 
 export function showToast(message, options = {}) {
   const opts = typeof options === 'string' ? { type: options } : (options || {});
@@ -135,20 +134,6 @@ export function showToast(message, options = {}) {
   };
 }
 
-export function openAccessibleDialog(dialogElement) {
-  if (!dialogElement) return;
-  lastFocusedElement = document.activeElement;
-  openDialog(dialogElement);
-}
-
-export function closeAccessibleDialog(dialogElement) {
-  if (!dialogElement) return;
-  dialogElement.close();
-  if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
-    lastFocusedElement.focus();
-  }
-}
-
 // ==========================================================================
 // OUVERTURE
 // ==========================================================================
@@ -167,6 +152,7 @@ async function initApp() {
   initSyncQueue();
   createScreens();
   startHistory();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintStatusBar);
   setInterval(renderClock, 60000);
   document.getElementById('visitor-dial').outerHTML = dialHtml([4.05, 9.7]);
   const appHeader = document.getElementById('trip-header');
@@ -477,7 +463,6 @@ function renderPassports() {
   const passports = getPassports();
   document.querySelectorAll('input[name="passport"]').forEach(input => {
     input.checked = passports.includes(input.value);
-    input.closest('.purpose-card').classList.toggle('checked', input.checked);
   });
 }
 
@@ -555,7 +540,7 @@ function describeVersion(summary) {
     ? new Date(summary.updatedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
     : 'date inconnue';
   const last = summary.lastExpenseDate ? ` (dernière le ${formatDateFr(summary.lastExpenseDate)})` : '';
-  return `Modifiée le ${when} · ${summary.expenses} dépense(s)${last} · ${summary.activities} activité(s) · ${summary.todos} tâche(s)`;
+  return `Modifiée le ${when} · ${plural(summary.expenses, 'dépense')}${last} · ${plural(summary.activities, 'activité')} · ${plural(summary.todos, 'tâche')}`;
 }
 
 function openConflictDialog() {
@@ -570,7 +555,7 @@ function openConflictDialog() {
   const localIsNewer = (mine.updatedAt || '') > (server.updatedAt || '');
   document.getElementById('conflict-local-tag').hidden = !localIsNewer;
   document.getElementById('conflict-server-tag').hidden = localIsNewer;
-  openAccessibleDialog(dialog);
+  openDialog(dialog);
 }
 
 function keepLocalVersion() {
@@ -591,24 +576,24 @@ async function openHistoryDialog() {
   }
   const res = await fetch(`/api/trip/history?tripId=${encodeURIComponent(state.trip.id)}`, { headers: authHeaders() }).catch(() => null);
   if (!res || !res.ok) {
-    showToast('Historique indisponible : vérifiez votre connexion.', { type: 'warning' });
+    showToast('Historique indisponible : vérifie ta connexion.', { type: 'warning' });
     return;
   }
   const { versions } = await res.json();
   const list = document.getElementById('history-list');
-  list.innerHTML = versions.length ? '' : '<p class="empty-hint">Aucune version précédente pour l\'instant.</p>';
+  list.innerHTML = versions.length ? '' : '<p class="c-empty">Aucune version précédente pour l\'instant.</p>';
   versions.forEach(v => {
-    const card = document.createElement('div');
-    card.className = 'version-card';
+    const card = document.createElement('section');
+    card.className = 'c-card';
     card.innerHTML = `
-      <h4>${v.kind === 'refusee' ? 'Copie non retenue' : 'Ancienne version'}</h4>
-      <p class="subtitle">${esc(describeVersion(v.summary))}</p>
-      <button type="button" class="btn btn-secondary">Restaurer</button>
+      <h3>${v.kind === 'refusee' ? 'Copie non retenue' : 'Ancienne version'}</h3>
+      <p class="c-sub">${esc(describeVersion(v.summary))}</p>
+      <button type="button" class="c-btn is-soft">Restaurer</button>
     `;
     card.querySelector('button').addEventListener('click', () => restoreFromHistory(v.id));
     list.appendChild(card);
   });
-  openAccessibleDialog(document.getElementById('dialog-history'));
+  openDialog(document.getElementById('dialog-history'));
 }
 
 async function restoreFromHistory(historyId) {
@@ -620,7 +605,7 @@ async function restoreFromHistory(historyId) {
     body: JSON.stringify({ tripId: state.trip.id, historyId })
   }).catch(() => null);
   if (!res || !res.ok) {
-    showToast('La restauration a échoué : vérifiez votre connexion.', { type: 'error' });
+    showToast('La restauration a échoué : vérifie ta connexion.', { type: 'error' });
     return;
   }
   const { trip } = await res.json();
@@ -628,7 +613,7 @@ async function restoreFromHistory(historyId) {
   state.trip = trip;
   state.writes++;
   stores.account.put(trip);
-  closeAccessibleDialog(document.getElementById('dialog-history'));
+  document.getElementById('dialog-history').close();
   renderAll();
   showToast('Version restaurée.', { type: 'success' });
 }
@@ -637,14 +622,12 @@ function setupVersionDialogs() {
   const conflict = document.getElementById('dialog-sync-conflict');
   document.getElementById('btn-keep-server').addEventListener('click', () => {
     state.syncQueue.dismissConflict(state.trip.id);
-    closeAccessibleDialog(conflict);
+    conflict.close();
   });
   document.getElementById('btn-keep-local').addEventListener('click', () => {
-    closeAccessibleDialog(conflict);
+    conflict.close();
     keepLocalVersion();
   });
-  document.getElementById('btn-conflict-later').addEventListener('click', () => closeAccessibleDialog(conflict));
-  document.getElementById('btn-close-history').addEventListener('click', () => closeAccessibleDialog(document.getElementById('dialog-history')));
 }
 
 function renderSyncIndicator(status) {
@@ -820,7 +803,7 @@ function setupEventListeners() {
 
   // Détection du statut réseau (En ligne / Hors-ligne)
   window.addEventListener('offline', () => {
-    showToast('Mode hors ligne activé : vos modifications sont sauvegardées sur votre appareil', 'warning');
+    showToast('Mode hors ligne activé : tes modifications sont gardées sur cet appareil', 'warning');
   });
   window.addEventListener('online', async () => {
     await flushSync();
@@ -829,29 +812,10 @@ function setupEventListeners() {
     }
   });
 
-  // Fermeture automatique au clic sur le backdrop (les feuilles du budget se gèrent elles-mêmes) et restauration focus
-  document.querySelectorAll('.app-dialog').forEach(dialog => {
-    dialog.addEventListener('click', (e) => {
-      // Le fond est le <dialog> lui-même. Une case activée au clavier émet un clic en (0, 0) :
-      // sans ce test, elle fermait la fenêtre.
-      if (e.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      const isInDialog = (
-        e.clientX >= rect.left &&
-        e.clientX <= rect.right &&
-        e.clientY >= rect.top &&
-        e.clientY <= rect.bottom
-      );
-      if (!isInDialog) {
-        dialog.close();
-      }
-    });
-
-    dialog.addEventListener('close', () => {
-      if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
-        lastFocusedElement.focus();
-      }
-    });
+  // Compte, partage, versions, conflit : le voile, la poignée et le retour les ferment
+  document.querySelectorAll('#dialog-user-profile, #dialog-share, #dialog-history, #dialog-sync-conflict').forEach(dialog => {
+    setupSheet(dialog);
+    dialog.addEventListener('click', event => { if (event.target.closest('[data-act="close"]')) dialog.close(); });
   });
 
   document.getElementById('btn-login').addEventListener('click', () => screens.login.open());
@@ -862,10 +826,7 @@ function setupEventListeners() {
   // 4. Onglets
   elements.tabButtons.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 
-  const closeProfile = () => elements.dialogUserProfile.close();
-  document.getElementById('btn-close-profile').addEventListener('click', closeProfile);
-  document.getElementById('btn-close-profile-dialog').addEventListener('click', closeProfile);
-  document.getElementById('btn-profile-logout').addEventListener('click', () => { closeProfile(); logoutUser(); });
+  document.getElementById('btn-profile-logout').addEventListener('click', () => { elements.dialogUserProfile.close(); logoutUser(); });
 
   setupShareDialog();
   setupPassports();
@@ -951,7 +912,6 @@ function renderShareDialog(sharing) {
   document.getElementById('share-status-label').textContent = enabled ? 'Lien de partage activé' : 'Lien de partage désactivé';
   dialog.querySelectorAll('input[name="share-section"]').forEach(input => {
     input.checked = !!sharing?.sections?.[input.value];
-    input.closest('.purpose-card').classList.toggle('checked', input.checked);
   });
   document.getElementById('share-link-input').value = enabled ? getShareUrl(sharing.token) : '';
   document.getElementById('share-link-group').hidden = !enabled;
@@ -979,21 +939,19 @@ async function updateSharing(changes) {
 
 function openShareDialog() {
   if (!isAuthenticated()) {
-    showToast('Créez votre compte (gratuit, sans mot de passe) pour partager votre propre voyage.', { type: 'info', duration: 6000 });
+    showToast('Crée ton compte (gratuit, sans mot de passe) pour partager ton propre voyage.', { type: 'info', duration: 6000 });
     return;
   }
   if (!navigator.onLine) {
-    showToast('Le partage se configure en ligne. Réessayez une fois connecté.', { type: 'warning' });
+    showToast('Le partage se configure en ligne. Réessaie une fois connecté.', { type: 'warning' });
     return;
   }
   renderShareDialog(state.trip.sharing);
-  openAccessibleDialog(document.getElementById('dialog-share'));
+  openDialog(document.getElementById('dialog-share'));
 }
 
 function setupShareDialog() {
   const dialog = document.getElementById('dialog-share');
-  if (!dialog) return;
-  const close = () => closeAccessibleDialog(dialog);
   const withErrorToast = (fn) => async (...args) => {
     try {
       await fn(...args);
@@ -1002,9 +960,6 @@ function setupShareDialog() {
       renderShareDialog(state.trip?.sharing);
     }
   };
-
-  document.getElementById('btn-close-share-dialog').addEventListener('click', close);
-  document.getElementById('btn-done-share').addEventListener('click', close);
 
   document.getElementById('share-enabled-toggle').addEventListener('change', withErrorToast(async (e) => {
     const sharing = await updateSharing({ enabled: e.target.checked });
@@ -1024,7 +979,7 @@ function setupShareDialog() {
       showToast('Lien copié dans le presse-papier !', { type: 'success' });
     } catch (e) {
       document.getElementById('share-link-input').select();
-      showToast('Copiez le lien sélectionné (Ctrl+C ou appui long).', { type: 'info' });
+      showToast('Copie le lien sélectionné (Ctrl+C ou appui long).', { type: 'info' });
     }
   });
 
@@ -1084,7 +1039,7 @@ function openAccount() {
   document.getElementById('profile-email-display').textContent = isAuthenticated() ? state.session.email : 'Sans compte, sur cet appareil';
   document.getElementById('btn-profile-logout').hidden = !isAuthenticated();
   renderPassports();
-  openAccessibleDialog(elements.dialogUserProfile);
+  openDialog(elements.dialogUserProfile);
 }
 
 /** Bouton retour d'un voyage. Un visiteur invité par un lien quitte le voyage partagé pour CapVoyage. */

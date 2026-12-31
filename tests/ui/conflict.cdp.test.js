@@ -25,7 +25,7 @@ test('TC-SYNC-UI : conflit explicite, choix de la version en ligne, puis restaur
     await page.waitFor(`document.getElementById('home-view').textContent.includes('Modifié sur un autre appareil')`);
     await openFirstTrip(page);
     await page.waitFor(`document.getElementById('dialog-sync-conflict').open`);
-    const overflow = await page.evaluate(`document.querySelector('#dialog-sync-conflict .dialog-content').scrollWidth > document.querySelector('#dialog-sync-conflict .dialog-content').clientWidth + 1`);
+    const overflow = await page.evaluate(`document.querySelector('#dialog-sync-conflict .c-content').scrollWidth > document.querySelector('#dialog-sync-conflict .c-content').clientWidth + 1`);
     assert.equal(overflow, false);
     await page.evaluate(`document.getElementById('btn-keep-server').click(); true`);
     assert.equal(server.dbService.getTripById(trip.id).totalBudget, 5000);
@@ -33,7 +33,7 @@ test('TC-SYNC-UI : conflit explicite, choix de la version en ligne, puis restaur
     // La copie écartée reste restaurable
     await page.evaluate(`document.getElementById('btn-trip-settings').click(); document.querySelector('#dialog-trip [data-act="history"]').click(); true`);
     await page.waitFor(`document.getElementById('dialog-history').open`);
-    await page.evaluate(`[...document.querySelectorAll('#history-list .version-card')].find(c => c.textContent.includes('Copie non retenue')).querySelector('button').click(); true`);
+    await page.evaluate(`[...document.querySelectorAll('#history-list .c-card')].find(c => c.textContent.includes('Copie non retenue')).querySelector('button').click(); true`);
     await page.waitFor(`!document.getElementById('dialog-history').open`);
     assert.equal(server.dbService.getTripById(trip.id).totalBudget, 100);
     assert.deepEqual(page.errors.filter(e => !e.includes('409')), []);

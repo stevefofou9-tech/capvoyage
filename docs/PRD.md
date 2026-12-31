@@ -1,9 +1,9 @@
 # 📄 Product Requirements Document (PRD)
 ## Projet : CapVoyage (ex « Planning Voyage PAYS »)
 **Méthodologie :** Spec-Driven Development (SDD)
-**Version :** 2.6.0
+**Version :** 3.0.0
 **Date :** 31/12/2026
-**Statut :** v2.0, v2.1 et v2.2 implémentées et testées (24/10/2026) ; v2.3 (lot 0) en ligne depuis le 31/12/2026 ; v2.4 (lot 1) en ligne depuis le 31/12/2026 ; v2.5 (lot 2, publication A) en ligne depuis le 31/12/2026 ; **v2.6 (publication B) construite et testée le 31/12/2026, pas encore en ligne** ; v3.0 validée, à construire
+**Statut :** v2.0, v2.1 et v2.2 implémentées et testées (24/10/2026) ; v2.3 (lot 0) en ligne depuis le 31/12/2026 ; v2.4 (lot 1) en ligne depuis le 31/12/2026 ; v2.5 (lot 2, publication A) en ligne depuis le 31/12/2026 ; v2.6 (publication B) et v2.7 (retours) en ligne depuis le 31/12/2026 ; v3.0 (publication C) construite et testée le 31/12/2026
 
 > **Historique**
 > - v1.0.0 (18/10/2026) : périmètre initial (modules 1 à 6).
@@ -329,7 +329,7 @@ Fonctionnalité: Pas de perte hors-ligne
     Quand l'ordinateur enregistre une modification
     Et que le téléphone enregistre ensuite une modification basée sur l'ancienne version
     Alors le téléphone reçoit la version serveur et l'indicateur affiche "Conflit"
-    Et l'action "Restaurer ma version" reste disponible
+    Et la version du téléphone reste proposée
 ```
 
 ### Scénario 7 : Démo isolée (REQ-SEC-3)

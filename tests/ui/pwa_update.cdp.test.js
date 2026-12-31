@@ -96,7 +96,8 @@ describe('Suite Mises à jour PWA (TC-PWA, Chrome headless via CDP)', { skip: ch
     // Fenêtre fermée : retour au premier plan → rechargement discret
     await page.evaluate(`document.getElementById('dialog-user-profile').close(); document.activeElement.blur(); document.dispatchEvent(new Event('visibilitychange')); true`);
     await page.waitFor(`window.__marker === undefined`, 15000);
-    await page.waitFor(`document.getElementById('view-app').classList.contains('active')`);
+    // La page rechargée a lu son numéro de version : publier avant lui ferait passer la publication 2 inaperçue
+    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && /build/.test(document.getElementById('profile-version-label').textContent)`);
     assert.equal(await page.evaluate(`document.getElementById('update-banner').hidden`), true);
 
     // Clic explicite sur « Actualiser » (une fenêtre ouverte empêche le rechargement silencieux)
@@ -158,6 +159,7 @@ describe('Suite Mises à jour PWA (TC-PWA, Chrome headless via CDP)', { skip: ch
     await page.evaluate(`localStorage.setItem('capvoyage_pending_test', 'modification en attente'); true`);
     const before = await page.evaluate(`Object.keys(localStorage).sort()`);
 
+    await sleep(1000); // le Service Worker range les réponses après coup : une écriture en vol recréerait le cache vidé
     await page.goto(server.base + '/reset?noredirect=1');
     await page.waitFor(`document.getElementById('reset-status').textContent.includes('Terminé')`);
     assert.equal(await page.evaluate(`navigator.serviceWorker.getRegistrations().then(r => r.length)`), 0);

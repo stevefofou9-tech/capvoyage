@@ -145,7 +145,7 @@ components:
 
 Décision : [ADR-011](docs/adr/ADR-011-design-system-v3.md), validée le 31/12/2026. Référence vivante : [`prototypes/E-system.html`](prototypes/E-system.html) (jetons et composants, tous états, deux thèmes). Parcours : [`prototypes/E-premium.html`](prototypes/E-premium.html). Valeurs complètes : [`prototypes/e/cap.css`](prototypes/e/cap.css).
 
-> **Migration presque finie.** Voyage, accueil, création, page des visiteurs et connexion suivent ce document. Il reste le partage, le compte, les versions et le conflit, refaits en publication C ([spécification](docs/sdd/08_spec_lot2_front.md)). Maquette de la « Direction 1 » : [`prototypes/F-identite.html`](prototypes/F-identite.html).
+> **Toute l'application suit ce document** (v3.0), en clair et en sombre selon le réglage du téléphone. Spécification : [lot 2](docs/sdd/08_spec_lot2_front.md). Maquette de la « Direction 1 » : [`prototypes/F-identite.html`](prototypes/F-identite.html).
 
 ## Overview
 
@@ -167,6 +167,8 @@ CapVoyage aide à préparer un voyage, puis à tenir son budget sur place, d'une
 - **Voyage** : sept fonds profonds, texte blanc à 7:1, communs aux deux thèmes. Deux voyages de la liste ne partagent pas la même couleur tant qu'il en reste.
 
 Contrastes : 4,5:1 pour le texte, 7:1 pour les montants et textes clés, dans les deux thèmes.
+
+**Ce que le sombre ajuste en plus des rôles :** dans une feuille, les aplats prennent le ton du trait (`surface` = `line`), sinon ils disparaissent sur `raised` ; une couleur de voyage utilisée en texte ou en trait sur le fond (onglet actif, fil du programme) est éclaircie avec `ink`.
 
 ## Typography
 

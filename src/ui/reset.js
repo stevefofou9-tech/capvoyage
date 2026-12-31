@@ -9,7 +9,7 @@ async function refreshApp() {
   // Hors connexion, supprimer le cache rendrait l'application inutilisable : on s'abstient.
   const probe = await fetch('/api/health', { cache: 'no-store' }).catch(() => null);
   if (!probe || !probe.ok) {
-    status.textContent = "Pas de connexion Internet : rien n'a été modifié. Réessayez dès que vous avez du réseau.";
+    status.textContent = "Pas de connexion Internet : rien n'a été modifié. Réessaie dès que tu as du réseau.";
     continueLink.hidden = false;
     return;
   }
@@ -23,7 +23,7 @@ async function refreshApp() {
     await Promise.all(keys.filter(key => key.startsWith('capvoyage-cache-')).map(key => caches.delete(key)));
   }
 
-  status.textContent = '✅ Terminé. Ouverture de la dernière version…';
+  status.textContent = 'Terminé. Ouverture de la dernière version…';
   continueLink.hidden = false;
   // ?noredirect=1 : reste sur la page (diagnostic, tests)
   if (!new URLSearchParams(window.location.search).has('noredirect')) {
@@ -32,6 +32,6 @@ async function refreshApp() {
 }
 
 refreshApp().catch(() => {
-  status.textContent = "L'actualisation a échoué. Fermez puis rouvrez l'application.";
+  status.textContent = "L'actualisation a échoué. Ferme puis rouvre l'application.";
   continueLink.hidden = false;
 });

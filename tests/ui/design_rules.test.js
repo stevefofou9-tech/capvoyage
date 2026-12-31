@@ -9,15 +9,6 @@ const HEX = /#[0-9a-fA-F]{3,8}\b/g;
 const RGB = /\brgba?\(/g;
 
 describe('Règles de design (TC-UX-008)', () => {
-  test('le bloc v2.1 n\'utilise que des tokens (aucune couleur ni rgba en dur)', () => {
-    const start = css.indexOf('v2.1 (DÉBUT)');
-    const end = css.indexOf('/* v2.1 (FIN) */');
-    assert.ok(start > 0 && end > start, 'bloc v2.1 introuvable');
-    const block = css.slice(start, end).replace(/\/\*[\s\S]*?\*\//g, '');
-    assert.deepEqual(block.match(HEX) || [], []);
-    assert.deepEqual(block.match(/rgba?\(/g) || [], []);
-  });
-
   test('aucune couleur en dur hors du :root', () => {
     const outside = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:root\s*\{[^}]*\}/, '');
     assert.deepEqual([...(outside.match(HEX) || []), ...(outside.match(RGB) || [])], [], 'utiliser les variables du :root');
@@ -58,28 +49,39 @@ describe('Design system « Cap » : jetons et cliquets (TC-UX-009)', () => {
     assert.deepEqual(orphans, [], `variables non définies : ${orphans.join(', ')}`);
   });
 
-  test('les contrastes des couleurs de texte tiennent sur leur fond', () => {
-    const val = name => {
-      const raw = rootBlock.match(new RegExp(`${name}:\\s*([^;]+);`))[1].trim();
-      const ref = raw.match(/^var\((--[a-z0-9-]+)\)$/);
-      if (ref) return val(ref[1]);
-      return raw.length === 4 ? '#' + [...raw.slice(1)].map(c => c + c).join('') : raw;
-    };
-    const lum = hex => {
-      const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
-    // Texte et montants clés : 7:1. Le reste : 4,5:1. Icônes de catégorie : 3:1 (non textuel).
-    const check = (pairs, min) => pairs.map(([fg, bg]) => [fg, bg, ratio(val(fg), val(bg))]).filter(([, , r]) => r < min)
-      .map(([fg, bg, r]) => `${fg} sur ${bg} : ${r.toFixed(2)} (minimum ${min})`);
-    const cats = ['food', 'train', 'home', 'ticket', 'bag', 'heart', 'wifi', 'more'].map(c => ['--on-cat', `--c-${c}`]);
-    assert.deepEqual([
-      ...check([['--ink', '--bg'], ['--ink', '--surface'], ['--ink-2', '--bg'], ['--neg', '--bg'], ['--on-bar', '--bar']], 7),
-      ...check([['--ink-2', '--surface'], ['--ink-2', '--line'], ['--action', '--bg'], ['--on-action', '--action'], ['--on-action', '--action-press'],
-        ['--ok', '--ok-soft'], ['--warn', '--warn-soft'], ['--neg', '--neg-soft'], ['--on-action', '--neg'], ['--on-action', '--ok']], 4.5),
-      ...check([...cats, ['--edge', '--bg'], ['--edge', '--surface']], 3)
-    ], []);
+  // Thème sombre : mêmes rôles, d'autres valeurs. TC-CAP-015.
+  const darkRoot = stripped.match(/@media \(prefers-color-scheme: dark\) \{\s*:root \{([\s\S]*?)\}/)[1];
+  const roles = block => Object.fromEntries([...block.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)].map(m => [m[1], m[2].trim()]));
+  const themes = { clair: roles(rootBlock), sombre: { ...roles(rootBlock), ...roles(darkRoot) } };
+
+  for (const [theme, tokens] of Object.entries(themes)) {
+    test(`les contrastes des couleurs de texte tiennent sur leur fond, thème ${theme}`, () => {
+      const val = name => {
+        const raw = tokens[name];
+        const ref = raw.match(/^var\((--[a-z0-9-]+)\)$/);
+        if (ref) return val(ref[1]);
+        return raw.length === 4 ? '#' + [...raw.slice(1)].map(c => c + c).join('') : raw;
+      };
+      const lum = hex => {
+        const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+      // Texte et montants clés : 7:1. Le reste : 4,5:1. Icônes de catégorie : 3:1 (non textuel).
+      const check = (pairs, min) => pairs.map(([fg, bg]) => [fg, bg, ratio(val(fg), val(bg))]).filter(([, , r]) => r < min)
+        .map(([fg, bg, r]) => `${fg} sur ${bg} : ${r.toFixed(2)} (minimum ${min})`);
+      const cats = ['food', 'train', 'home', 'ticket', 'bag', 'heart', 'wifi', 'more'].map(c => ['--on-cat', `--c-${c}`]);
+      assert.deepEqual([
+        ...check([['--ink', '--bg'], ['--ink', '--surface'], ['--ink', '--raised'], ['--ink-2', '--bg'], ['--neg', '--bg'], ['--on-bar', '--bar']], 7),
+        ...check([['--ink-2', '--surface'], ['--ink-2', '--line'], ['--action', '--bg'], ['--action', '--raised'], ['--on-action', '--action'], ['--on-action', '--action-press'],
+          ['--ok', '--ok-soft'], ['--warn', '--warn-soft'], ['--neg', '--neg-soft'], ['--on-action', '--neg'], ['--on-action', '--ok']], 4.5),
+        ...check([...cats, ['--edge', '--bg'], ['--edge', '--surface']], 3)
+      ], []);
+    });
+  }
+
+  test('plus aucun nom de jeton « Soleil »', () => {
+    assert.deepEqual(stripped.match(/var\(--(paper|sunken|accent|line-strong|ink-3|pos|primary|bg-main|bg-card|text-main|text-muted|radius|shadow|font-body|font-display|f-body|f-head)[a-z-]*\)/g) || [], []);
   });
 
   test('aucun border-radius en valeur fixe hors :root (toujours un jeton)', () => {

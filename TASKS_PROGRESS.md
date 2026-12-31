@@ -337,14 +337,15 @@ pie title Répartition de l'avancement des phases
 
 ---
 
-### Phase 21 : Lot 2, tout le front en « Cap » (🟡 Publication A en ligne, B construite)
+### Phase 21 : Lot 2, tout le front en « Cap » (🟡 Construit, recettes à faire)
 - [x] **Spécification** : [`docs/sdd/08_spec_lot2_front.md`](docs/sdd/08_spec_lot2_front.md), PRD module 10, module de test 29.
 - [x] **Publication A (v2.5)** : en-tête, trois onglets avec « + », Préparer, Programme, réglages du voyage, étapes, « Avec qui », suppression récupérable 30 jours, geste retour.
 - [x] **Nettoyage** : onglet Contacts, `.ics`, modèles, blocs horaires, filtres, import de contacts.
 - [ ] **Recette** de la publication A sur Android : REC-37 et REC-38.
-- [x] **Publication B (v2.6)** : accueil, Mon année, création en quatre questions, page des visiteurs, connexion, et « Direction 1 » sur tous les écrans du voyage. Pas en ligne.
+- [x] **Publication B (v2.6)** : accueil, Mon année, création en quatre questions, page des visiteurs, connexion, et « Direction 1 » sur tous les écrans du voyage.
 - [ ] **Recette** de la publication B sur Android : REC-39, REC-40 et REC-42.
-- [ ] **Publication C (v3.0)** : thème sombre et finitions.
+- [x] **Publication C (v3.0)** : thème sombre, partage, compte, versions et conflit en feuilles « Cap », anciens styles supprimés.
+- [ ] **Recette** de la publication C sur Android : REC-41.
 
 ---
 

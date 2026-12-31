@@ -8,6 +8,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.webmanifest">
+  <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
   <link rel="preload" href="fonts/onest-v11-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -100,153 +101,113 @@
   </dialog>
 
   <!-- ======================================================== -->
-  <!-- MODALES DE DIALOGUE (<dialog>) -->
+  <!-- COMPTE, PARTAGE, VERSIONS : feuilles remplies par app.js -->
   <!-- ======================================================== -->
-
-  <!-- Modale Profil Utilisateur & Multi-Voyages V3 -->
-  <dialog id="dialog-user-profile" class="app-dialog">
-    <div class="dialog-content modal-profile">
-      <div class="dialog-header">
-        <h3><span class="ic-slot" data-icon="user" aria-hidden="true"></span> Mon compte</h3>
-        <button class="dialog-close" id="btn-close-profile-dialog" aria-label="Fermer la boîte de dialogue">&times;</button>
-      </div>
-
-      <fieldset class="share-sections" id="passports-fieldset">
+  <dialog id="dialog-user-profile" class="c-dialog" aria-label="Mon compte">
+    <div class="c-content" tabindex="-1" autofocus>
+      <button type="button" class="c-grab" data-act="close" aria-label="Fermer"></button>
+      <h2 class="c-title">Mon compte</h2>
+      <p class="c-sub c-center" id="profile-email-display"></p>
+      <fieldset class="c-group" id="passports-fieldset">
         <legend>Mon passeport (facultatif)</legend>
-        <p class="subtitle">Pour ne rappeler un visa que lorsqu'il en faut un.</p>
-        <div class="purposes-selection-grid">
-          <label class="purpose-card">
-            <input type="checkbox" name="passport" value="FR" />
-            <div class="purpose-title">Français</div>
-          </label>
-          <label class="purpose-card">
-            <input type="checkbox" name="passport" value="CM" />
-            <div class="purpose-title">Camerounais</div>
-          </label>
+        <p class="c-sub">Pour ne rappeler un visa que lorsqu'il en faut un.</p>
+        <div class="c-chips is-wrap">
+          <label class="c-chip"><input type="checkbox" class="sr-only" name="passport" value="FR">Français</label>
+          <label class="c-chip"><input type="checkbox" class="sr-only" name="passport" value="CM">Camerounais</label>
         </div>
       </fieldset>
-
-      <div class="profile-version-row">
-        <small id="profile-version-label"></small>
-        <button type="button" class="btn-link" id="btn-profile-refresh"><span class="ic-slot" data-icon="swap" aria-hidden="true"></span> Actualiser l'app</button>
+      <div class="c-version">
+        <p class="c-sub" id="profile-version-label"></p>
+        <button type="button" class="c-link" id="btn-profile-refresh"><span class="ic-slot" data-icon="swap" data-icon-size="20" aria-hidden="true"></span>Actualiser l'app</button>
       </div>
-      <div class="dialog-actions space-between">
-        <p class="dialog-hint" id="profile-email-display"></p>
-        <button type="button" class="btn btn-outline-danger" id="btn-profile-logout">
-          <span class="ic-slot" data-icon="logout" aria-hidden="true"></span> Déconnexion
-        </button>
-        <button type="button" class="btn btn-secondary" id="btn-close-profile">
-          Fermer
-        </button>
-      </div>
+      <button type="button" class="c-btn is-danger" id="btn-profile-logout"><span class="ic-slot" data-icon="logout" data-icon-size="24" aria-hidden="true"></span>Déconnexion</button>
     </div>
   </dialog>
 
   <!-- Partage paramétrable en lecture seule (ADR-006) -->
-  <dialog id="dialog-share" class="app-dialog" aria-labelledby="dialog-share-title">
-    <div class="dialog-content">
-      <div class="dialog-header">
-        <h3 id="dialog-share-title"><span class="ic-slot" data-icon="link" aria-hidden="true"></span> Partager mon voyage</h3>
-        <button class="dialog-close" id="btn-close-share-dialog" aria-label="Fermer la boîte de dialogue">&times;</button>
+  <dialog id="dialog-share" class="c-dialog" aria-label="Partager mon voyage">
+    <div class="c-content" tabindex="-1" autofocus>
+      <button type="button" class="c-grab" data-act="close" aria-label="Fermer"></button>
+      <h2 class="c-title">Partager mon voyage</h2>
+      <label class="c-row c-choose">
+        <span class="c-main"><b id="share-status-label">Lien de partage désactivé</b><small>Les personnes qui ont le lien voient les sections choisies, en lecture seule, sans compte.</small></span>
+        <input type="checkbox" class="sr-only" id="share-enabled-toggle" role="switch">
+        <span class="c-switch" aria-hidden="true"></span>
+      </label>
+      <div id="share-link-group">
+        <label class="c-field"><span class="sr-only">Lien à envoyer</span><input type="text" id="share-link-input" readonly></label>
+        <button type="button" class="c-btn" id="btn-copy-share-link">Copier le lien</button>
       </div>
-      <div class="dialog-form">
-        <label class="share-toggle-row" for="share-enabled-toggle">
-          <input type="checkbox" id="share-enabled-toggle" role="switch" />
-          <span>
-            <strong id="share-status-label">Lien de partage désactivé</strong>
-            <span class="subtitle">Les personnes qui ont le lien voient les sections choisies, en lecture seule, sans compte.</span>
-          </span>
-        </label>
-
-        <div class="form-group" id="share-link-group">
-          <label for="share-link-input">Lien à envoyer</label>
-          <div class="share-link-row">
-            <input type="text" id="share-link-input" readonly />
-            <button type="button" class="btn btn-primary" id="btn-copy-share-link">Copier</button>
-          </div>
-        </div>
-
-        <fieldset class="share-sections" id="share-sections-fieldset">
-          <legend>Sections partagées</legend>
-          <div class="purposes-selection-grid">
-            <label class="purpose-card">
-              <input type="checkbox" name="share-section" value="planning" />
-              <div class="purpose-icon"><span class="ic-slot" data-icon="calendar" aria-hidden="true"></span></div>
-              <div class="purpose-title">Programme</div>
-              <div class="purpose-desc">Journées, villes étapes et activités.</div>
-            </label>
-            <label class="purpose-card">
-              <input type="checkbox" name="share-section" value="todos" />
-              <div class="purpose-icon"><span class="ic-slot" data-icon="checklist" aria-hidden="true"></span></div>
-              <div class="purpose-title">Préparer</div>
-              <div class="purpose-desc">Formalités, santé, valise.</div>
-            </label>
-            <label class="purpose-card">
-              <input type="checkbox" name="share-section" value="budget" />
-              <div class="purpose-icon"><span class="ic-slot" data-icon="wallet" aria-hidden="true"></span></div>
-              <div class="purpose-title">Budget</div>
-              <div class="purpose-desc">Budget prévu et dépenses.</div>
-            </label>
-            <label class="purpose-card">
-              <input type="checkbox" name="share-section" value="contacts" />
-              <div class="purpose-icon"><span class="ic-slot" data-icon="users" aria-hidden="true"></span></div>
-              <div class="purpose-title">Avec qui</div>
-              <div class="purpose-desc">Personnes, téléphones et participants des activités.</div>
-            </label>
-          </div>
-        </fieldset>
-
-        <div class="dialog-actions space-between">
-          <button type="button" class="btn btn-secondary" id="btn-regenerate-share-link"><span class="ic-slot" data-icon="undo" aria-hidden="true"></span> Régénérer le lien</button>
-          <button type="button" class="btn btn-secondary" id="btn-done-share">Terminé</button>
-        </div>
-      </div>
+      <fieldset class="c-group" id="share-sections-fieldset">
+        <legend>Sections partagées</legend>
+        <ul class="c-list">
+          <li><label class="c-row c-choose">
+            <span class="c-disc c-plain"><span class="ic-slot" data-icon="calendar" data-icon-size="24" aria-hidden="true"></span></span>
+            <span class="c-main"><b>Programme</b><small>Journées, villes étapes et activités</small></span>
+            <input type="checkbox" class="sr-only" name="share-section" value="planning">
+            <span class="c-check"><span class="ic-slot" data-icon="check" data-icon-size="18" aria-hidden="true"></span></span>
+          </label></li>
+          <li><label class="c-row c-choose">
+            <span class="c-disc c-plain"><span class="ic-slot" data-icon="checklist" data-icon-size="24" aria-hidden="true"></span></span>
+            <span class="c-main"><b>Préparer</b><small>Formalités, santé, valise</small></span>
+            <input type="checkbox" class="sr-only" name="share-section" value="todos">
+            <span class="c-check"><span class="ic-slot" data-icon="check" data-icon-size="18" aria-hidden="true"></span></span>
+          </label></li>
+          <li><label class="c-row c-choose">
+            <span class="c-disc c-plain"><span class="ic-slot" data-icon="wallet" data-icon-size="24" aria-hidden="true"></span></span>
+            <span class="c-main"><b>Budget</b><small>Budget prévu et dépenses</small></span>
+            <input type="checkbox" class="sr-only" name="share-section" value="budget">
+            <span class="c-check"><span class="ic-slot" data-icon="check" data-icon-size="18" aria-hidden="true"></span></span>
+          </label></li>
+          <li><label class="c-row c-choose">
+            <span class="c-disc c-plain"><span class="ic-slot" data-icon="users" data-icon-size="24" aria-hidden="true"></span></span>
+            <span class="c-main"><b>Avec qui</b><small>Personnes, téléphones, participants des activités</small></span>
+            <input type="checkbox" class="sr-only" name="share-section" value="contacts">
+            <span class="c-check"><span class="ic-slot" data-icon="check" data-icon-size="18" aria-hidden="true"></span></span>
+          </label></li>
+        </ul>
+      </fieldset>
+      <button type="button" class="c-link" id="btn-regenerate-share-link"><span class="ic-slot" data-icon="undo" data-icon-size="20" aria-hidden="true"></span>Régénérer le lien</button>
     </div>
   </dialog>
 
-  <!-- Conteneur des Toasts de notifications & Undo non bloquants -->
-  <!-- Mise à jour disponible (ADR-009) -->
-  <div id="update-banner" class="update-banner" role="status" hidden>
-    <span> Nouvelle version disponible</span>
-    <button type="button" class="btn btn-secondary btn-sm" id="btn-update-now">Actualiser</button>
-  </div>
-
-  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
-
-  <!-- Script applicatif modulaire -->
   <!-- Conflit de synchronisation : deux copies, un choix explicite -->
-  <dialog id="dialog-sync-conflict" class="app-dialog" aria-labelledby="conflict-title">
-    <div class="dialog-content">
-      <div class="dialog-header">
-        <h3 id="conflict-title">Deux versions de votre voyage</h3>
-      </div>
-      <p class="subtitle">Il a été modifié ailleurs alors que ce téléphone avait des changements pas encore envoyés. Laquelle garder ? L'autre reste dans « Versions précédentes », dans les réglages du voyage.</p>
-      <div class="version-card">
-        <h4>En ligne <span id="conflict-server-tag" class="version-tag" hidden>La plus récente</span></h4>
-        <p class="subtitle" id="conflict-server-summary"></p>
-        <button type="button" class="btn btn-secondary" id="btn-keep-server">Garder la version en ligne</button>
-      </div>
-      <div class="version-card">
-        <h4>Sur ce téléphone <span id="conflict-local-tag" class="version-tag" hidden>La plus récente</span></h4>
-        <p class="subtitle" id="conflict-local-summary"></p>
-        <button type="button" class="btn btn-secondary" id="btn-keep-local">Garder celle de ce téléphone</button>
-      </div>
-      <div class="dialog-actions">
-        <button type="button" class="btn-link" id="btn-conflict-later">Décider plus tard</button>
-      </div>
+  <dialog id="dialog-sync-conflict" class="c-dialog" aria-label="Deux versions de ton voyage">
+    <div class="c-content" tabindex="-1" autofocus>
+      <button type="button" class="c-grab" data-act="close" aria-label="Fermer"></button>
+      <h2 class="c-title">Deux versions de ton voyage</h2>
+      <p class="c-sub">Il a été modifié ailleurs alors que ce téléphone avait des changements pas encore envoyés. Laquelle garder ? L'autre reste dans « Versions précédentes », dans les réglages du voyage.</p>
+      <section class="c-card">
+        <h3>En ligne <span id="conflict-server-tag" class="c-tag" hidden>La plus récente</span></h3>
+        <p class="c-sub" id="conflict-server-summary"></p>
+        <button type="button" class="c-btn is-soft" id="btn-keep-server">Garder la version en ligne</button>
+      </section>
+      <section class="c-card">
+        <h3>Sur ce téléphone <span id="conflict-local-tag" class="c-tag" hidden>La plus récente</span></h3>
+        <p class="c-sub" id="conflict-local-summary"></p>
+        <button type="button" class="c-btn is-soft" id="btn-keep-local">Garder celle de ce téléphone</button>
+      </section>
+      <button type="button" class="c-link" id="btn-conflict-later" data-act="close">Décider plus tard</button>
     </div>
   </dialog>
 
-  <dialog id="dialog-history" class="app-dialog" aria-labelledby="history-title">
-    <div class="dialog-content">
-      <div class="dialog-header">
-        <h3 id="history-title">Versions précédentes</h3>
-        <button class="dialog-close" id="btn-close-history" aria-label="Fermer la boîte de dialogue">&times;</button>
-      </div>
-      <p class="subtitle">Restaurer une version ne supprime rien : l'actuelle est ajoutée à cette liste.</p>
+  <dialog id="dialog-history" class="c-dialog" aria-label="Versions précédentes">
+    <div class="c-content" tabindex="-1" autofocus>
+      <button type="button" class="c-grab" data-act="close" aria-label="Fermer"></button>
+      <h2 class="c-title">Versions précédentes</h2>
+      <p class="c-sub">Restaurer une version ne supprime rien : l'actuelle est ajoutée à cette liste.</p>
       <div id="history-list"></div>
     </div>
   </dialog>
+
+  <!-- Mise à jour disponible (ADR-009) -->
+  <div id="update-banner" class="c-update" role="status" hidden>
+    <span>Nouvelle version disponible</span>
+    <button type="button" id="btn-update-now">Actualiser</button>
+  </div>
+
+  <!-- Messages et « Annuler » -->
+  <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
   <script type="module" src="app.js"></script>
 </body>

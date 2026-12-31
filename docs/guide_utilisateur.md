@@ -78,7 +78,7 @@ L'écran Budget montre ce qu'il vous reste et combien par jour. Touchez une cat�
 - **Indicateur de synchro** (en haut de l'écran) :
   - `✓ Enregistré` : tout est sauvegardé sur votre compte ;
   - `⏳ En attente de synchro` : vos modifications partiront automatiquement au retour du réseau (appuyez dessus pour réessayer tout de suite) ;
-  - `⚠️ Conflit` : le voyage a été modifié entre-temps sur un autre appareil. La version la plus récente s'affiche ; appuyez sur l'indicateur ou sur « Restaurer ma version » pour remettre la vôtre.
+  - `⚠️ Conflit` : le voyage a été modifié entre-temps sur un autre appareil. Ouvrez-le : l'application montre les deux versions, vous choisissez **« Garder la version en ligne »** ou **« Garder celle de ce téléphone »**. L'autre reste dans « Versions précédentes ».
 - **Plusieurs appareils :** connectez-vous avec la même adresse e-mail sur votre téléphone et votre ordinateur ; les deux restent connectés (30 jours sans utilisation avant reconnexion).
 
 ---
@@ -87,12 +87,18 @@ L'écran Budget montre ce qu'il vous reste et combien par jour. Touchez une cat�
 Dans les réglages du voyage, **Partager** :
 1. Activez le lien.
 2. Choisissez ce que vous partagez : **Programme** (coché par défaut), **Préparer**, **Budget**, **Avec qui**. Les sections non cochées ne sont jamais envoyées à vos proches (sans « Avec qui », ils ne voient pas non plus avec qui vous faites chaque activité).
-3. Copiez le lien et envoyez-le (WhatsApp, SMS…). Vos proches consultent le voyage **en lecture seule**, sans compte.
+3. Touchez **« Copier le lien »** et envoyez-le (WhatsApp, SMS…). Vos proches consultent le voyage **en lecture seule**, sans compte.
 4. Pour couper l'accès : désactivez le lien. Pour en donner un nouveau sans l'ancien : **Régénérer le lien**.
 
 ---
 
 ## 4. Questions Fréquentes (FAQ)
+
+**Q : Existe-t-il un mode sombre ?**  
+*R :* Oui. L'application suit le réglage de votre téléphone, clair ou sombre, sans rien à changer chez elle. L'écran de lancement de l'application installée reste blanc.
+
+**Q : Comment fermer une fenêtre (compte, partage, versions) ?**  
+*R :* Touchez à côté, glissez la petite barre du haut vers le bas, ou utilisez le geste retour.
 
 **Q : Puis-je utiliser l'application pour un autre pays que le Cameroun ?**  
 *R :* Absolument ! Il suffit de créer un voyage avec le pays de votre choix (ex: Japon, Italie, Canada, Sénégal...), puis d'ajuster vos tâches. L'application ne propose que les devises utiles : l'euro seul dans la zone euro, l'euro et la monnaie du pays ailleurs.

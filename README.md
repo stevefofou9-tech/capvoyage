@@ -19,7 +19,7 @@
 5. **Préparer** : la prochaine chose à faire, puis la liste, avec échéances. Une touche coche.
 6. **Comptes sans mot de passe** (code par e-mail), plusieurs appareils connectés, plusieurs voyages par compte.
 7. **Partage paramétrable** : lien activable ou désactivable, choix des sections partagées (Programme, Préparer, Budget, Avec qui ; Programme seul par défaut), régénération du lien.
-8. **Hors-ligne sans perte** : PWA, file de synchronisation versionnée, indicateur « Enregistré / En attente de synchro / Conflit » et « Restaurer ma version » en cas de conflit.
+8. **Hors-ligne sans perte** : PWA, file de synchronisation versionnée, indicateur « Enregistré / En attente de synchro / Conflit » et choix de la version à garder en cas de conflit.
 9. **Sans compte** : un visiteur crée ses voyages ou essaie un exemple sur son appareil, sans rien écrire sur le serveur ; ses voyages le suivent s'il crée un compte.
 
 **Hors périmètre** (décision du 23/10/2026, [PRD §7](docs/PRD.md)) : export/import JSON, impression/PDF, réordonnancement manuel des activités, export calendrier.

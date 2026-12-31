@@ -679,12 +679,14 @@ Fichiers : `tests/domain/budget_view.test.js` (règles, calculs et pavé), `test
 | `TC-UI-015` (nouveau) | Icônes du manifeste : présentes, aux dimensions annoncées, dont une adaptable (Android) |
 | `TC-API-021/022` | Même contrôle, avec la police Onest |
 
-### MODULE 29 : TOUT LE FRONT EN « CAP » (Préfixe : TC-CAP) 🆕 v2.5 à v3.0, lot 2 — *A et B automatisées ; C à construire*
+### MODULE 29 : TOUT LE FRONT EN « CAP » (Préfixe : TC-CAP) 🆕 v2.5 à v3.0, lot 2 — *automatisées*
 Exigences : REQ-8.1 à 8.9. Spécification et risques : [`sdd/08_spec_lot2_front.md`](sdd/08_spec_lot2_front.md).
 
 Publication A : `tests/ui/voyage.cdp.test.js` (001, 004, 005, 007, 008, 012 à 014, TC-QS, TC-NOW), `tests/domain/trip_dates.test.js` (003, 004), `prepare_view.test.js` (003), `plan_view.test.js` (005), `contact_numbers.test.js` (013), `sync_queue.test.js` (007), `tests/api/trip_delete.test.js` (007). `TC-CAP-002` a été vérifié à la main le 31/12/2026, avec le code de la v2.4 : il n'est pas dans la CI.
 
 Publication B : `tests/ui/home.cdp.test.js` (006 à 011, 016), `layout.cdp.test.js` (accueil, année, création, page des visiteurs, connexion), `smoke.cdp.test.js` (connexion), `destination.cdp.test.js` (création selon le pays), `tests/domain/places.test.js`, `year_view.test.js`, `tests/api/trip_create.test.js`.
+
+Publication C : `tests/ui/theme.cdp.test.js` (015, 017), `design_rules.test.js` (TC-UX-009, deux thèmes).
 
 **Remplacés avec la v2.6.** `TC-CRE-003` décrit la ville inconnue, dont on demande le pays : l'assistant et ses contacts n'existent plus. Le conflit de synchro se choisit dans le voyage ; l'accueil le signale.
 
@@ -708,6 +710,7 @@ Publication B : `tests/ui/home.cdp.test.js` (006 à 011, 016), `layout.cdp.test.
 | `TC-CAP-014` | A | Cocher « Réserver le transport », « Noter le prix », 148 € | Dépense nommée, en Transport ; décocher ne supprime pas la dépense |
 | `TC-CAP-016` | B | Haut coloré : sept couleurs, titres longs, voyage sans position, lecture seule, démo, animations réduites | Texte à 7:1 ; boussole sans aiguille si la ville est inconnue ; aucun bouton en lecture seule ; aiguille immobile |
 | `TC-CAP-015` | C | Chaque écran en sombre, bascule pendant l'usage | Contrastes tenus ; saisie en cours conservée |
+| `TC-CAP-017` | C | Feuille de partage : activer, choisir une section, renouveler, couper | Le serveur suit chaque geste ; lien masqué quand il est coupé |
 | `TC-LAY` (étendu) | A, B, C | Tous les écrans neufs, cinq largeurs, textes extrêmes, texte à 200 % ; deux thèmes en C | Aucun débordement ni mot coupé ; cibles d'au moins 48 px ; prochain rendez-vous visible sans défiler à 360 × 640 |
 | `TC-UX-009` (étendu) | C | Jetons des deux thèmes | Contrastes tenus ; plus aucun nom de jeton « Soleil » |
 

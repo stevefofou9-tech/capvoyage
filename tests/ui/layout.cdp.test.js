@@ -36,7 +36,7 @@ const STRESS = `(() => {
 const MEASURE = `(() => {
   const scrollers = '.c-chips:not(.is-wrap), .c-days';
   const openDialog = [...document.querySelectorAll('dialog[open]')].pop();
-  const root = openDialog ? openDialog.querySelector('.dialog-content, .c-content') : document.querySelector('.view-screen.active');
+  const root = openDialog ? openDialog.querySelector('.c-content') : document.querySelector('.view-screen.active');
   const out = { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, out: [], tap: [] };
   const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
   root.querySelectorAll('*').forEach(el => {
@@ -47,7 +47,7 @@ const MEASURE = `(() => {
     if ((el.tagName === 'BUTTON' || el.tagName === 'A') && r.height < (el.closest('.view-screen, .c-dialog') ? 47.5 : 43.5)) out.tap.push((el.id || el.className || el.tagName).toString().slice(0, 40) + ' ' + Math.round(r.height));
   });
   // Un champ ne dépasse pas de son cadre, même s'il reste dans l'écran
-  root.querySelectorAll('.form-row > *, .form-group > *').forEach(el => {
+  root.querySelectorAll('.c-field > *').forEach(el => {
     if (vis(el) && el.getBoundingClientRect().right > el.parentElement.getBoundingClientRect().right + 1) out.out.push('hors de son cadre : ' + (el.id || el.className || el.tagName));
   });
   // Texte coupé : montants, puces et libellés des écrans du budget
