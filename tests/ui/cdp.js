@@ -5,6 +5,8 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
+const ANSWER_MS = 30000;
+
 const CANDIDATES = [
   process.env.CHROME_PATH,
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -70,9 +72,18 @@ export async function launchBrowser(chromePath) {
     }
   });
 
+  // Chrome arrêté ou réponse perdue : le test échoue en le disant, au lieu d'attendre sans fin
+  const failAll = () => { pending.forEach(p => p.reject(new Error('Chrome a coupé la connexion'))); pending.clear(); };
+  ws.addEventListener('close', failAll);
+
   const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
     const id = nextId++;
-    pending.set(id, { resolve, reject });
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      reject(new Error(`Chrome n'a pas répondu en ${ANSWER_MS / 1000} s : ${method} ${String(params.expression || params.url || '').slice(0, 200)}`));
+    }, ANSWER_MS);
+    const settle = fn => value => { clearTimeout(timer); fn(value); };
+    pending.set(id, { resolve: settle(resolve), reject: settle(reject) });
     ws.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
   });
 
