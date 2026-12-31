@@ -86,7 +86,7 @@ describe('Suite Mises à jour PWA (TC-PWA, Chrome headless via CDP)', { skip: ch
 
     // Nouvelle publication côté serveur
     appendFileSync(path.join(uiDir, 'style.css'), '\n/* publication */\n');
-    await page.evaluate(`window.__marker = 'avant'; document.getElementById('user-display-pill').click(); true`);
+    await page.evaluate(`window.__marker = 'avant'; document.getElementById('btn-trips').click(); true`);
     await page.waitFor(`document.getElementById('dialog-user-profile').open`);
     await page.evaluate(`document.dispatchEvent(new Event('visibilitychange')); true`);
     await page.waitFor(`document.getElementById('update-banner').hidden === false`);
@@ -101,7 +101,7 @@ describe('Suite Mises à jour PWA (TC-PWA, Chrome headless via CDP)', { skip: ch
 
     // Clic explicite sur « Actualiser » (une fenêtre ouverte empêche le rechargement silencieux)
     appendFileSync(path.join(uiDir, 'style.css'), '\n/* publication 2 */\n');
-    await page.evaluate(`window.__marker = 'avant2'; document.getElementById('user-display-pill').click(); true`);
+    await page.evaluate(`window.__marker = 'avant2'; document.getElementById('btn-trips').click(); true`);
     await page.waitFor(`document.getElementById('dialog-user-profile').open`);
     await page.evaluate(`document.dispatchEvent(new Event('visibilitychange')); true`);
     await page.waitFor(`document.getElementById('update-banner').hidden === false`);
@@ -111,7 +111,7 @@ describe('Suite Mises à jour PWA (TC-PWA, Chrome headless via CDP)', { skip: ch
 
   test('TC-PWA-003 : un fichier du précache en 404 n\'empêche pas l\'installation du Service Worker', async () => {
     const { server, domainDir } = await startDeployable('current');
-    rmSync(path.join(domainDir, 'IcsService.js'));
+    rmSync(path.join(domainDir, 'ReminderService.js'));
     const swSource = readFileSync(path.join(REAL_UI, 'sw.js'), 'utf-8');
     const assetCount = (swSource.match(/^\s+'\/[^']*',?$/gm) || []).length;
     const page = await browser.newPage();
@@ -129,7 +129,7 @@ describe('Suite Mises à jour PWA (TC-PWA, Chrome headless via CDP)', { skip: ch
     await page.evaluate(`localStorage.clear(); true`);
     await page.goto(server.base + '/');
     await page.evaluate(`document.getElementById('btn-hero-demo').click(); true`);
-    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('.day-pill')`);
+    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('#plan-view .c-next')`);
     await page.until(`navigator.serviceWorker.getRegistration().then(r => r && r.active)`);
     await page.evaluate(`localStorage.setItem('capvoyage_pending_test', 'modification en attente'); true`);
     const before = await page.evaluate(`Object.keys(localStorage).sort()`);

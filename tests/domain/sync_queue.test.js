@@ -115,6 +115,19 @@ describe('Suite Synchronisation Hors-Ligne (TC-SYNC)', () => {
     assert.equal(q.getStatus(), SyncStatus.SAVED);
   });
 
+  test('TC-CAP-007 : voyage supprimé ailleurs → sa file est vidée, les autres voyages partent', async () => {
+    const server = fakeServer(1);
+    const gone = [];
+    const transport = (t, v) => (t.id === 'parti' ? Promise.resolve({ status: 'gone' }) : server.transport(t, v));
+    const q = new SyncQueue({ storage: memoryStorage(), transport, onGone: id => gone.push(id) });
+    q.enqueue({ ...trip('Supprimé', 1), id: 'parti' }, 1);
+    q.enqueue(trip('Toujours là', 1), 1);
+    await q.flush();
+    assert.deepEqual(gone, ['parti']);
+    assert.equal(server.stored.title, 'Toujours là');
+    assert.equal(q.getStatus(), SyncStatus.SAVED);
+  });
+
   test('TC-SYNC-008 : l\'état survit à un rechargement de page', () => {
     const storage = memoryStorage();
     const q1 = new SyncQueue({ storage, transport: async () => { throw new Error('offline'); } });

@@ -69,35 +69,6 @@ describe('Suite 3 : Activités & Enregistrement Progressif (TC-ACT)', () => {
     assert.equal(updated.notes, 'Apporter les photos de famille');
   });
 
-  test('TC-ACT-004 : Classement automatique dans les 4 blocs temporels', () => {
-    const actNoTime = { title: 'Idée sans heure', time: '' };
-    const actMorning = { title: 'Visite marché', time: '09:00' };
-    const actAfternoon = { title: 'Plage', time: '14:30' };
-    const actEvening = { title: 'Dîner', time: '20:15' };
-
-    assert.equal(ActivityService.determineTemporalBlock(actNoTime), "À caler aujourd'hui");
-    assert.equal(ActivityService.determineTemporalBlock(actMorning), 'Matin');
-    assert.equal(ActivityService.determineTemporalBlock(actAfternoon), 'Après-midi');
-    assert.equal(ActivityService.determineTemporalBlock(actEvening), 'Soirée');
-
-    const grouped = ActivityService.groupActivitiesByTemporalBlocks([
-      actNoTime, actMorning, actAfternoon, actEvening
-    ]);
-
-    assert.equal(grouped.unassigned.length, 1);
-    assert.equal(grouped.morning.length, 1);
-    assert.equal(grouped.afternoon.length, 1);
-    assert.equal(grouped.evening.length, 1);
-  });
-
-  test('TC-ACT-005 : Assignation manuelle par créneau sans heure précise', () => {
-    const act = { title: 'Baignade chutes de la Lobé', time: 'Après-midi' };
-    assert.equal(ActivityService.determineTemporalBlock(act), 'Après-midi');
-
-    const actMatin = { title: 'Petit-déjeuner beignets haricots', time: 'Matin' };
-    assert.equal(ActivityService.determineTemporalBlock(actMatin), 'Matin');
-  });
-
   test('TC-ACT-006 : Déplacement d\'activité entre journées', () => {
     const trip = createSampleTrip();
     const act = ActivityService.addActivity(trip, {

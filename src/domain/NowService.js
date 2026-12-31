@@ -53,28 +53,6 @@ export class NowService {
     return { phase: 'during', dayNumber: today.dayNumber, daysUntilStart: 0, todayStr, minutes };
   }
 
-  /**
-   * Prochaine activité horodatée (HH:MM) du jour courant, hors idées, non terminée.
-   * -> { activity, inMinutes } | null
-   */
-  static getNextActivity(trip, now = new Date()) {
-    const current = NowService.getCurrentDay(trip, now);
-    if (current.phase !== 'during') return null;
-    const day = (trip.days || []).find(d => d.dayNumber === current.dayNumber);
-    if (!day) return null;
-
-    let best = null;
-    for (const act of day.activities || []) {
-      if (act.status === 'Effectué' || act.status === 'Annulé') continue;
-      const m = String(act.time || '').trim().match(/^([01]?\d|2[0-3])\s*(?::|[hH])\s*([0-5]\d)?$/);
-      if (!m) continue;
-      const at = Number(m[1]) * 60 + Number(m[2] || 0);
-      if (at < current.minutes) continue;
-      if (!best || at < best.at) best = { activity: act, at };
-    }
-    return best ? { activity: best.activity, inMinutes: best.at - current.minutes } : null;
-  }
-
   /** « 1 h 30 », « 45 min », « maintenant » */
   static formatDuration(minutes) {
     if (minutes <= 0) return 'maintenant';

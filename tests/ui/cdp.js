@@ -77,7 +77,8 @@ export async function launchBrowser(chromePath) {
   });
 
   async function newPage() {
-    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+    // Une fenêtre par page : dans un onglet caché, les animations se figent et les feuilles ne finissent pas de s'ouvrir
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank', newWindow: true });
     const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
     const errors = [];
     listeners.push((msg) => {
@@ -137,8 +138,22 @@ export async function launchBrowser(chromePath) {
       send: (method, params = {}) => send(method, params, sessionId),
       // Vrai appui au centre de l'élément : le navigateur y voit un geste, contrairement à element.click()
       async tap(selector) {
-        const point = await page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
-        if (!point) throw new Error(`Élément absent : ${selector}`);
+        // Attend que l'élément soit immobile et au premier plan (feuille qui s'ouvre, message qui passe)
+        const point = await page.evaluate(`(async () => {
+          let last = '';
+          for (const end = performance.now() + 4000; performance.now() < end; await new Promise(r => setTimeout(r, 40))) {
+            const el = document.querySelector(${JSON.stringify(selector)});
+            if (!el) continue;
+            el.scrollIntoView({ block: 'center', behavior: 'instant' });
+            const r = el.getBoundingClientRect();
+            const p = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+            const still = last === JSON.stringify(p);
+            last = JSON.stringify(p);
+            if (still && el.contains(document.elementFromPoint(p.x, p.y))) return p;
+          }
+          return null;
+        })()`);
+        if (!point) throw new Error(`Élément absent ou recouvert : ${selector}`);
         for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 }, sessionId);
       },
       async key(key, code = 0) {

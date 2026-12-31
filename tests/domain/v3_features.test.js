@@ -27,32 +27,6 @@ describe('Suite V3 : Contacts Wizard, Déplacement Direct & Devises CAD/CNY', ()
     assert.ok(trip.contacts[0].id);
   });
 
-  test('V3-02 : Déplacement direct d’activité d’un jour à un autre sans sous-menu', () => {
-    const trip = TripService.createTrip({
-      country: 'Cameroun',
-      startDate: '2026-11-01',
-      endDate: '2026-11-05',
-      baseCurrency: 'EUR',
-      totalBudget: 1500
-    });
-
-    const day1 = trip.days[0];
-    const activity = {
-      id: 'act-123',
-      dayId: day1.id,
-      title: 'Visite guidée'
-    };
-    day1.activities = [activity];
-
-    // Déplacer vers le Jour 3
-    const moveRes = TripService.moveActivityToDay(trip, 'act-123', 3);
-    assert.equal(moveRes.targetDay.dayNumber, 3);
-    assert.equal(trip.days[0].activities.length, 0);
-    assert.equal(trip.days[2].activities.length, 1);
-    assert.equal(trip.days[2].activities[0].id, 'act-123');
-    assert.equal(trip.days[2].activities[0].dayId, trip.days[2].id);
-  });
-
   test('V3-03 : Devises étendues - Conversions CAD et CNY', () => {
     const currencies = [
       { code: 'EUR', rateToBase: 1.0 },

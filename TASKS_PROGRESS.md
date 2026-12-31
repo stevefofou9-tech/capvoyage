@@ -1,7 +1,7 @@
 # 📋 Registre de Progrès des Tâches (Task Progress Log)
 ## Projet : CapVoyage - Planification Jour par Jour & Préparation de Séjours
 *Méthodologie : Spec-Driven Development (SDD)*  
-*Dernière mise à jour : 23/10/2026*  
+*Dernière mise à jour : 31/12/2026*  
 *Le nombre de tests n'est plus recopié ici : il est affiché par `npm test` et la CI.*
 
 ---
@@ -327,10 +327,20 @@ pie title Répartition de l'avancement des phases
 
 ---
 
-### Phase 20 : Lot 1, budget (v2.4, 🟢 Construit, à essayer sur Android puis à déployer)
+### Phase 20 : Lot 1, budget (v2.4, 🟢 En ligne, à essayer sur Android)
 - [x] **Spécification** : [`docs/sdd/07_spec_lot1_budget.md`](docs/sdd/07_spec_lot1_budget.md), PRD v2.4, module de test 28.
 - [x] **Saisie** en 2 touches plus les chiffres, « + » sur les quatre onglets, annulable, hors ligne.
 - [x] **Écran Budget** : ce qu'il reste, par jour, par catégorie ; liste par date ; budget facultatif.
 - [x] **« Cap »** : couleurs, police et icônes sur toute l'application, thème clair.
 - [x] **Nettoyage** : ancien budget, convertisseur, polices et icônes précédentes.
 - [ ] **Recette** sur Android : REC-33 à REC-36.
+
+---
+
+### Phase 21 : Lot 2, tout le front en « Cap » (🟡 Publication A construite, pas en ligne)
+- [x] **Spécification** : [`docs/sdd/08_spec_lot2_front.md`](docs/sdd/08_spec_lot2_front.md), PRD module 10, module de test 29.
+- [x] **Publication A (v2.5)** : en-tête, trois onglets avec « + », Préparer, Programme, réglages du voyage, étapes, « Avec qui », suppression récupérable 30 jours, geste retour.
+- [x] **Nettoyage** : onglet Contacts, `.ics`, modèles, blocs horaires, filtres, import de contacts.
+- [ ] **Recette** de la publication A sur Android : REC-37 et REC-38.
+- [ ] **Publication B (v2.6)** : accueil, Mon année, création en quatre questions.
+- [ ] **Publication C (v3.0)** : thème sombre et finitions.

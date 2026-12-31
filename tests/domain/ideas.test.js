@@ -2,8 +2,6 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { TripService } from '../../src/domain/TripService.js';
 import { ActivityService } from '../../src/domain/ActivityService.js';
-import { IcsService } from '../../src/domain/IcsService.js';
-import { ReminderService } from '../../src/domain/ReminderService.js';
 import { StorageService } from '../../src/domain/StorageService.js';
 
 const makeTrip = () => TripService.createTrip({ country: 'Cameroun', startDate: '2026-11-01', endDate: '2026-11-21' });
@@ -22,11 +20,11 @@ describe('Suite 21 : Idées, activités sans jour (TC-IDEA)', () => {
     assert.throws(() => ActivityService.addActivity(makeTrip(), { title: '  ' }), /titre/);
   });
 
-  test('TC-IDEA-003 : placeIdea conserve tous les champs', () => {
+  test('TC-IDEA-003 : moveActivity place une idée et conserve tous les champs', () => {
     const trip = makeTrip();
     const a = ActivityService.addActivity(trip, { title: 'Plage', location: 'Londji', notes: 'Maillot', category: 'Loisir' });
     ActivityService.updateActivity(trip, a.id, { status: 'Confirmé' });
-    ActivityService.placeIdea(trip, a.id, 6);
+    ActivityService.moveActivity(trip, a.id, 6);
     assert.equal(trip.ideas.length, 0);
     const day6 = trip.days.find(d => d.dayNumber === 6);
     assert.equal(day6.activities.length, 1);
@@ -63,32 +61,6 @@ describe('Suite 21 : Idées, activités sans jour (TC-IDEA)', () => {
     assert.equal(trip.ideas.length, 0);
   });
 
-  test('TC-IDEA-007 : les idées sont absentes du .ics et du briefing', () => {
-    const trip = makeTrip();
-    ActivityService.addActivity(trip, { title: 'IDEE-SECRETE' });
-    ActivityService.addActivity(trip, { dayId: 1, title: 'Daté', time: '13:00' });
-    const ics = IcsService.generateIcs(trip);
-    assert.ok(!ics.includes('IDEE-SECRETE'));
-    assert.ok(ics.includes('SUMMARY:Daté'));
-    const brief = ReminderService.getMorningBrief(trip, 1);
-    assert.ok(!brief.text.includes('IDEE-SECRETE'));
-  });
-
-  test('TC-IDEA-008 : réduire le séjour conserve les idées', () => {
-    const trip = makeTrip();
-    ActivityService.addActivity(trip, { title: 'Idée' });
-    TripService.reduceTrip(trip, '2026-11-10');
-    assert.equal(trip.ideas.length, 1);
-  });
-
-  test('TC-IDEA-009 : TripService.moveActivityToDay accepte une idée', () => {
-    const trip = makeTrip();
-    const a = ActivityService.addActivity(trip, { title: 'Idée' });
-    TripService.moveActivityToDay(trip, a.id, 3);
-    assert.equal(trip.ideas.length, 0);
-    assert.equal(trip.days[2].activities.length, 1);
-  });
-
   test('TC-SHARE-IDEA : la vue partagée ne contient jamais d idée', () => {
     const trip = makeTrip();
     ActivityService.addActivity(trip, { title: 'IDEE-SECRETE' });
@@ -100,18 +72,6 @@ describe('Suite 21 : Idées, activités sans jour (TC-IDEA)', () => {
 });
 
 describe('Suite 22 : Statut en un tap, activités (TC-QS)', () => {
-  test('TC-QS-003 : isCheckable, jour courant et passé seulement', () => {
-    const trip = makeTrip();
-    const a = ActivityService.addActivity(trip, { dayId: 8, title: 'Déj' });
-    const day8 = trip.days[7];
-    assert.equal(ActivityService.isCheckable(a, day8, '2026-11-08'), true);
-    assert.equal(ActivityService.isCheckable(a, day8, '2026-11-09'), true);
-    assert.equal(ActivityService.isCheckable(a, day8, '2026-11-07'), false);
-    const idea = ActivityService.addActivity(trip, { title: 'Idée' });
-    assert.equal(ActivityService.isCheckable(idea, null, '2026-11-08'), false);
-    ActivityService.updateActivity(trip, a.id, { status: 'Effectué' });
-    assert.equal(ActivityService.isCheckable(a, day8, '2026-11-08'), false);
-  });
 
   test('TC-QS-004 : marquer Effectué ne change pas les autres champs', () => {
     const trip = makeTrip();

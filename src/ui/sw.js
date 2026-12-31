@@ -12,7 +12,7 @@
 //   pour gérer la mise à jour elles-mêmes sont rechargées une fois.
 
 const CACHE_PREFIX = 'capvoyage-cache-';
-const CACHE_NAME = CACHE_PREFIX + 'v12';
+const CACHE_NAME = CACHE_PREFIX + 'v13';
 const PING_TIMEOUT_MS = 1500;
 const ASSETS_TO_CACHE = [
   '/',
@@ -21,6 +21,10 @@ const ASSETS_TO_CACHE = [
   '/app.js',
   '/icons.js',
   '/budget.js',
+  '/sheet.js',
+  '/trip.js',
+  '/prepare.js',
+  '/plan.js',
   '/manifest.webmanifest',
   '/fonts/onest-v11-latin.woff2',
   '/domain/TripService.js',
@@ -33,14 +37,15 @@ const ASSETS_TO_CACHE = [
   '/domain/AuthService.js',
   '/domain/ReminderService.js',
   '/domain/StorageService.js',
-  '/domain/ActivityTemplates.js',
   '/domain/GeographyData.js',
   '/domain/DestinationRules.js',
-  '/domain/IcsService.js',
   '/domain/SyncQueue.js',
   '/domain/VersionSummary.js',
   '/domain/NowService.js',
-  '/domain/ContactImport.js'
+  '/domain/TripDates.js',
+  '/domain/PlanView.js',
+  '/domain/PrepareView.js',
+  '/domain/HourInput.js'
 ];
 
 self.addEventListener('install', (event) => {

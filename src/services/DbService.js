@@ -278,7 +278,7 @@ export class DbService {
       trip.endDate || '',
       trip.baseCurrency || 'EUR',
       trip.totalBudget || 0,
-      (trip.sharing ? (trip.sharing.enabled ? trip.sharing.token : null) : trip.shareToken) || null,
+      (trip.deletedAt ? null : trip.sharing ? (trip.sharing.enabled ? trip.sharing.token : null) : trip.shareToken) || null,
       JSON.stringify(trip),
       createdAt,
       updatedAt

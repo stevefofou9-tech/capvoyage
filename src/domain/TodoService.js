@@ -124,48 +124,6 @@ export class TodoService {
   }
 
   /**
-   * Modifie l'ensemble des champs d'une tâche
-   */
-  static updateTodo(todos, id, updates = {}) {
-    const todo = todos.find(t => t.id === id);
-    if (!todo) {
-      throw new Error(`Tâche introuvable avec l'id : ${id}`);
-    }
-
-    if (updates.title !== undefined) {
-      if (!updates.title || !updates.title.trim()) {
-        throw new Error('Le titre de la tâche ne peut pas être vide');
-      }
-      todo.title = updates.title.trim();
-    }
-
-    if (updates.category !== undefined) {
-      todo.category = VALID_TODO_CATEGORIES.includes(updates.category) ? updates.category : 'Autre';
-    }
-
-    if (updates.priority !== undefined) {
-      todo.priority = VALID_PRIORITIES.includes(updates.priority) ? updates.priority : 'Moyenne';
-    }
-
-    if (updates.status !== undefined) {
-      if (!VALID_TODO_STATUSES.includes(updates.status)) {
-        throw new Error(`Statut invalide : ${updates.status}. Statuts valides : ${VALID_TODO_STATUSES.join(', ')}`);
-      }
-      todo.status = updates.status;
-    }
-
-    if (updates.dueDate !== undefined) {
-      todo.dueDate = updates.dueDate || null;
-    }
-
-    if (updates.notes !== undefined) {
-      todo.notes = updates.notes ? updates.notes.trim() : '';
-    }
-
-    return todo;
-  }
-
-  /**
    * Supprime une tâche
    */
   static deleteTodo(todos, id) {
@@ -175,30 +133,5 @@ export class TodoService {
     }
     const [deleted] = todos.splice(index, 1);
     return deleted;
-  }
-
-  /**
-   * Calcule le taux d'avancement
-   */
-  static calculateProgress(todos) {
-    if (!todos || todos.length === 0) {
-      return { total: 0, completed: 0, inProgress: 0, todo: 0, percentage: 0 };
-    }
-
-    const total = todos.length;
-    const completed = todos.filter(t => t.status === 'Fait').length;
-    const inProgress = todos.filter(t => t.status === 'En cours').length;
-    const todo = todos.filter(t => t.status === 'À faire').length;
-    const percentage = Math.round((completed / total) * 100);
-
-    return { total, completed, inProgress, todo, percentage };
-  }
-
-  /**
-   * Filtre les tâches par catégorie
-   */
-  static filterByCategory(todos, category) {
-    if (!category || category === 'Tous') return [...todos];
-    return todos.filter(t => t.category.toLowerCase() === category.toLowerCase());
   }
 }

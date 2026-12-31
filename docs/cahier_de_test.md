@@ -679,6 +679,42 @@ Fichiers : `tests/domain/budget_view.test.js` (règles, calculs et pavé), `test
 | `TC-UI-015` (nouveau) | Icônes du manifeste : présentes, aux dimensions annoncées, dont une adaptable (Android) |
 | `TC-API-021/022` | Même contrôle, avec la police Onest |
 
+### MODULE 29 : TOUT LE FRONT EN « CAP » (Préfixe : TC-CAP) 🆕 v2.5 à v3.0, lot 2 — *A automatisée ; B et C à construire*
+Exigences : REQ-8.1 à 8.9. Spécification et risques : [`sdd/08_spec_lot2_front.md`](sdd/08_spec_lot2_front.md).
+
+Publication A : `tests/ui/voyage.cdp.test.js` (001, 004, 005, 007, 008, 012 à 014, TC-QS, TC-NOW), `tests/domain/trip_dates.test.js` (003, 004), `prepare_view.test.js` (003), `plan_view.test.js` (005), `contact_numbers.test.js` (013), `sync_queue.test.js` (007), `tests/api/trip_delete.test.js` (007). `TC-CAP-002` a été vérifié à la main le 31/12/2026, avec le code de la v2.4 : il n'est pas dans la CI.
+
+**Remplacés avec la v2.5.** Les écrans qu'ils décrivent n'existent plus : `TC-UX-001` à `003`, `005` et `006` (en-tête et menu « ⋯ », voir TC-UI-006), `TC-QS-003`, `006`, `TC-CTX-001` à `008` et `UI1` à `UI3`, `TC-NOW-005`, `006`, `008`, `TC-IDEA-007` et `UI`, ainsi que les cas sur l'export `.ics`, les modèles d'activité, les blocs horaires et les filtres par catégorie. `TC-UX-004` vérifie désormais la barre latérale.
+
+| ID | Pub. | Scénario | Résultat attendu |
+|---|---|---|---|
+| `TC-CAP-001` | A | Voyage au Cameroun figé en v2.4 (contacts dont un archivé, activités dans tous les états, idées, notes, étapes, tâches) : ouvrir chaque écran, sans rien changer | Rien n'est envoyé au serveur ; contacts, activités, notes, étapes et tâches tous présents ; données identiques à l'octet près |
+| `TC-CAP-002` | A | Même voyage modifié en v2.5, relu puis enregistré avec les règles de la v2.4 | Lecture sans erreur ; les champs nouveaux survivent |
+| `TC-CAP-003` | A | Échéances : départ dans 60, 10 et 0 jours ; voyage existant sans échéance | Dates calculées ; « Dès que possible » au lieu d'« En retard » ; aucune échéance ajoutée à l'existant |
+| `TC-CAP-004` | A | Dates : départ avancé, reculé, séjour raccourci, allongé, déplacé d'un mois, passage à l'heure d'été ; puis « Annuler » | Aucune activité perdue ni doublée ; hors séjour = envie ; dépenses à leur date ; état d'origine restauré à l'identique |
+| `TC-CAP-005` | A | Programme : heures « 14:30 », « 20h », « Matin », vide ; activité annulée ; jour avec étape ; envie placée puis remise sans date | Ordre juste, texte ancien affiché tel quel, annulée masquée mais conservée, ville affichée quand elle change |
+| `TC-CAP-006` | B | Mon année : voyage à cheval sur deux années, à venir, en cours, budget en FCFA, dépense non convertible, aucun voyage | Année du départ ; à venir exclu ; jours écoulés ; taux du voyage ; dépense signalée ; pas de division par zéro |
+| `TC-CAP-007` | A | Supprimer un voyage, annuler ; supprimer, attendre, récupérer ; voyage d'un autre compte ; lien de partage | Restauré à l'identique ; récupérable 30 jours ; refusé (403 ou 404) ; lien inactif aussitôt |
+| `TC-CAP-008` | A, B | Geste retour simulé : feuille, réglages, liste, voyage, accueil ; création, étape 3 | Un écran à la fois ; l'étape précédente est retrouvée remplie |
+| `TC-CAP-009` | B | Créer Barcelone, puis une ville absente au Pérou, puis Douala « Au pays » | Sept touches sans clavier ; pays demandé, visa à prévoir, euro seul ; tâches selon le genre, sans doublon |
+| `TC-CAP-010` | B | Deux voyages, réseau coupé, une dépense dans chacun, rechargement, réseau rétabli ; ancien cache à un seul voyage | Chaque dépense dans son voyage, une fois ; l'ancien cache est repris sans perte |
+| `TC-CAP-011` | B | Création hors ligne avec un compte ; envoi interrompu puis répété | Un seul voyage sur le serveur |
+| `TC-CAP-012` | A, C | Liens de partage créés avant la mise à jour, chaque combinaison de sections | Mêmes sections qu'avant, lecture seule ; aucun numéro transmis sans « Contacts » |
+| `TC-CAP-013` | A | Toucher un contact avec numéro, sans numéro | Appel ou WhatsApp proposé ; aucune action morte |
+| `TC-CAP-014` | A | Cocher « Réserver le transport », « Noter le prix », 148 € | Dépense nommée, en Transport ; décocher ne supprime pas la dépense |
+| `TC-CAP-015` | C | Chaque écran en sombre, bascule pendant l'usage | Contrastes tenus ; saisie en cours conservée |
+| `TC-LAY` (étendu) | A, B, C | Tous les écrans neufs, cinq largeurs, textes extrêmes, texte à 200 % ; deux thèmes en C | Aucun débordement ni mot coupé ; cibles d'au moins 48 px ; prochain rendez-vous visible sans défiler à 360 × 640 |
+| `TC-UX-009` (étendu) | C | Jetons des deux thèmes | Contrastes tenus ; plus aucun nom de jeton « Soleil » |
+
+**Tests existants**
+
+| Test | Devenir |
+|---|---|
+| `TC-DEP`, `TC-BUD`, `TC-MONO`, synchro, sécurité, partage, historique | Inchangés, sauf le chemin pour atteindre l'écran. `TC-DEP-001` reste la preuve des montants |
+| `v21.cdp`, `smoke.cdp`, `destination.cdp`, `conflict.cdp` | Mêmes intentions, réécrits sur les nouveaux écrans |
+| `ics`, `templates`, `contact_import` | Retirés avec leur code (REQ-8.9), en publication A |
+| `wizard_and_v2`, `onboarding` | Adaptés à la création en quatre questions, en publication B |
+
 ## 3. Matrice de Recette pour l'Utilisateur (Phase 4 & V2)
 
 Pour la **Phase 4 (Recette & Tests Utilisateur)**, voici le tableau de validation manuelle que Steve utilisera pour tester directement son voyage au Cameroun :
@@ -721,3 +757,8 @@ Pour la **Phase 4 (Recette & Tests Utilisateur)**, voici le tableau de validatio
 | **REC-34** 🆕 v2.4 | Ouvrir la saisie, taper un montant, faire le geste retour, rouvrir | La saisie se ferme, l'application reste ouverte, le montant est toujours là | ⚪ À tester |
 | **REC-35** 🆕 v2.4 | Mode avion : noter deux dépenses, fermer l'application, rouvrir, rétablir le réseau | Les deux sont là, une seule fois, puis « Enregistré » | ⚪ À tester |
 | **REC-36** 🆕 v2.4 | Rouvrir le voyage au Cameroun et comparer au total relevé avant la mise à jour | Même total, même reste, toutes les dépenses présentes | ⚪ À tester |
+| **REC-37** 🆕 v2.5 | Avant la mise à jour, compter tes contacts et tes activités du Cameroun ; comparer après | Mêmes nombres, numéros joignables d'une touche | ⚪ À tester |
+| **REC-38** 🆕 v2.5 | Sur ton Android, faire le geste retour depuis chaque écran | Un écran à la fois, jamais de sortie surprise | ⚪ À tester |
+| **REC-39** 🆕 v2.6 | Créer ton prochain voyage, d'une main | Moins de 30 secondes, sans clavier | ⚪ À tester |
+| **REC-40** 🆕 v2.6 | Mode avion : ouvrir l'application, passer d'un voyage à l'autre | Tout est lisible | ⚪ À tester |
+| **REC-41** 🆕 v3.0 | Passer le téléphone en thème sombre, le soir | Tout est lisible, aucun écran resté clair | ⚪ À tester |

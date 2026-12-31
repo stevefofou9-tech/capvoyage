@@ -1,7 +1,6 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { TripService } from '../../src/domain/TripService.js';
-import { ContactService } from '../../src/domain/ContactService.js';
 
 describe('Suite Onboarding Express & Configuration Dynamique (Onboarding & Wizard)', () => {
 
@@ -56,43 +55,6 @@ describe('Suite Onboarding Express & Configuration Dynamique (Onboarding & Wizar
         totalBudget: 0
       });
     }, /Le budget prévisionnel est obligatoire/);
-  });
-
-  test('ONB-03 : Modification dynamique du budget global (updateTripBudget)', () => {
-    const trip = TripService.createTrip({
-      country: 'Cameroun',
-      startDate: '2026-11-01',
-      endDate: '2026-11-21',
-      totalBudget: 2000
-    });
-
-    TripService.updateTripBudget(trip, { totalBudget: 3200 });
-    assert.equal(trip.totalBudget, 3200);
-
-    // Rejet montant invalide
-    assert.throws(() => {
-      TripService.updateTripBudget(trip, { totalBudget: -100 });
-    }, /Le budget doit être un nombre strictement positif/);
-  });
-
-  test('ONB-04 : Priorisation automatique des contacts selon la catégorie d\'activité', () => {
-    const trip = TripService.createTrip({
-      country: 'Cameroun',
-      startDate: '2026-11-01',
-      endDate: '2026-11-21'
-    });
-
-    const cPro = ContactService.addContact(trip, { name: 'M. Dubois', relationship: 'Pro / Affaires' });
-    const cFamille = ContactService.addContact(trip, { name: 'Oncle Paul', relationship: 'Famille' });
-    const cAmi = ContactService.addContact(trip, { name: 'Sophie', relationship: 'Amis' });
-
-    // Pour une activité de catégorie Famille, les contacts de relation Famille sont placés en tête
-    const sortedForFamille = ContactService.getContactsForActivityCategory(trip, 'Famille');
-    assert.equal(sortedForFamille[0].name, 'Oncle Paul');
-
-    // Pour une activité de catégorie Travail / Pro, le contact Pro est placé en tête
-    const sortedForPro = ContactService.getContactsForActivityCategory(trip, 'Travail');
-    assert.equal(sortedForPro[0].name, 'M. Dubois');
   });
 });
 

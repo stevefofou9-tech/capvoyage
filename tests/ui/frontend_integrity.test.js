@@ -16,10 +16,7 @@ describe('Suite Intégrité du Front-end (scripts chargés par le navigateur)', 
   // le module ne s'exécutait pas et plus aucun clic ne réagissait dans l'interface.
   test('UI-01 : Tous les modules servis au navigateur sont syntaxiquement valides', async () => {
     const files = [
-      path.join(SRC_DIR, 'ui', 'app.js'),
-      path.join(SRC_DIR, 'ui', 'sw.js'),
-      path.join(SRC_DIR, 'ui', 'icons.js'),
-      path.join(SRC_DIR, 'ui', 'budget.js'),
+      ...readdirSync(path.join(SRC_DIR, 'ui')).filter(f => f.endsWith('.js')).map(f => path.join(SRC_DIR, 'ui', f)),
       ...readdirSync(path.join(SRC_DIR, 'domain')).filter(f => f.endsWith('.js')).map(f => path.join(SRC_DIR, 'domain', f))
     ];
     const failures = (await Promise.all(files.map(file =>
@@ -30,8 +27,8 @@ describe('Suite Intégrité du Front-end (scripts chargés par le navigateur)', 
     assert.deepEqual(failures, [], `Erreurs de syntaxe :\n${failures.join('\n')}`);
   });
 
-  test('UI-02 : Chaque id référencé par getElementById dans app.js existe dans index.html', () => {
-    const app = readFileSync(path.join(SRC_DIR, 'ui', 'app.js'), 'utf-8');
+  test('UI-02 : Chaque id référencé par getElementById dans les écrans existe dans index.html', () => {
+    const app = ['app.js', 'budget.js', 'trip.js', 'prepare.js', 'plan.js'].map(f => readFileSync(path.join(SRC_DIR, 'ui', f), 'utf-8')).join('\n');
     const html = readFileSync(path.join(SRC_DIR, 'ui', 'index.html'), 'utf-8');
     const htmlIds = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]));
     // Ids créés dynamiquement par app.js lui-même (pas présents dans le HTML statique)

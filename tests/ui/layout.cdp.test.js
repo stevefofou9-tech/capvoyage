@@ -25,7 +25,7 @@ const STRESS = `(() => {
 
 // Mesure : page plus large que l'écran, éléments hors cadre, cibles tactiles sous 44 px (hors défilements horizontaux voulus)
 const MEASURE = `(() => {
-  const scrollers = '.day-selector, .filter-pills-row, .filter-pills, .ribbon-items-scroll, .c-chips';
+  const scrollers = '.c-chips:not(.is-wrap)';
   const openDialog = [...document.querySelectorAll('dialog[open]')].pop();
   const root = openDialog ? openDialog.querySelector('.dialog-content, .c-content') : document.querySelector('.view-screen.active');
   const out = { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, out: [], tap: [] };
@@ -35,14 +35,14 @@ const MEASURE = `(() => {
     const r = el.getBoundingClientRect();
     // clientWidth et non innerWidth : sur mobile, innerWidth s'élargit avec la page qui déborde
     if (r.right > document.documentElement.clientWidth + 1 || r.left < -1) out.out.push((el.id || el.className || el.tagName).toString().slice(0, 40) + ' ' + Math.round(r.left) + '→' + Math.round(r.right));
-    if ((el.tagName === 'BUTTON' || el.tagName === 'A') && r.height < (el.closest('.c-screen, .c-dialog') ? 47.5 : 43.5) && !el.closest('.header-menu[hidden]')) out.tap.push((el.id || el.className || el.tagName).toString().slice(0, 40) + ' ' + Math.round(r.height));
+    if ((el.tagName === 'BUTTON' || el.tagName === 'A') && r.height < (el.closest('#view-app, .c-dialog') ? 47.5 : 43.5)) out.tap.push((el.id || el.className || el.tagName).toString().slice(0, 40) + ' ' + Math.round(r.height));
   });
   // Un champ ne dépasse pas de son cadre, même s'il reste dans l'écran
   root.querySelectorAll('.form-row > *, .form-group > *').forEach(el => {
     if (vis(el) && el.getBoundingClientRect().right > el.parentElement.getBoundingClientRect().right + 1) out.out.push('hors de son cadre : ' + (el.id || el.className || el.tagName));
   });
   // Texte coupé : montants, puces et libellés des écrans du budget
-  (openDialog || document).querySelectorAll('.c-amount, .c-chip, .c-cats button, .c-main b, .c-val, .c-btn, .dest-card-name, .mobile-nav-btn span').forEach(el => {
+  (openDialog || document).querySelectorAll('.c-amount, .c-chip, .c-cats button, .c-main b, .c-val, .c-btn, .dest-card-name, .c-tab, .c-h1').forEach(el => {
     if (vis(el) && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.out.push('coupé : ' + el.textContent.trim().slice(0, 30));
   });
   // Un titre ne se coupe jamais au milieu d'un mot
@@ -82,17 +82,16 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
     await page.evaluate(`localStorage.clear(); true`);
     await page.goto(server.base + '/');
     await page.evaluate(`document.getElementById('btn-hero-demo').click(); true`);
-    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('.day-pill')`);
+    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('#plan-view .c-next')`);
     await page.evaluate(STRESS);
     await page.goto(server.base + '/');
-    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('.day-pill')`);
+    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('#plan-view .c-next')`);
     await sleep(300);
     return page;
   }
 
-  async function goTab(page, width, tab) {
-    const sel = width < 769 ? `.mobile-nav-btn[data-tab="${tab}"]` : `.tab-btn[data-tab="${tab}"]`;
-    await page.evaluate(`document.querySelector('${sel}').click(); true`);
+  async function goTab(page, tab) {
+    await click(page, `.c-tab[data-tab="${tab}"]`);
     await sleep(200);
   }
 
@@ -103,7 +102,7 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
   async function assertPlusClear(page, name) {
     await page.evaluate(`scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); true`);
     await sleep(150);
-    const covered = await page.evaluate(`(() => { const p = document.getElementById('btn-add-expense').getBoundingClientRect(); const pane = document.querySelector('.tab-pane.active, .tab-content.active') || document.getElementById('budget-view'); return [...pane.querySelectorAll('button, a, input, .c-row')].filter(b => b.id !== 'btn-add-expense').filter(b => { const r = b.getBoundingClientRect(); return r.width && r.right > p.left && r.left < p.right && r.bottom > p.top && r.top < p.bottom; }).map(b => (b.id || b.className || b.tagName) + ' ' + b.textContent.trim().slice(0, 20)); })()`);
+    const covered = await page.evaluate(`(() => { const p = document.getElementById('btn-add-expense').getBoundingClientRect(); const pane = document.querySelector('.tab-pane.active'); return [...pane.querySelectorAll('button, a, input, .c-row')].filter(b => b.id !== 'btn-add-expense').filter(b => { const r = b.getBoundingClientRect(); return r.width && r.right > p.left && r.left < p.right && r.bottom > p.top && r.top < p.bottom; }).map(b => (b.id || b.className || b.tagName) + ' ' + b.textContent.trim().slice(0, 20)); })()`);
     assert.deepEqual(covered, [], `${name} : le « + » recouvre une action en bas de page`);
     await page.evaluate(`scrollTo(0, 0); true`);
   }
@@ -133,28 +132,52 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
       const cats = ['Nourriture/Resto', 'Transport', 'Hébergement', 'Activités/Sorties', 'Achats/Cadeaux', 'Santé/Formalités', 'Connexion internet', 'Autre'];
       for (let i = 0; i < 80; i++) trip.expenses.push({ id: 'many-' + i, label: i % 3 ? '' : 'Dépense numéro ' + i, amount: 1000 + i * 250, currency: 'XAF', category: cats[i % 8], date: '2026-11-' + String(1 + i % 20).padStart(2, '0') });`
   };
-  async function checkStates(page, width, check) {
+  async function checkStates(page, check) {
     for (const [name, patch] of Object.entries(STATES)) {
       await page.evaluate(`(() => { const trip = JSON.parse(localStorage.getItem('capvoyage_demo_trip')); ${patch} localStorage.setItem('capvoyage_demo_trip', JSON.stringify(trip)); return true; })()`);
       await page.goto(page.home);
-      await page.waitFor(`document.querySelector('.day-pill')`);
-      await goTab(page, width, 'tab-budget');
+      await page.waitFor(`document.querySelector('#plan-view .c-next')`);
+      await goTab(page, 'tab-budget');
       await check(name);
     }
     await click(page, '#budget-view [data-act="open-list"]'); await sleep(300); await check('Liste de 80 dépenses');
   }
 
-  test('TC-LAY-200 % : budget lisible à 360 px avec un texte deux fois plus grand', async () => {
+  // Préparer, Programme, puis chaque feuille du voyage
+  async function checkTrip(page, check) {
+    const open = async (selector, label) => { await click(page, selector); await sleep(400); await check(label); };
+    await goTab(page, 'tab-todos'); await check('Préparer'); await assertPlusClear(page, 'Préparer');
+    await open('#prepare-view [data-act="add"]', 'Ajouter une tâche'); await closeSheets(page);
+    await open('#prepare-view [data-act="toggle-remove"]', 'Retirer des tâches'); await click(page, '#prepare-view [data-act="toggle-remove"]');
+    await goTab(page, 'tab-planning'); await check('Programme'); await assertPlusClear(page, 'Programme');
+    await click(page, '#plan-past summary').catch(() => {}); await check('Déjà fait');
+    await page.evaluate(`[...document.querySelectorAll('#plan-view [data-act="open"]')].find(b => b.textContent.includes('retrouvailles')).click(); true`);
+    await sleep(400); await check('Activité');
+    await open('#dialog-item [data-act="day"]', 'Jour'); await click(page, '#dialog-date [data-act="close"]'); await sleep(400);
+    await open('#dialog-item [data-act="hour"]', 'Heure'); await click(page, '#dialog-hour [data-act="close"]'); await sleep(400);
+    await open('#dialog-item [data-act="note"]', 'Note'); await closeSheets(page);
+    await open('#btn-trip-settings', 'Réglages');
+    await open('#dialog-trip [data-act="dates"]', 'Dates'); await click(page, '#dialog-date [data-act="close"]'); await sleep(400);
+    await open('#dialog-trip [data-act="stages"]', 'Étapes');
+    await open('#dialog-stages [data-act="edit"]', 'Ville'); await click(page, '#dialog-ask [data-act="close"]'); await sleep(400);
+    await click(page, '#dialog-stages [data-act="close"]'); await sleep(400);
+    await open('#dialog-trip [data-act="people"]', 'Avec qui');
+    await page.evaluate(`[...document.querySelectorAll('#dialog-people [data-act="open"]')].find(b => b.textContent.includes('Nkoulou')).click(); true`);
+    await sleep(400); await check('Contact');
+    await closeSheets(page);
+  }
+
+  test('TC-LAY-200 % : voyage lisible à 360 px avec un texte deux fois plus grand', async () => {
     const page = await openStressedDemo(360);
     const problems = [];
     await page.evaluate(`document.documentElement.style.fontSize = '32px'; true`);
-    await goTab(page, 360, 'tab-budget');
+    await goTab(page, 'tab-budget');
     const check = async label => {
       const m = await page.evaluate(MEASURE);
-      const inside = m.out.filter(o => !/brand|trip-|header|demo|btn-header/.test(o)); // l'en-tête sera refait au lot 4
-      if (inside.length) problems.push(`${label} : ${inside.join(' | ')}`);
+      if (m.out.length) problems.push(`${label} : ${m.out.join(' | ')}`);
     };
     await checkBudget(page, check);
+    await checkTrip(page, check);
     assert.deepEqual(problems, []);
   });
 
@@ -169,34 +192,14 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
         if (m.tap.length) problems.push(`${label} : cibles trop petites ${m.tap.join(' | ')}`);
       };
 
-      await check('Programme');
-      await assertPlusClear(page, 'Programme');
-      await goTab(page, width, 'tab-todos'); await check('À faire'); await assertPlusClear(page, 'À faire');
-      await goTab(page, width, 'tab-budget'); await check('Budget');
-      await goTab(page, width, 'tab-contacts'); await check('Contacts'); await assertPlusClear(page, 'Contacts');
-
-      // Fenêtres : fiche d'activité (le texte le plus long), dépense, contact
-      await goTab(page, width, 'tab-planning');
-      // L'activité de test est au jour 1 : on y va explicitement (l'app s'ouvre sur le jour courant)
-      await page.evaluate(`[...document.querySelectorAll('.day-pill')].find(p => p.getAttribute('aria-label').startsWith('Jour 1, ')).click(); true`);
-      await page.evaluate(`[...document.querySelectorAll('.activity-card')].find(c => c.textContent.includes('retrouvailles')).click(); true`);
-      await page.waitFor(`document.getElementById('dialog-activity-enrich').open`);
-      await sleep(250); await check('Fiche d’activité');
-      await page.evaluate(`document.getElementById('dialog-activity-enrich').close(); true`);
-      await goTab(page, width, 'tab-budget');
+      await goTab(page, 'tab-budget'); await check('Budget');
       await checkBudget(page, check);
-      await goTab(page, width, 'tab-contacts');
-      await page.evaluate(`document.getElementById('btn-open-add-contact').click(); true`);
-      await page.waitFor(`document.getElementById('dialog-add-contact').open`);
-      await sleep(250); await check('Nouveau contact');
-
-      await page.evaluate(`document.getElementById('dialog-add-contact').close(); true`);
-
-      await checkStates(page, width, check);
+      await checkTrip(page, check);
+      await checkStates(page, check);
       await closeSheets(page);
 
       // Profil (passeports), assistant à deux étapes, budget à une seule devise (TC-LAY étendu, lot 0)
-      await page.evaluate(`document.getElementById('user-display-pill').click(); true`);
+      await page.evaluate(`document.getElementById('btn-trips').click(); true`);
       await page.waitFor(`document.getElementById('dialog-user-profile').open`);
       await sleep(250); await check('Profil');
       await page.evaluate(`document.getElementById('btn-profile-new-trip').click(); true`);
@@ -207,7 +210,7 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
       await check('Assistant, étape 2');
       await page.evaluate(`document.getElementById('btn-wiz-finish').click(); true`);
       await page.waitFor(`document.getElementById('view-app').classList.contains('active')`);
-      await goTab(page, width, 'tab-budget'); await check('Budget à une devise');
+      await goTab(page, 'tab-budget'); await check('Budget à une devise');
 
       assert.deepEqual(page.errors, []);
       assert.deepEqual(problems, []);

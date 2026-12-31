@@ -1,9 +1,9 @@
 # 📄 Product Requirements Document (PRD)
 ## Projet : CapVoyage (ex « Planning Voyage PAYS »)
 **Méthodologie :** Spec-Driven Development (SDD)
-**Version :** 2.4.0
+**Version :** 2.5.0
 **Date :** 31/12/2026
-**Statut :** v2.0, v2.1 et v2.2 implémentées et testées (24/10/2026) ; v2.3 (lot 0) en ligne depuis le 31/12/2026 ; **v2.4 (lot 1) construite et testée le 31/12/2026, pas encore en ligne**
+**Statut :** v2.0, v2.1 et v2.2 implémentées et testées (24/10/2026) ; v2.3 (lot 0) en ligne depuis le 31/12/2026 ; v2.4 (lot 1) en ligne depuis le 31/12/2026 ; **v2.5 (lot 2, publication A) construite et testée le 31/12/2026, pas encore en ligne** ; v2.6 et v3.0 validées, à construire
 
 > **Historique**
 > - v1.0.0 (18/10/2026) : périmètre initial (modules 1 à 6).
@@ -14,6 +14,7 @@
 > - **v2.2.0 (24/10/2026)** : refonte visuelle, design system « Soleil » ([ADR-010](adr/ADR-010-design-system-soleil.md)) : neutres chauds et accent unique, polices et icônes hébergées (hors-ligne garanti), écran Programme centré sur le jour, onglet « Préparatifs » renommé « À faire », barre latérale sur ordinateur, synchro en icône à trois états, aucune régression fonctionnelle. Nouvelle exigence REQ-UX-5 (aucun débordement de 320 à 430 px et sur grand écran, testé).
 > - **v2.3.0 (31/12/2026, lot 0)** : corrections hors Cameroun ([spécification](sdd/06_spec_lot0_corrections.md)). Reconnaissance du pays (REQ-1.4), préparation et alertes selon la destination (REQ-4.1 révisé, REQ-4.3, REQ-4.4), devises du pays seulement (REQ-5.4 révisé, REQ-5.6), passeports dans le profil (REQ-7.8), assistant en 2 étapes (REQ-7.2 révisé). Supprimé : la question « profil du voyage » et le champ `activityPurposes` (§7).
 > - **v2.4.0 (31/12/2026, lot 1)** : budget ([spécification](sdd/07_spec_lot1_budget.md)). Saisie en 2 touches plus les chiffres (REQ-5.3 révisé), taux sur une ligne (REQ-5.2 révisé), consultation par catégorie et par date (REQ-5.7), reste par jour (REQ-5.8), budget facultatif (REQ-5.9), huit catégories affichées (REQ-5.10), « + » permanent (REQ-UX-1 révisé), geste retour (REQ-UX-7). Supprimés : bloc convertisseur et libellé obligatoire (§7). Tant que le lot n'est pas en ligne, la v2.3 fait foi.
+> - **v2.5 à v3.0 (lot 2, validé le 31/12/2026)** : tout le front en « Cap », en trois mises en ligne ([spécification](sdd/08_spec_lot2_front.md), module 10).
 
 ---
 
@@ -173,6 +174,19 @@ Ces règles sont inscrites dans `DESIGN.md` et vérifiées par des tests.
 - **REQ-UX-5 (aucun débordement, nouveau v2.2) :** à 320, 360, 390, 430 et 1280 px, avec des textes (noms, titres, lieux) et des montants très longs, aucune page n'est plus large que l'écran, aucun élément ne sort du cadre et toute cible tactile mesure au moins 44 px. Vérifié par `TC-LAY`.
 - **REQ-UX-6 (hors-ligne visuel, nouveau v2.2) :** polices et icônes sont servies par l'application et précachées ; aucune ressource d'un service tiers n'est chargée à l'exécution.
 - **REQ-UX-7 (geste retour, nouveau v2.4) :** sur Android, le geste retour ferme la saisie ou la liste ouverte avant de quitter l'application. Dans ce lot, il concerne la saisie, la liste des dépenses et les fenêtres existantes.
+
+### Module 10 : Le voyage d'abord (lot 2, v2.5 à v3.0, 🆕)
+[Spécification](sdd/08_spec_lot2_front.md). Tant qu'une publication n'est pas en ligne, les exigences actuelles font foi.
+
+- **REQ-8.1 (navigation, v2.5) :** un voyage a trois onglets, Préparer, Programme et Budget, et un « + » qui note une dépense. L'en-tête porte le retour, la ville, l'avancement et la synchro. Sur Android, le geste retour remonte d'un écran. *Remplace REQ-UX-2 et complète REQ-UX-7.*
+- **REQ-8.2 (Préparer, v2.5) :** la prochaine tâche est mise en avant ; toucher une tâche la coche. Les nouveaux voyages ont des échéances, les anciens n'en reçoivent pas. Cocher le transport ou le logement propose de noter son prix. *Révise REQ-4.2 : priorité et « En cours » ne s'affichent plus.*
+- **REQ-8.3 (Programme, v2.5) :** le prochain rendez-vous est visible sans défiler. Une activité est « calée » (un jour, une heure facultative) ou une « envie ». Lieu et note facultatifs. *Remplace les blocs horaires, REQ-2.2, 2.4 et 2.5 ; REQ-7.6 demeure.*
+- **REQ-8.4 (réglages du voyage, v2.5) :** dates, étapes, avec qui, budget, partage et suppression se règlent au même endroit. Changer les dates ne perd ni ne duplique aucune activité et ne change la date d'aucune dépense. Un voyage supprimé se récupère pendant 30 jours. Les contacts existants restent consultables et joignables dans « Avec qui ». *Remplace REQ-3.2 à 3.6 ; la suppression d'un voyage revient dans le périmètre (§7).*
+- **REQ-8.5 (accueil, v2.6) :** l'application s'ouvre sur les voyages : le voyage en cours ou le prochain, puis les suivants et les passés. Tous sont lisibles et modifiables sans réseau.
+- **REQ-8.6 (Mon année, v2.6) :** total, jours, coût par jour et répartition des voyages partis dans l'année, convertis au taux de chaque voyage.
+- **REQ-8.7 (créer, v2.6) :** quatre questions (où, quel genre, quand, avec qui), sept touches, sans clavier pour une ville de la liste. Le genre ajuste les tâches. Le budget est facultatif. Un voyage créé sans réseau est envoyé une seule fois. *Remplace l'assistant de REQ-7.2.*
+- **REQ-8.8 (thème, v3.0) :** clair ou sombre, selon le réglage du téléphone.
+- **REQ-8.9 (retraits, v2.5) :** onglet Contacts, export `.ics` et alarmes (REQ-7.4, 7.7), blocs horaires, modèles d'activité, filtres par catégorie, import du répertoire. Aucune donnée existante n'est effacée.
 
 ### Module 8 : Sécurité & Confidentialité (nouveau, v2.0)
 - **REQ-SEC-1 (propriété) :** un voyage n'est lisible et modifiable que par son propriétaire authentifié. L'identifiant de voyage et de propriétaire envoyés par le client ne sont jamais utilisés pour décider de l'accès.
@@ -453,6 +467,33 @@ Fonctionnalité: Ce qu'il reste
     Et cette dépense s'affiche dans « Autre » et garde sa catégorie d'origine
 ```
 
+### Scénario 16 : Le voyage d'abord (REQ-8.1 à 8.7, à valider)
+```gherkin
+Fonctionnalité: Voyager avec trois onglets
+  Scénario: Mon voyage au Cameroun après la mise à jour
+    Étant donné un voyage créé en v2.4, avec ses contacts, ses activités et ses tâches
+    Quand je l'ouvre dans la nouvelle version
+    Alors tous les contacts sont dans « Avec qui », avec leur numéro
+    Et chaque activité garde son jour, son heure, son lieu et sa note
+    Et aucune tâche n'est « En retard »
+
+  Scénario: Décaler un départ
+    Étant donné un voyage du 10 au 13 mars, une visite le 10, un vol le 13 et une dépense le 2 février
+    Quand je le déplace du 11 au 13 mars
+    Alors la visite est le 11, le vol devient une envie, une seule fois chacun
+    Et la dépense reste au 2 février
+
+  Scénario: Créer un voyage
+    Quand je touche une ville, un genre, deux dates et « À deux »
+    Alors le voyage est prêt, avec des tâches adaptées et sans budget
+    Et je n'ai pas ouvert le clavier
+
+  Scénario: Mes voyages sans réseau
+    Étant donné deux voyages déjà ouverts une fois sur ce téléphone
+    Quand je coupe le réseau et note une dépense dans chacun
+    Alors les deux dépenses sont enregistrées, chacune dans son voyage, au retour du réseau
+```
+
 ---
 
 ## 6. Exigences Non-Fonctionnelles (NFR)
@@ -470,12 +511,13 @@ Fonctionnalité: Ce qu'il reste
 | Fonctionnalité | Raison | Ancienne référence |
 |---|---|---|
 | Export / import JSON du voyage (sauvegarde/restauration manuelle) | Jugée inutile par l'utilisateur ; la persistance serveur et la synchronisation couvrent le besoin | REQ-6.2, US-6.2 |
-| Impression / récapitulatif PDF du planning | Jugée inutile (« Imprimer ne sert à rien ») ; le partage paramétrable et l'export `.ics` couvrent le besoin de diffusion | REQ-6.3, US-6.2 |
+| Impression / récapitulatif PDF du planning | Jugée inutile (« Imprimer ne sert à rien ») ; le partage paramétrable couvre le besoin de diffusion | REQ-6.3, US-6.2 |
 | Réordonnancement manuel des activités dans une journée | L'ordre est porté par les blocs temporels et l'heure (temporalité lâche) | REQ-2.3 (partie « changer l'ordre ») |
 | Question « Quel est le profil de ce voyage ? » et champ `activityPurposes` | Réponse enregistrée mais jamais utilisée (v2.3). Le lot 2 introduira un type de voyage qui, lui, règle le contenu | Assistant, étape 2 |
 | Bloc convertisseur de l'écran Budget | L'équivalent s'affiche pendant la saisie (v2.4) ; il poussait les dépenses hors de l'écran | REQ-5.2 |
-| Suppression d'un voyage | Non demandée ; pas d'interface prévue | — |
-| Notifications push / Web Push et notifications locales planifiées | Non fiables sans l'application ouverte ; le push impose une infrastructure serveur. Remplacés par le rappel dans l'application et les alarmes `.ics` (REQ-7.6, 7.7) | v2.1 |
+| Export `.ics` et alarmes, modèles d'activité, blocs horaires, import du répertoire | Pas utilisés pendant un vrai voyage (v2.5) | REQ-7.4, 7.7, 3.6 |
+| Effacement définitif d'un voyage supprimé | Au bout de 30 jours, il n'est plus récupérable mais reste dans la base ; l'effacement automatique est à décider | REQ-8.4 |
+| Notifications push / Web Push et notifications locales planifiées | Non fiables sans l'application ouverte ; le push impose une infrastructure serveur. Remplacés par le prochain rendez-vous affiché dans l'application (REQ-7.6) | v2.1 |
 | Synchronisation continue du répertoire, dédoublonnage automatique des contacts | Un import ponctuel validé par l'utilisateur suffit | v2.1 |
 
 La sauvegarde **opérationnelle** de la base de production (NFR-6) n'est pas concernée.

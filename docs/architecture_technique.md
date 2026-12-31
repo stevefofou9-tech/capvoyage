@@ -18,7 +18,7 @@ Ses trois principes :
 ```mermaid
 flowchart TD
     subgraph Client ["Navigateur (PWA)"]
-        UI["src/ui/app.js : vues Planning, À faire, Budget, Contacts, Assistant, Partage"]
+        UI["src/ui : app.js (démarrage, synchro, partage), prepare.js, plan.js, budget.js, trip.js, sheet.js"]
         SW["src/ui/sw.js : network-first, cache hors-ligne"]
         LS["localStorage : session, cache du voyage, file de synchro 🆕, voyage démo 🆕"]
     end
@@ -26,7 +26,7 @@ flowchart TD
         D1["TripService, ActivityService, BudgetEngine, TodoService, ContactService"]
         D2["AuthService (codes, vérification)"]
         D3["SyncQueue 🆕, partage : buildSharedView / normalizeSharing 🆕"]
-        D4["ReminderService, IcsService, ActivityTemplates, GeographyData, StorageService (schéma)"]
+        D4["PlanView, PrepareView, BudgetView, TripDates, ReminderService, GeographyData, StorageService (schéma)"]
     end
     subgraph Server ["src/server.js : createServer() 🆕"]
         R["Routes API : auth, trip, sharing 🆕, rates 🆕, user"]

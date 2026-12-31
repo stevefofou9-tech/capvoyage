@@ -7,42 +7,25 @@
 import { BudgetEngine } from '../domain/BudgetEngine.js';
 import { BudgetView } from '../domain/BudgetView.js';
 import { AmountInput } from '../domain/AmountInput.js';
+import { TripDates } from '../domain/TripDates.js';
 import { icon } from './icons.js';
+import { NB, buzz, calendarHtml, calm, esc, fit, ignoreGhostTap, openDialog, padHtml, padKey, plural, setupSheet, shiftMonth } from './sheet.js';
 
-const NB = '\u00a0';
 const VISIBLE_GROUPS = 4;       // au-delà, une ligne « autres catégories »
 const LAST_EXPENSES = 4;
 const BUDGET_IDEAS = [300, 600, 1000, 2000]; // euros seulement
 const RATE_DECIMALS = 6;
-const GHOST_TAP_MS = 350;       // le second appui d'un double appui ne doit rien ouvrir dessous
 const CATEGORY_ICONS = { food: 'food', train: 'train', home: 'home', ticket: 'ticket', bag: 'bag', heart: 'heart', wifi: 'wifi', more: 'dots' };
-const KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', '<'];
 
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (amount, code) => esc(BudgetView.money(amount, code));
 const unitOf = code => BudgetEngine.symbolOf({}, code);
 const lowerFirst = s => s.charAt(0).toLowerCase() + s.slice(1);
-const plural = (n, word) => `${n}${NB}${word}${n > 1 ? 's' : ''}`;
 const disc = key => `<span class="c-disc k-${key}">${icon(CATEGORY_ICONS[key], 24)}</span>`;
 const bigAmount = (whole, small) => `<span class="c-mn">${esc(whole)}<i>${esc(small)}</i></span>`;
-const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const buzz = () => { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(12); };
 
 function bigMoney(amount, code) {
   const { whole, decimals, unit } = BudgetView.moneyParts(amount, code);
   return bigAmount(whole, `${decimals ? `,${decimals}` : ''}${NB}${unit}`);
-}
-
-/** Un montant ne déborde jamais : il se réduit. */
-function fit(root) {
-  root.querySelectorAll('.c-amount').forEach(el => {
-    el.style.fontSize = '';
-    const text = el.firstElementChild;
-    const room = el.clientWidth;
-    if (text && room > 0 && text.offsetWidth > room) {
-      el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) * room / text.offsetWidth) * 0.985}px`;
-    }
-  });
 }
 
 /**
@@ -64,7 +47,6 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
   let filter = null;            // catégorie affichée dans la liste
   let entry = null;             // saisie en cours : { mode, tripId, text, fresh, currency, … }
   let month = null;             // mois affiché par le calendrier
-  let ignoreTapsUntil = 0;
   const drafts = new Map();     // saisies interrompues, par voyage, tant que l'application reste ouverte
 
   const today = () => BudgetView.today(getTrip());
@@ -214,7 +196,7 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
 
   function openList(key) {
     filter = key || null;
-    listDialog.showModal();
+    openDialog(listDialog);
     renderList();
     listDialog.querySelector('.c-content').scrollTop = 0;
     const chips = $('expenses-body').querySelector('.c-chips');
@@ -228,16 +210,17 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
   const decimalsOf = m => (m.mode === 'rate' ? RATE_DECIMALS : BudgetEngine.decimalsOf(m.currency));
   const findExpense = id => (getTrip().expenses || []).find(e => e.id === id);
 
-  function openEntry() {
+  /** @param {{ label: string, category: string }} [named]  dépense déjà nommée, depuis une tâche cochée */
+  function openEntry(named = null) {
     const trip = getTrip();
     if (!trip || isReadOnly()) return;
     const day = today();
-    const draft = drafts.get(trip.id);
-    drafts.delete(trip.id);
+    const draft = named ? null : drafts.get(trip.id);
+    if (draft) drafts.delete(trip.id);
     showEntry({
       mode: 'new', tripId: trip.id, text: '', fresh: false,
       currency: BudgetView.proposedCurrency(trip, day), date: BudgetView.proposedDate(trip, day), dateChosen: false,
-      ...draft
+      ...draft, ...named
     });
   }
 
@@ -280,7 +263,7 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
   function showEntry(state) {
     entry = state;
     renderEntry();
-    if (!entryDialog.open) entryDialog.showModal();
+    openDialog(entryDialog);
     $('entry-sheet').scrollTop = 0;
     renderAmount();
     $('entry-sheet').focus({ preventScroll: true });
@@ -296,14 +279,14 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
       ? `<button type="button" class="c-chip" id="entry-currency" data-act="currency" aria-label="Devise : ${esc(currencyName(m.currency))}. Changer">${esc(currencyName(m.currency))}</button>` : '';
     const remove = m.mode === 'edit' ? `<button type="button" class="c-icon-btn is-neg" id="entry-delete" data-act="delete" aria-label="Supprimer la dépense">${icon('trash', 24)}</button>` : '';
     const cats = isExpense ? `<div class="c-cats" id="entry-cats">${BudgetView.CATEGORIES.map(c =>
-      `<button type="button" data-act="category" data-v="${c.key}" ${m.mode === 'edit' ? `aria-pressed="${m.category === c.key}"` : ''}>${disc(c.key)}${c.label}</button>`).join('')}</div>` : '';
+      `<button type="button" data-act="category" data-v="${c.key}" ${m.category ? `aria-pressed="${m.category === c.key}"` : ''}>${disc(c.key)}${c.label}</button>`).join('')}</div>` : '';
     const label = m.mode === 'edit' ? `<label class="c-field"><span class="sr-only">Précision, facultative</span>
       <input id="entry-label" type="text" maxlength="120" placeholder="Précision, si utile" autocomplete="off" enterkeyhint="done" value="${esc(m.label)}"></label>` : '';
     $('entry-body').innerHTML = `
       ${isExpense ? '' : `<h2 class="c-title">${titles[m.mode]}</h2>`}
       <div class="c-bar">${dateChip}${currencyChip}${remove}</div>
       <div class="c-entry"><p class="c-amount" id="entry-amount" role="status"></p><p class="c-sub" id="entry-hint" role="status"></p></div>
-      <div class="c-pad">${KEYS.map(k => `<button type="button" data-act="key" data-v="${k}" aria-label="${k === '<' ? 'Effacer' : k === ',' ? 'Virgule' : k}">${k === '<' ? icon('backspace', 26) : k}</button>`).join('')}</div>
+      ${padHtml()}
       ${cats}${label}
       ${m.mode === 'new' ? '' : '<button type="button" class="c-btn" id="entry-save" data-act="save">Enregistrer</button>'}
       ${m.mode === 'rate' ? '<button type="button" class="c-btn is-soft" id="entry-sync" data-act="sync-rates">Actualiser les taux</button>' : ''}`;
@@ -314,6 +297,7 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     const m = entry;
     if (m.mode === 'rate') return `pour 1${NB}${unitOf(m.pair.from)}`;
     if (m.mode === 'budget') return 'pour tout le voyage, billets et logement compris';
+    if (!value && m.label && m.mode === 'new') return m.label;
     if (!value) return m.mode === 'new' ? `Combien, pour ${cityOf(trip, m.date)}${NB}?` : 'Tape le nouveau montant';
     if (m.currency !== trip.baseCurrency) {
       try {
@@ -322,7 +306,7 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
         return `soit ${BudgetView.money(converted, trip.baseCurrency)}${m.mode === 'new' ? ', touche une catégorie' : ''}`;
       } catch { return ''; }
     }
-    return m.mode === 'new' ? 'Touche une catégorie pour enregistrer' : '';
+    return m.mode === 'new' ? `Touche ${m.category ? BudgetView.categoryByKey(m.category).label : 'une catégorie'} pour enregistrer` : '';
   }
 
   function renderAmount(pressed = false) {
@@ -394,7 +378,7 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
       return false;
     }
     save();
-    ignoreTapsUntil = performance.now() + GHOST_TAP_MS;
+    ignoreGhostTap();
     entryDialog.close();
     return true;
   }
@@ -409,7 +393,7 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     let created;
     const done = apply(m, trip => {
       created = BudgetEngine.addExpense(trip, {
-        amount: AmountInput.valueOf(m.text), currency: m.currency, category: category.stored, date: m.date
+        amount: AmountInput.valueOf(m.text), currency: m.currency, category: category.stored, date: m.date, label: m.label
       });
     });
     if (!done) return;
@@ -529,37 +513,21 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
   // Calendrier
   // ========================================================================
 
-  const pad2 = n => String(n).padStart(2, '0');
-  const shiftDay = (iso, n) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
-  const shiftMonth = (ym, n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
-  const longDate = (iso, options) => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', ...options }).format(new Date(`${iso}T12:00:00Z`));
-
   function openDay() {
     readLabel();
     month = (entry.date || today()).slice(0, 7);
     renderDay();
-    dayDialog.showModal();
+    openDialog(dayDialog);
   }
 
   function renderDay() {
     const trip = getTrip();
     const max = today();
-    const quick = [[max, "Aujourd'hui"], [shiftDay(max, -1), 'Hier']];
-    const [y, m] = month.split('-').map(Number);
-    const blanks = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7;
-    const length = new Date(Date.UTC(y, m, 0)).getUTCDate();
-    const cells = Array.from({ length }, (_, i) => {
-      const iso = `${month}-${pad2(i + 1)}`;
-      const classes = [iso === entry.date ? 'is-on' : iso >= trip.startDate && iso <= trip.endDate ? 'is-stay' : '', iso === max ? 'is-now' : ''].join(' ').trim();
-      return `<button type="button" data-act="day" data-v="${iso}" class="${classes}" ${iso === entry.date ? 'aria-pressed="true"' : ''} ${iso > max ? 'disabled' : ''} aria-label="${longDate(iso, { weekday: 'long', day: 'numeric', month: 'long' })}">${i + 1}</button>`;
-    }).join('');
+    const quick = [[max, "Aujourd'hui"], [TripDates.addDays(max, -1), 'Hier']];
     $('day-body').innerHTML = `
       <h2 class="c-title">Quel jour${NB}?</h2>
       <div class="c-chips">${quick.map(([v, l]) => `<button type="button" class="c-chip" data-act="day" data-v="${v}" aria-pressed="${entry.date === v}">${l}</button>`).join('')}</div>
-      <div class="c-month"><button type="button" class="c-icon-btn" data-act="month" data-v="-1" aria-label="Mois précédent">${icon('left', 24)}</button>
-        <b role="status">${longDate(`${month}-01`, { month: 'long', year: 'numeric' })}</b>
-        <button type="button" class="c-icon-btn" data-act="month" data-v="1" aria-label="Mois suivant" ${month >= max.slice(0, 7) ? 'disabled' : ''}>${icon('right', 24)}</button></div>
-      <div class="c-cal">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(d => `<span aria-hidden="true">${d}</span>`).join('')}${'<i></i>'.repeat(blanks)}${cells}</div>
+      ${calendarHtml({ month, from: entry.date, stay: [trip.startDate, trip.endDate], max, today: max })}
       <p class="c-sub">Les jours du séjour sont surlignés. Avant le départ, ça marche aussi.</p>`;
   }
 
@@ -641,47 +609,15 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     ACTIONS[el.dataset.act]?.(el.dataset.v, el);
   }
 
-  /** Feuille basse : se ferme par le voile et en la faisant glisser. Échap et le retour Android sont natifs. */
-  function setupSheet(dialog) {
-    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-    const handle = dialog.querySelector('.c-grab');
-    if (!handle) return;
-    let from = null;
-    let moved = 0;
-    let startedAt = 0;
-    handle.addEventListener('pointerdown', e => { from = e.clientY; moved = 0; startedAt = performance.now(); handle.setPointerCapture(e.pointerId); });
-    handle.addEventListener('pointermove', e => {
-      if (from === null) return;
-      moved = Math.max(0, e.clientY - from);
-      dialog.style.transition = 'none';
-      dialog.style.transform = `translateY(${moved}px)`;
-    });
-    const end = () => {
-      if (from === null) return;
-      const quick = moved > 40 && moved / (performance.now() - startedAt) > 0.6;
-      from = null;
-      dialog.style.transition = '';
-      dialog.style.transform = '';
-      if (moved > 120 || quick) dialog.close();
-    };
-    // Un glissement finit par un clic sur la poignée : il ne doit pas fermer la feuille
-    handle.addEventListener('click', e => { if (moved > 8) e.stopPropagation(); moved = 0; });
-    handle.addEventListener('pointerup', end);
-    handle.addEventListener('pointercancel', end);
-  }
-
   view.addEventListener('click', onClick);
   [entryDialog, dayDialog, listDialog].forEach(d => { d.addEventListener('click', onClick); setupSheet(d); });
-  $('btn-add-expense').addEventListener('click', openEntry);
-  document.addEventListener('click', event => {
-    if (performance.now() < ignoreTapsUntil) { event.preventDefault(); event.stopPropagation(); }
-  }, true);
+  $('btn-add-expense').addEventListener('click', () => openEntry());
 
   entryDialog.addEventListener('close', () => {
     // Fermée sans enregistrer : le montant est retrouvé à la réouverture
     if (entry && !entryDialog.open) {
       const { mode, tripId, text, currency, date, dateChosen } = entry;
-      if (mode === 'new' && AmountInput.valueOf(text)) {
+      if (mode === 'new' && !entry.label && AmountInput.valueOf(text)) {
         drafts.set(tripId, { text, currency, ...(dateChosen ? { date, dateChosen } : {}) });
       }
       entry = null;
@@ -694,8 +630,8 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
       if (event.key === 'Enter' && !$('entry-save').disabled) { event.preventDefault(); ACTIONS.save(); }
       return;
     }
-    const key = { Backspace: '<', '.': ',' }[event.key] || event.key;
-    if (!KEYS.includes(key)) return;
+    const key = padKey(event);
+    if (!key) return;
     event.preventDefault();
     press(key);
   });
@@ -703,5 +639,5 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
   addEventListener('resize', () => { fit(view); if (entryDialog.open) fit(entryDialog); if (listDialog.open) fit(listDialog); });
   document.fonts?.ready.then(() => fit(view));
 
-  return { render };
+  return { render, openEntry, openBudget };
 }

@@ -2,7 +2,6 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { TripService } from '../../src/domain/TripService.js';
 import { ContactService } from '../../src/domain/ContactService.js';
-import { TodoService } from '../../src/domain/TodoService.js';
 import { BudgetEngine } from '../../src/domain/BudgetEngine.js';
 
 describe('Suite Fonctionnalités V4 (Mise à jour Contact, Todo, Taux en ligne & Partage)', () => {
@@ -41,34 +40,6 @@ describe('Suite Fonctionnalités V4 (Mise à jour Contact, Todo, Taux en ligne &
     assert.throws(() => {
       ContactService.updateContact(trip, contact.id, { name: '   ' });
     }, /Le nom du contact ne peut pas être vide/);
-  });
-
-  test('V4-02 : TodoService.updateTodo modifie statut, priorité, catégorie et notes', () => {
-    const todos = TodoService.createDefaultTodos('Cameroun');
-    const first = todos[0];
-
-    const updated = TodoService.updateTodo(todos, first.id, {
-      title: 'Vérifier passeport biométrique',
-      category: 'Formalités',
-      priority: 'Basse',
-      status: 'En cours',
-      notes: 'Rendez-vous mairie pris'
-    });
-
-    assert.equal(updated.title, 'Vérifier passeport biométrique');
-    assert.equal(updated.priority, 'Basse');
-    assert.equal(updated.status, 'En cours');
-    assert.equal(updated.notes, 'Rendez-vous mairie pris');
-
-    // Rejet statut invalide
-    assert.throws(() => {
-      TodoService.updateTodo(todos, first.id, { status: 'TerminéInconnu' });
-    }, /Statut invalide/);
-
-    // Rejet titre vide
-    assert.throws(() => {
-      TodoService.updateTodo(todos, first.id, { title: '' });
-    }, /Le titre de la tâche ne peut pas être vide/);
   });
 
   test('V4-03 : BudgetEngine.syncExchangeRates actualise les taux et repli hors-ligne', async () => {

@@ -4,25 +4,12 @@ import path from 'node:path';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { TripService } from '../../src/domain/TripService.js';
-import { ActivityTemplates, searchTemplates, resolveTemplateTitle } from '../../src/domain/ActivityTemplates.js';
 import { StorageService } from '../../src/domain/StorageService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 describe('Suite Robustesse, Sécurité & Exportations (ROB-SEC)', () => {
-
-  test('ROB-01 : Exportations nommées de ActivityTemplates (searchTemplates, resolveTemplateTitle)', () => {
-    assert.equal(typeof searchTemplates, 'function', 'searchTemplates doit être exporté comme fonction');
-    assert.equal(typeof resolveTemplateTitle, 'function', 'resolveTemplateTitle doit être exporté comme fonction');
-
-    const results = searchTemplates('plage');
-    assert.ok(Array.isArray(results));
-    assert.ok(results.length > 0);
-
-    const title = resolveTemplateTitle({ titlePattern: 'Visite de {city} avec {contact}' }, { cityName: 'Kribi', contactName: 'Paul' });
-    assert.equal(title, 'Visite de Kribi avec Paul');
-  });
 
   test('ROB-02 : Résilience de la génération des jours face aux fuseaux horaires (UTC date math)', () => {
     // Test de génération de dates sur une période incluant un changement d'heure

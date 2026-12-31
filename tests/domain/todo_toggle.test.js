@@ -7,10 +7,8 @@ describe('Statut en un tap, tâches (TC-QS)', () => {
 
   test('TC-QS-001 : À faire -> Fait, progression recalculée', () => {
     const todos = mk();
-    assert.equal(TodoService.calculateProgress(todos).percentage, 0);
     TodoService.toggleDone(todos, todos[0].id);
     assert.equal(todos[0].status, 'Fait');
-    assert.equal(TodoService.calculateProgress(todos).percentage, 100);
   });
 
   test('TC-QS-002 : Fait -> À faire ; En cours -> Fait', () => {

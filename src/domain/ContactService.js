@@ -1,14 +1,22 @@
 const generateId = () => globalThis.crypto.randomUUID();
 
-export const RELATION_CIRCLES = [
-  'Famille',
-  'Amis',
-  'Pro / Affaires',
-  'Guides / Prestataires',
-  'Autre'
-];
-
 export class ContactService {
+  /** Numéro à appeler, ou null s'il n'y a rien à composer. */
+  static callNumber(phone) {
+    const digits = String(phone || '').replace(/[^\d+]/g, '').replace(/(?!^)\+/g, '');
+    return digits.replace('+', '').length >= 3 ? digits : null;
+  }
+
+  /**
+   * Numéro WhatsApp : il lui faut l'indicatif du pays. Un numéro local (« 06 12… ») mènerait à une page d'erreur.
+   */
+  static whatsappNumber(phone) {
+    const digits = ContactService.callNumber(phone) || '';
+    if (/^\+\d{8,15}$/.test(digits)) return digits.slice(1);
+    if (/^00\d{8,15}$/.test(digits)) return digits.slice(2);
+    return /^[1-9]\d{10,14}$/.test(digits) ? digits : null;
+  }
+
   /**
    * Ajoute un nouveau contact au voyage
    */
@@ -127,30 +135,5 @@ export class ContactService {
     const [deleted] = trip.contacts.splice(contactIndex, 1);
     trip.updatedAt = new Date().toISOString();
     return { action: 'deleted', contact: deleted, linkedCount: linkedActivities.length };
-  }
-
-  /**
-   * Trie et priorise les contacts selon la catégorie d'activité choisie (Cercles relationnels)
-   */
-  static getContactsForActivityCategory(trip, activityCategory = '') {
-    const contacts = (trip.contacts || []).filter(c => !c.archived);
-    if (!activityCategory) return contacts;
-
-    const cat = activityCategory.toLowerCase();
-    let priorityKeyword = '';
-    if (cat.includes('famille')) priorityKeyword = 'famille';
-    else if (cat.includes('ami')) priorityKeyword = 'ami';
-    else if (cat.includes('travail') || cat.includes('pro')) priorityKeyword = 'pro';
-    else if (cat.includes('loisir') || cat.includes('découverte')) priorityKeyword = 'guide';
-
-    if (!priorityKeyword) return contacts;
-
-    return [...contacts].sort((a, b) => {
-      const aMatches = (a.relationship || '').toLowerCase().includes(priorityKeyword);
-      const bMatches = (b.relationship || '').toLowerCase().includes(priorityKeyword);
-      if (aMatches && !bMatches) return -1;
-      if (!aMatches && bMatches) return 1;
-      return 0;
-    });
   }
 }
