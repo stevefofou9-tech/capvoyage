@@ -1,135 +1,233 @@
 ---
 name: CapVoyage
-description: Compagnon nomade pour séjours exigeants — design system « Soleil » (neutres chauds, un seul accent cuivre, quatre familles de forme)
+description: Compagnon de voyage et de budget, design system « Cap » (blanc ou presque noir, un chiffre dominant, un bleu pour agir, une boussole qui pointe vers la destination)
 colors:
-  paper: "#f8f5f0"
-  surface: "#fffdfa"
-  sunken: "#f0ebe2"
-  line: "#e7e0d4"
-  line-strong: "#c9bfae"
-  ink: "#1f1a15"
-  ink-2: "#51483d"
-  ink-3: "#6a5f52"
-  accent: "#b93807"
-  accent-press: "#94290a"
-  accent-soft: "#fbece1"
-  accent-ink: "#8a2c07"
-  pos: "#1d6b3a"
-  pos-soft: "#e4f1e7"
-  pos-ink: "#14502b"
-  warn: "#855400"
-  warn-soft: "#fdf0d0"
-  warn-ink: "#5c3a00"
-  neg: "#b3261e"
-  neg-soft: "#fbe7e4"
-  focus: "#1a4fd6"
+  bg: "#ffffff"
+  surface: "#f1f3f6"
+  raised: "#ffffff"
+  line: "#e3e6ec"
+  edge: "#7b8494"
+  ink: "#0e1118"
+  ink-2: "#4c5463"
+  action: "#0a4ed1"
+  action-press: "#083fa9"
+  on-action: "#ffffff"
+  ok: "#086341"
+  ok-soft: "#dff3e9"
+  warn: "#6f4300"
+  warn-soft: "#ffefcc"
+  neg: "#a51424"
+  neg-soft: "#fde6e7"
+  bg-dark: "#0c0e13"
+  surface-dark: "#181b22"
+  line-dark: "#262a33"
+  edge-dark: "#8a93a3"
+  ink-dark: "#f3f5f9"
+  ink-2-dark: "#aab2c0"
+  action-dark: "#7ab8ff"
+  action-press-dark: "#a3ceff"
+  on-action-dark: "#04172e"
+  ok-dark: "#5fd9a0"
+  ok-soft-dark: "#12342a"
+  warn-dark: "#f5c05c"
+  warn-soft-dark: "#3a2c0e"
+  neg-dark: "#ff9a9e"
+  neg-soft-dark: "#43181d"
+  cat-food: "#d64a1c"
+  cat-train: "#a87400"
+  cat-home: "#0c8064"
+  cat-ticket: "#8238c9"
+  cat-bag: "#c92476"
+  cat-heart: "#08809f"
+  cat-wifi: "#64720a"
+  cat-more: "#5d6675"
+  cat-food-dark: "#ff9468"
+  cat-train-dark: "#f0bd3f"
+  cat-home-dark: "#4fd0ab"
+  cat-ticket-dark: "#c39bff"
+  cat-bag-dark: "#ff8dbf"
+  cat-heart-dark: "#5cc9ec"
+  cat-wifi-dark: "#c0d24a"
+  cat-more-dark: "#aab3c2"
+  trip-0: "#0b4a86"
+  trip-1: "#0d5a4c"
+  trip-2: "#8c1d3f"
+  trip-3: "#664708"
+  trip-4: "#8a350b"
+  trip-5: "#0a5470"
+  trip-6: "#34501a"
 typography:
-  display:
-    fontFamily: "Public Sans, system-ui, sans-serif"
-    fontWeight: 800
+  hero:
+    fontFamily: "Onest, system-ui, sans-serif"
+    fontSize: "4.75rem"
+    fontWeight: 700
+    lineHeight: 1.02
+    letterSpacing: "-0.045em"
+  amount:
+    fontFamily: "Onest, system-ui, sans-serif"
+    fontSize: "4.25rem"
+    fontWeight: 700
+    lineHeight: 1.02
+    letterSpacing: "-0.045em"
+  large:
+    fontFamily: "Onest, system-ui, sans-serif"
+    fontSize: "2.5rem"
+    fontWeight: 700
+    lineHeight: 1.04
+    letterSpacing: "-0.035em"
+  headline:
+    fontFamily: "Onest, system-ui, sans-serif"
+    fontSize: "1.875rem"
+    fontWeight: 700
+    lineHeight: 1.12
     letterSpacing: "-0.03em"
+  title:
+    fontFamily: "Onest, system-ui, sans-serif"
+    fontSize: "1.3125rem"
+    fontWeight: 700
+    lineHeight: 1.2
+  lead:
+    fontFamily: "Onest, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 700
   body:
-    fontFamily: "Atkinson Hyperlegible, Public Sans, system-ui, sans-serif"
+    fontFamily: "Onest, system-ui, sans-serif"
+    fontSize: "1rem"
     fontWeight: 400
-    lineHeight: 1.5
+    lineHeight: 1.4
+  small:
+    fontFamily: "Onest, system-ui, sans-serif"
+    fontSize: "0.875rem"
+  caption:
+    fontFamily: "Onest, system-ui, sans-serif"
+    fontSize: "0.8125rem"
 rounded:
-  md: "14px"
-  lg: "22px"
-  pill: "9999px"
+  thumb: "14px"
+  md: "18px"
+  fab: "22px"
+  lg: "28px"
+  sheet: "32px"
+  pill: "999px"
 spacing:
-  grid: "4px"
-  control-dense: "44px"
-  control-default: "48px"
-  control-large: "56px"
+  s1: "4px"
+  s2: "8px"
+  s3: "12px"
+  s4: "16px"
+  s5: "20px"
+  s6: "24px"
+  s8: "32px"
+  s10: "40px"
+  s16: "64px"
 components:
   button-primary:
-    backgroundColor: "{colors.accent}"
-    textColor: "#ffffff"
+    backgroundColor: "{colors.action}"
+    textColor: "{colors.on-action}"
     rounded: "{rounded.md}"
-    height: "{spacing.control-default}"
+    height: "58px"
   button-secondary:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.md}"
-    height: "{spacing.control-default}"
+    height: "58px"
+  chip:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    height: "48px"
+  chip-selected:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.bg}"
+    rounded: "{rounded.pill}"
+    height: "48px"
 ---
 
-# Design System : CapVoyage « Soleil »
+# Design System : CapVoyage « Cap »
 
-Décision : [ADR-010](docs/adr/ADR-010-design-system-soleil.md). Prototypes de référence : `prototypes/` (page `design-system.html`, banc de test `qa-garde-fous.html`). Plan d'intégration : [docs/sdd/03_plan_integration_design_system_soleil.md](docs/sdd/03_plan_integration_design_system_soleil.md).
+Décision : [ADR-011](docs/adr/ADR-011-design-system-v3.md), validée le 31/12/2026. Référence vivante : [`prototypes/E-system.html`](prototypes/E-system.html) (jetons et composants, tous états, deux thèmes). Parcours : [`prototypes/E-premium.html`](prototypes/E-premium.html). Valeurs complètes : [`prototypes/e/cap.css`](prototypes/e/cap.css).
+
+> **Migration en cours.** L'application (`src/ui/`) utilise encore « Soleil » ([ADR-010](docs/adr/ADR-010-design-system-soleil.md)). Tout écran refait suit ce document ; un correctif sur un écran non migré garde les jetons Soleil. L'ancienne charte se relit avec `git show b533889:DESIGN.md`, la correspondance des jetons est dans l'ADR-011.
 
 ## Overview
 
-CapVoyage accompagne des séjours de 2 à 4 semaines à l'étranger, d'une main, au soleil, avec un réseau incertain. L'interface répond à quatre contraintes :
+CapVoyage aide à préparer un voyage, puis à tenir son budget sur place, d'une main, parfois sans réseau.
 
-1. **Lisibilité en plein soleil.** Fond mat chaud (`paper`), encre brune profonde (`ink`, 15,9:1), contrastes calculés et testés, texte jamais sous 13 px.
-2. **Une main.** Navigation basse sur téléphone, cibles de 44 px au minimum (48 par défaut), actions rattrapables (toast « Annuler »).
-3. **Aucun débordement.** De 320 à 430 px et sur grand écran, avec des noms, des titres et des montants très longs : test `TC-LAY`.
-4. **Hors ligne.** Aucune ressource tierce : polices et icônes sont servies par l'application et précachées.
+1. **Un chiffre domine l'écran.** Le reste à dépenser est la signature. Un seul élément dominant par écran, repéré en moins d'une seconde.
+2. **Toucher plutôt que saisir.** Une dépense : deux touches plus les chiffres. Un voyage : sept touches, sans clavier.
+3. **Le voyage a une identité calculée** : une couleur tirée de son nom et une aiguille au cap réel. Aucune photo à charger.
+4. **Clair et sombre sont conçus ensemble**, à partir des mêmes rôles.
+5. **Hors ligne.** Police et icônes sont servies par l'application.
 
 ## Colors
 
-- **Neutres chauds** : `paper` (fond d'écran), `surface` (cartes, listes, feuilles), `sunken` (champs, pistes), `line` (filet 1 px), `line-strong` (contour de contrôle 1,5 px).
-- **Texte** : `ink` (principal), `ink-2` (secondaire, 8,4:1), `ink-3` (discret, 5,7:1, jamais pour une information critique).
-- **Accent unique** : `accent` (cuivre) réservé à l'action principale, au jour sélectionné et à l'état actif. `accent-soft` / `accent-ink` pour les fonds d'accentuation (prochaine activité, puce active, icônes de section).
-- **Sémantiques** : `pos` (fait, WhatsApp, solde sain), `warn` (hors ligne, échéance), `neg` (bloquant, erreur, conflit), `focus` (anneau de focus bleu, distinct de l'accent).
-- Un rôle = une couleur. Aucune couleur décorative.
+- **Fond et texte** : `bg` (écran), `surface` (puces, champs, tuiles), `raised` (feuilles), `line` (piste de jauge, bouton désactivé), `edge` (contour de contrôle, 3:1 au moins), `ink` (texte), `ink-2` (texte secondaire, 7:1 au moins).
+- **Action** : `action`, bleu franc en clair, bleu ciel en sombre. Il ne sert qu'à agir et à marquer le jour choisi. Jamais d'indigo ni de prune : ils paraissent violets sur fond sombre.
+- **Sélection** : `ink` sur `bg` inversés, pas le bleu.
+- **États** : `ok` (fait), `warn` (hors ligne, à envoyer), `neg` (dépassé, en retard, conflit, suppression).
+- **Catégories** : huit teintes, toujours avec une icône et un libellé. Elles ne servent qu'aux dépenses.
+- **Voyage** : sept fonds profonds, texte blanc à 7:1, communs aux deux thèmes. Deux voyages de la liste ne partagent pas la même couleur tant qu'il en reste.
+
+Contrastes : 4,5:1 pour le texte, 7:1 pour les montants et textes clés, dans les deux thèmes.
 
 ## Typography
 
-Échelle fixe de rapport 1,2 : `caption` 13 · `small` 14 · `body` 16 · `title-s` 18 · `title` 22 · `headline` 28 · `large` 34 (titres d'écran) · `display` 44. Trois graisses (400, 700, 800). Public Sans pour les titres et les chiffres clés, Atkinson Hyperlegible pour le reste. Chiffres tabulaires. Titres d'activités limités à 2 lignes.
+Une seule police, **Onest** (SIL OFL, woff2 latin hébergée), graisses 400 à 700, chiffres tabulaires. Les tailles sont en `rem` : le réglage du téléphone est respecté jusqu'à 200 %. Minimum 13 px (`caption`).
+
+- `hero` et `amount` sont réservés aux montants. Centimes et devise s'écrivent à moitié taille, en `ink-2`.
+- Un montant se réduit avant de déborder. Il n'est jamais coupé ni replié.
+- Les libellés passent à la ligne, ils ne sont jamais tronqués.
 
 ## Layout
 
-- **Téléphone (≤ 768 px)** : en-tête d'une ligne (boussole, titre discret, synchro en icône, menu « ⋯ »), barre basse à 4 libellés courts (Programme, À faire, Budget, Contacts), colonne unique, grille de 4 px, gouttière de 16 px.
-- **Ordinateur (> 768 px)** : barre latérale de 256 px (marque, titre, onglets, compte et actions), contenu centré de 760 px.
-- **Programme** : prochaine activité en carte, semaine défilante de jours (jour courant cerclé), titre « Aujourd'hui » ou date longue, filtres en puces défilantes, saisie rapide (champ + « Avec qui », « Idée », « Ajouter »), quatre blocs (À caler seulement s'il y a quelque chose à caler, Matin, Après-midi, Soirée), idées en bas.
+- **Téléphone** : colonne unique, gouttière de 20 px, grille de 4. L'action principale est en bas, sous le pouce.
+- **Dans un voyage** : barre basse à trois onglets (Préparer, Programme, Budget) et « + » pour noter une dépense.
+- **À partir de 900 px** : barre latérale de 264 px, contenu de 640 px, feuilles centrées de 480 px.
+- **Listes** : ni carte ni filet. L'espace sépare.
 
 ## Elevation & Depth
 
-Trois niveaux d'ombres neutres chaudes : `e1` (cartes, listes), `e2` (menus, toasts), `e3` (feuilles basses). Une ligne dans une liste n'a jamais d'ombre ni de rayon : la surface arrondit, un filet inséré (qui démarre après l'icône) sépare les lignes.
+Une seule ombre, celle du message (`--e-toast`). La profondeur vient du voile derrière les feuilles et de `raised` en sombre.
 
 ## Shapes
 
-Quatre familles, pas une de plus :
-- **cercle** : avatars, coches, actions icône ;
-- **pilule** (`--r-pill`) : puces, statuts, indicateur de navigation ;
-- **`--r-md` 14 px** : boutons, champs ;
-- **`--r-lg` 22 px** : surfaces (listes, cartes, feuilles).
+Cercle (pastilles, coches), pilule (puces, jauge), `md` 18 px (boutons, champs), `lg` 28 px (carte de voyage, tuiles), `sheet` 32 px (feuilles), `thumb` 14 px (vignette de voyage), `fab` 22 px (« + »). Hauteurs de contrôle : 48 px au minimum, 58 px pour l'action principale.
 
-Trois hauteurs de contrôle : 44 (dense), 48 (par défaut), 56 (principal).
+## Motion
+
+120, 220 ou 320 ms, courbe `cubic-bezier(.2,.8,.2,1)`, uniquement `transform` et `opacity`. Seules exceptions de durée : l'aiguille (600 ms) et les attentes. Le mouvement explique : le montant part vers sa catégorie, le reste se recompte, la carte devient la vignette du voyage. Tout s'interrompt au toucher. Si la personne réduit les animations, l'état change sans mouvement.
 
 ## Components
 
-- **Ligne de liste** (activité, tâche, contact, dépense, idée) : zone de tête (coche ronde, avatar ou icône), titre (2 lignes max), infos par morceaux entiers (`.frags` / `.frag`), action de fin. Toucher la ligne ouvre la fiche.
-- **Feuille basse** (`<dialog>` natif) : poignée de fermeture ronde, actions collantes en bas, erreurs sous le champ.
-- **Synchro** : icône seule à trois états (`Enregistré`, `En attente`, `Conflit`), libellé pour lecteurs d'écran (`#sync-indicator`, `data-status`).
-- **Icônes** : `src/ui/icons.js`, SVG à trait unique ; le HTML statique les déclare par `<span data-icon="nom">`.
-- **Montants** : devise locale d'abord, repère en euros, jamais coupés (`.kpi-value` s'adapte à la largeur de sa carte).
+- **Carte de voyage** : fond du voyage, cadran, un chiffre clé. Ville inconnue : cadran sans aiguille.
+- **Saisie d'une dépense** : montant, pavé, grille de catégories. Toucher la catégorie enregistre. L'ordre des catégories ne change jamais. Une saisie interrompue est conservée.
+- **Date de la dépense** : puce toujours visible, « Aujourd'hui » par défaut. Elle ouvre « Aujourd'hui », « Hier » et un calendrier : séjour surligné, futur bloqué, date d'avant le départ acceptée. Une autre date est rappelée dans le message de confirmation.
+- **Calendrier** : le même pour une date et pour une période. **Heure** : au pavé, facultative, conservée si le jour change.
+- **Jauge** : la barre du budget est aussi la répartition. Chaque couleur est une catégorie, le gris est ce qui reste.
+- **Ligne de liste** : toute la ligne se touche, 68 px de haut. Pastille, titre, détail, valeur.
+- **Tâche** : formulée comme une action (« Réserver le transport »). Toucher la ligne coche.
+- **Feuille basse** : se ferme en glissant, par le voile, par Échap et par le retour Android. Le retour depuis une étape ramène à l'étape précédente.
+- **Message** : six secondes, « Annuler », et une suite utile si elle existe (« Préciser »).
+- **Alerte** : une à la fois, écrite comme une action. **Synchro** : icône à trois états avec libellé pour lecteur d'écran.
+- **Icônes** : trait de 1,8 sur une grille de 24, bouts ronds. « Nouveau voyage » porte la valise avec un « + ».
 
-## Règles de composition (v2.1, vérifiées par `tests/ui/`)
+## Règles de composition
 
-Elles répondent au premier retour d'usage : « beaucoup d'encombrement sur mobile, l'en-tête est à revoir ».
-
-- **REQ-UX-1 · Une action primaire par écran.** Chaque écran et chaque modale n'a qu'un bouton `btn-primary` ; le reste est secondaire ou dans un menu.
-- **REQ-UX-2 · En-tête mobile sobre (< 768 px).** Une ligne : marque, titre du voyage (ellipse), indicateur de synchro en icône, menu « ⋯ » (Partager, Nouveau voyage, Profil, Actualiser, Déconnexion). Les onglets n'existent que dans la barre basse. Sur ordinateur, les onglets sont dans la barre latérale. Hauteur maximale de l'en-tête : 15 % de l'écran.
-- **REQ-UX-3 · Densité et texte.** Au plus 4 contrôles interactifs visibles dans l'en-tête ; libellés de 1 à 2 mots ; aucun texte coupé ou chevauché (ellipse). Toute cible tactile ≥ 44 px.
-- **REQ-UX-4 · Jetons uniquement.** Couleurs, rayons, ombres et tailles viennent des variables `:root`. Le bloc CSS « Soleil » n'a aucune valeur en dur (test) ; les valeurs historiques sont plafonnées par un cliquet à résorber.
-- **REQ-UX-5 · Aucun débordement (v2.2).** À 320, 360, 390, 430 et 1280 px, avec des textes et montants extrêmes, aucune page plus large que l'écran, aucun élément hors cadre, aucune cible sous 44 px (`TC-LAY`).
-- **Listes d'actions.** Statut = un tap sur la coche avec annulation par toast ; sélection de personnes = feuille basse à recherche ; une longue liste se filtre, elle ne se parcourt pas.
+- **REQ-UX-1 · Une action principale par écran.** Un seul bouton plein bleu par écran ou par feuille ; le reste est en `surface` ou en lien.
+- **REQ-UX-2 · En-tête sobre.** Une ligne : retour, vignette, nom du voyage, synchro en icône. Toucher le nom ouvre les réglages du voyage. Hauteur maximale : 15 % de l'écran. Les onglets n'existent que dans la barre basse, ou latérale sur ordinateur.
+- **REQ-UX-3 · Densité et texte.** Au plus 4 contrôles dans l'en-tête ; un seul champ de texte par écran ; aucun texte coupé ni chevauché ; toute cible tactile fait au moins 48 px.
+- **REQ-UX-4 · Jetons uniquement.** Couleurs, tailles, rayons, durées et hauteurs viennent des variables. Les composants lisent les rôles, jamais les valeurs.
+- **REQ-UX-5 · Aucun débordement.** À 320, 360, 390, 430 et 1280 px, dans les deux thèmes, avec des textes et montants extrêmes, et à 200 % de taille de texte.
 
 ## Do's and Don'ts
 
 ### Do's
-- Garder les cibles tactiles à 44 px au minimum, 48 pour les boutons principaux.
-- Afficher la monnaie locale en premier avec un repère d'origine.
-- Permettre la fermeture des feuilles par le fond ou la touche Échap sans perte de données.
-- Servir toute ressource (polices, icônes) depuis l'application : zéro dépendance tierce à l'exécution.
-- Dire le problème et la marche à suivre dans les messages d'erreur.
+- Tutoyer, avec des phrases courtes et des mots courants.
+- Rendre toute suppression annulable.
+- Adapter le contenu au voyage : rien sur le change dans un voyage à une devise, pas de visa pour l'Europe.
+- Donner la suite à faire dans chaque message d'erreur.
 
 ### Don'ts
-- Pas de couleur, de rayon ni d'ombre en dur dans le CSS nouveau.
-- Pas d'emoji en guise d'icône : utiliser `icon()`.
-- Pas de texte sous 13 px, pas d'information critique en `ink-3`.
-- Pas de modale quand une action en ligne suffit.
-- Pas de conflit de synchro signalé par la seule icône : l'icône est complétée par le message de l'application.
+- Pas de liste déroulante ni de sélecteur de date natif, pas de formulaire à plusieurs champs.
+- Pas de carte autour d'une liste, pas de fond crème, pas d'accent cuivre.
+- Pas de couleur seule pour porter une information.
+- Pas d'emoji, pas de point d'exclamation.
+- Pas de photo ni de ressource tierce nécessaire à l'affichage.

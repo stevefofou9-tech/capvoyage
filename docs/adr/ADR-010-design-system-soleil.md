@@ -1,6 +1,6 @@
 # ADR-010 : Design system « Soleil » (direction A2)
 
-**Statut :** Accepté et implémenté, phases 1 à 6 (24/10/2026) · **Date :** 24/10/2026
+**Statut :** Accepté et implémenté, phases 1 à 6 (24/10/2026) ; remplacé par l'[ADR-011](ADR-011-design-system-v3.md), encore en service jusqu'à la migration des écrans · **Date :** 24/10/2026
 
 ## Contexte
 Les premiers retours d'usage signalaient une interface encombrée sur mobile. L'audit a montré que la direction visuelle de l'époque débordait sous 381 px de large (téléphones à 320 et 360 px), utilisait 8 rayons et 4 hauteurs de contrôle différents, des emojis comme icônes, et chargeait ses polices depuis Google Fonts (contraire à « zéro dépendance tierce » et cassé hors ligne).
