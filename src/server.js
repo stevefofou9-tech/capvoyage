@@ -5,6 +5,7 @@ import { createHash } from 'crypto';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { AuthService } from './domain/AuthService.js';
 import { TripService } from './domain/TripService.js';
+import { DestinationRules } from './domain/DestinationRules.js';
 import { TodoService } from './domain/TodoService.js';
 import { StorageService } from './domain/StorageService.js';
 import { createInitialSeedTrip, DEMO_TRIP_ID } from './seed.js';
@@ -327,6 +328,17 @@ export function createServer({
       return sendJson(res, 200, { success: true, trip, currentTripId: tripId });
     }
 
+    if (pathname === '/api/user/profile' && ['GET', 'PUT'].includes(req.method)) {
+      const user = requireUser(req);
+      if (req.method === 'PUT') {
+        const { passports } = await parseRequestBody(req);
+        if (!Array.isArray(passports)) throw new HttpError(400, 'La liste des passeports est attendue');
+        user.passports = DestinationRules.cleanPassports(passports);
+        dbService.saveUser(user);
+      }
+      return sendJson(res, 200, { success: true, passports: user.passports || [] });
+    }
+
     if (pathname === '/api/user/contacts') {
       const user = requireUser(req);
       if (req.method === 'GET') {
@@ -353,7 +365,7 @@ export function createServer({
       } catch (err) {
         throw new HttpError(400, err.message);
       }
-      newTrip.todos = TodoService.createDefaultTodos(payload.country);
+      newTrip.todos = TodoService.createDefaultTodos(newTrip.country, { days: newTrip.days.length, passports: user.passports });
       newTrip.userId = user.id;
       newTrip.version = 1;
       TripService.normalizeSharing(newTrip);

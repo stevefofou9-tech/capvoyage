@@ -12,7 +12,7 @@
 //   pour gérer la mise à jour elles-mêmes sont rechargées une fois.
 
 const CACHE_PREFIX = 'capvoyage-cache-';
-const CACHE_NAME = CACHE_PREFIX + 'v10';
+const CACHE_NAME = CACHE_PREFIX + 'v11';
 const PING_TIMEOUT_MS = 1500;
 const ASSETS_TO_CACHE = [
   '/',
@@ -35,6 +35,7 @@ const ASSETS_TO_CACHE = [
   '/domain/StorageService.js',
   '/domain/ActivityTemplates.js',
   '/domain/GeographyData.js',
+  '/domain/DestinationRules.js',
   '/domain/IcsService.js',
   '/domain/SyncQueue.js',
   '/domain/NowService.js',
@@ -124,7 +125,9 @@ self.addEventListener('fetch', (event) => {
         if (cached) return cached;
         // Navigation hors-ligne vers une URL non cachée : renvoyer la coquille de l'app
         if (event.request.mode === 'navigate') return caches.match('/index.html');
-        return Response.error();
+        // Le précache range « /app.js », la page demande « /app.js?v=build » : sans ce repli,
+        // l'application ne s'ouvrait pas sans réseau après une toute première visite.
+        return caches.match(url.pathname).then((precached) => precached || Response.error());
       }))
   );
 });

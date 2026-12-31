@@ -41,7 +41,8 @@ export class DbService {
         failed_attempts INTEGER DEFAULT 0,
         current_trip_id TEXT,
         trips_json TEXT DEFAULT '[]',
-        global_contacts TEXT DEFAULT '[]'
+        global_contacts TEXT DEFAULT '[]',
+        passports TEXT DEFAULT '[]'
       );
 
       CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
@@ -82,6 +83,10 @@ export class DbService {
         blocked_until INTEGER DEFAULT 0
       );
     `);
+
+    // Bases créées avant la v2.3 : colonne ajoutée sans toucher aux données (REQ-7.8)
+    const columns = this.db.prepare('PRAGMA table_info(users)').all().map(c => c.name);
+    if (!columns.includes('passports')) this.db.exec("ALTER TABLE users ADD COLUMN passports TEXT DEFAULT '[]'");
   }
 
   // ==========================================
@@ -128,8 +133,8 @@ export class DbService {
       INSERT INTO users (
         id, email, created_at, last_login_at, session_token,
         verification_code, code_expires_at, failed_attempts,
-        current_trip_id, trips_json, global_contacts
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        current_trip_id, trips_json, global_contacts, passports
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         email = excluded.email,
         last_login_at = excluded.last_login_at,
@@ -138,7 +143,8 @@ export class DbService {
         failed_attempts = excluded.failed_attempts,
         current_trip_id = excluded.current_trip_id,
         trips_json = excluded.trips_json,
-        global_contacts = excluded.global_contacts
+        global_contacts = excluded.global_contacts,
+        passports = excluded.passports
     `);
 
     stmt.run(
@@ -152,7 +158,8 @@ export class DbService {
       user.failedAttempts || 0,
       user.currentTripId || null,
       tripsJson,
-      globalContacts
+      globalContacts,
+      JSON.stringify(user.passports || [])
     );
 
     return user;
@@ -171,7 +178,8 @@ export class DbService {
       failedAttempts: row.failed_attempts || 0,
       currentTripId: row.current_trip_id,
       trips: JSON.parse(row.trips_json || '[]'),
-      globalContacts: JSON.parse(row.global_contacts || '[]')
+      globalContacts: JSON.parse(row.global_contacts || '[]'),
+      passports: JSON.parse(row.passports || '[]')
     };
   }
 

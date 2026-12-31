@@ -37,7 +37,7 @@ export const COUNTRIES_CATALOG = [
   {
     code: 'JP',
     name: 'Japon',
-    defaultCurrency: 'EUR',
+    defaultCurrency: 'JPY',
     cities: ['Tokyo', 'Kyoto', 'Osaka', 'Hiroshima', 'Sapporo', 'Fukuoka', 'Nara']
   },
   {
@@ -67,10 +67,21 @@ export const COUNTRIES_CATALOG = [
   {
     code: 'MA',
     name: 'Maroc',
-    defaultCurrency: 'EUR',
+    defaultCurrency: 'MAD',
     cities: ['Marrakech', 'Casablanca', 'Rabat', 'Fès', 'Tanger', 'Agadir', 'Chefchaouen']
   }
 ];
+
+/**
+ * Forme comparable d'un nom de pays : sans casse, accents, ponctuation ni article (« L'Espagne » → « espagne »).
+ */
+export function normalizeCountryName(name) {
+  return String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim()
+    .replace(/^(?:le|la|les|l) /, '');
+}
+
+const ALIASES = { cameroon: 'cameroun', usa: 'etats unis' };
 
 export class GeographyData {
   /**
@@ -81,16 +92,15 @@ export class GeographyData {
   }
 
   /**
-   * Recherche un pays par nom ou code (insensible à la casse et accents)
+   * Recherche un pays par nom ou code. Correspondance exacte après normalisation :
+   * un nom partiel n'est jamais pris pour un autre pays (REQ-1.4).
    */
   static findCountry(query) {
-    if (!query || typeof query !== 'string') return null;
-    const clean = query.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return COUNTRIES_CATALOG.find(c => {
-      const cName = c.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-      const cCode = c.code.toLowerCase();
-      return cName === clean || cCode === clean || cName.includes(clean);
-    }) || null;
+    if (typeof query !== 'string') return null;
+    const typed = normalizeCountryName(query);
+    if (!typed) return null;
+    const clean = ALIASES[typed] || typed;
+    return COUNTRIES_CATALOG.find(c => normalizeCountryName(c.name) === clean || c.code.toLowerCase() === clean) || null;
   }
 
   /**
@@ -102,7 +112,7 @@ export class GeographyData {
   }
 
   /**
-   * Retourne la devise locale par défaut pour un pays donné
+   * Retourne la devise locale par défaut pour un pays donné (euro si le pays n'est pas au catalogue)
    */
   static getDefaultCurrencyForCountry(countryName) {
     const found = GeographyData.findCountry(countryName);

@@ -11,6 +11,7 @@ import { TodoService } from '../domain/TodoService.js';
 import { TripService } from '../domain/TripService.js';
 import { AuthService } from '../domain/AuthService.js';
 import { ReminderService } from '../domain/ReminderService.js';
+import { DestinationRules } from '../domain/DestinationRules.js';
 import { COUNTRIES_CATALOG, GeographyData } from '../domain/GeographyData.js';
 import { ACTIVITY_TEMPLATES, searchTemplates, resolveTemplateTitle } from '../domain/ActivityTemplates.js';
 import { IcsService } from '../domain/IcsService.js';
@@ -20,7 +21,8 @@ import { icon } from './icons.js';
 import { parseVCard, parseBulk, buildSortRows, toContacts, filterContacts, IMPORT_RELATIONSHIPS } from '../domain/ContactImport.js';
 
 const DEMO_TRIP_KEY = 'capvoyage_demo_trip';
-const APP_VERSION = '2.2';
+const PASSPORTS_KEY = 'capvoyage_passports';
+const APP_VERSION = '2.3';
 const UPDATE_CHECK_MS = 30 * 60 * 1000;
 const SYNC_RETRY_MS = 30000;
 
@@ -37,7 +39,7 @@ const state = {
   isReadOnly: false,     // Mode consultation partagée (Lien magique)
   sharedSections: null,  // Sections visibles en consultation partagée (ADR-006)
   syncQueue: null,       // File de synchronisation hors-ligne (ADR-003)
-  wizardContactsList: [], // Liste locale des contacts ajoutés pas-à-pas à l'étape 3
+  wizardContactsList: [], // Liste locale des contacts ajoutés pas-à-pas à l'étape 2
   enrichContactIds: [],  // Contacts cochés dans la fiche d'activité (sélecteur REQ-3.5)
   quickAddContactIds: [], // Contacts choisis pour l'ajout rapide
   picker: null,          // Contexte du sélecteur de contacts ouvert
@@ -51,8 +53,7 @@ const state = {
     startDate: '',
     endDate: '',
     totalBudget: 2500,
-    baseCurrency: 'EUR',
-    activityPurposes: ['Famille', 'Amis', 'Loisirs / Découverte']
+    baseCurrency: 'EUR'
   }
 };
 
@@ -87,7 +88,6 @@ const elements = {
   btnWizardCancel: document.getElementById('btn-wizard-cancel'),
   dotStep1: document.getElementById('dot-step-1'),
   dotStep2: document.getElementById('dot-step-2'),
-  dotStep3: document.getElementById('dot-step-3'),
   wizardStep1: document.getElementById('wizard-step-1'),
   tabBtnPopular: document.getElementById('tab-btn-popular'),
   tabBtnCustom: document.getElementById('tab-btn-custom'),
@@ -106,19 +106,13 @@ const elements = {
   wizBudget: document.getElementById('wiz-budget'),
   wizCurrency: document.getElementById('wiz-currency'),
   wizardStep2: document.getElementById('wizard-step-2'),
-  wizPurposesGrid: document.getElementById('wiz-purposes-grid'),
   btnWizBack1: document.getElementById('btn-wiz-back-1'),
-  btnWizTo3: document.getElementById('btn-wiz-to-3'),
-  wizardStep3: document.getElementById('wizard-step-3'),
   wizContactName: document.getElementById('wiz-contact-name'),
   wizContactRel: document.getElementById('wiz-contact-rel'),
   wizContactCity: document.getElementById('wiz-contact-city'),
   btnWizAddContact: document.getElementById('btn-wiz-add-contact'),
   wizAddedContactsList: document.getElementById('wiz-added-contacts-list'),
   wizNoContactsHint: document.getElementById('wiz-no-contacts-hint'),
-  wizContactsCount: document.getElementById('wiz-contacts-count'),
-  btnWizBack2: document.getElementById('btn-wiz-back-2'),
-  btnWizSkip3: document.getElementById('btn-wiz-skip-3'),
   btnWizFinish: document.getElementById('btn-wiz-finish'),
 
   // 5. Header Application & Session
@@ -630,7 +624,7 @@ function showWizardView() {
   // Initialisation de la sélection visuelle de destination
   initDestinationSelector();
 
-  // Réinitialisation de la liste des contacts unitaires (Étape 3)
+  // Réinitialisation de la liste des contacts unitaires (Étape 2)
   state.wizardContactsList = [];
   renderWizardContactsList();
 
@@ -643,7 +637,21 @@ function showWizardView() {
   elements.wizStartDate.value = state.wizardData.startDate;
   elements.wizEndDate.value = state.wizardData.endDate;
   elements.wizBudget.value = state.wizardData.totalBudget || 2500;
-  if (elements.wizCurrency) elements.wizCurrency.value = state.wizardData.baseCurrency || 'EUR';
+  updateWizardCurrencies(state.wizardData.baseCurrency);
+}
+
+// Remplit un choix de devise ; le champ disparaît quand il n'y a rien à choisir (REQ-5.6)
+function fillCurrencySelect(select, currencies, selectedCode) {
+  select.innerHTML = currencies
+    .map(c => `<option value="${c.code}">${escapeHtml(c.name)} (${escapeHtml(c.symbol)})</option>`).join('');
+  select.value = currencies.some(c => c.code === selectedCode) ? selectedCode : 'EUR';
+  select.closest('.form-group').style.display = currencies.length > 1 ? '' : 'none';
+}
+
+// Assistant : l'euro et la devise du pays choisi
+function updateWizardCurrencies(selectedCode = elements.wizCurrency.value) {
+  const destination = { country: elements.wizCountry.value, baseCurrency: 'EUR' };
+  fillCurrencySelect(elements.wizCurrency, BudgetEngine.getSelectableCurrencies(destination), selectedCode);
   updateWizardBudgetLabel();
 }
 
@@ -694,6 +702,7 @@ function selectDestinationCountry(country) {
   // Synchronisation des champs
   elements.wizCountry.value = country.name;
   if (elements.wizCountryInput) elements.wizCountryInput.value = country.name;
+  updateWizardCurrencies();
 
   // Cascade animée des villes
   renderCascadingCities(country);
@@ -739,21 +748,18 @@ function selectCity(cityName) {
 }
 
 // --------------------------------------------------------------------------
-// Contacts Multiples avec Validation Unitaire (Étape 3 V3)
+// Contacts Multiples avec Validation Unitaire (Étape 2)
 // --------------------------------------------------------------------------
 function renderWizardContactsList() {
   if (!elements.wizAddedContactsList) return;
   elements.wizAddedContactsList.innerHTML = '';
 
   const contacts = state.wizardContactsList || [];
-  if (elements.wizContactsCount) elements.wizContactsCount.textContent = contacts.length;
 
   if (contacts.length === 0) {
-    if (elements.wizNoContactsHint) elements.wizNoContactsHint.style.display = 'inline-block';
+    if (elements.wizNoContactsHint) elements.wizAddedContactsList.appendChild(elements.wizNoContactsHint);
     return;
   }
-
-  if (elements.wizNoContactsHint) elements.wizNoContactsHint.style.display = 'none';
 
   contacts.forEach((c, index) => {
     const chip = document.createElement('div');
@@ -778,12 +784,10 @@ function setWizardStep(stepNumber) {
   // Panes
   elements.wizardStep1.classList.toggle('active', stepNumber === 1);
   elements.wizardStep2.classList.toggle('active', stepNumber === 2);
-  elements.wizardStep3.classList.toggle('active', stepNumber === 3);
 
   // Indicateurs de progression
   elements.dotStep1.classList.toggle('active', stepNumber >= 1);
   elements.dotStep2.classList.toggle('active', stepNumber >= 2);
-  elements.dotStep3.classList.toggle('active', stepNumber >= 3);
 }
 
 async function enterAppView() {
@@ -803,6 +807,7 @@ async function enterAppView() {
     state.activeDayNumber = NowService.getCurrentDay(state.trip, new Date()).dayNumber;
   }
   renderAll();
+  syncPassports();
 }
 
 // ==========================================================================
@@ -824,6 +829,54 @@ function readJsonStorage(key) {
   } catch (e) {
     return null;
   }
+}
+
+// --------------------------------------------------------------------------
+// Passeports du profil (REQ-7.8) : { passports, pending } gardé sur l'appareil, puis sur le compte
+// --------------------------------------------------------------------------
+function getPassports() {
+  return DestinationRules.cleanPassports(readJsonStorage(PASSPORTS_KEY)?.passports);
+}
+
+function storePassports(passports, pending) {
+  localStorage.setItem(PASSPORTS_KEY, JSON.stringify({ passports, pending }));
+}
+
+// Envoie un choix en attente, sinon relit celui du compte. Sans réseau, la copie locale fait foi.
+async function syncPassports() {
+  if (!isAuthenticated() || state.isReadOnly) return;
+  const local = readJsonStorage(PASSPORTS_KEY);
+  try {
+    const res = await fetch('/api/user/profile', local?.pending
+      ? { method: 'PUT', headers: authHeaders({ 'Content-Type': 'application/json' }), body: JSON.stringify({ passports: getPassports() }) }
+      : { headers: authHeaders() });
+    if (!res.ok) return;
+    const { passports } = await res.json();
+    // Un choix fait pendant l'échange n'est pas écrasé
+    if (JSON.stringify(readJsonStorage(PASSPORTS_KEY)) !== JSON.stringify(local)) return;
+    storePassports(passports, false);
+    renderRemindersBanner();
+  } catch { /* hors ligne : nouvel essai à la prochaine ouverture ou au retour du réseau */ }
+}
+
+function setupPassports() {
+  const inputs = [...document.querySelectorAll('input[name="passport"]')];
+  inputs.forEach(input => input.addEventListener('change', () => {
+    // En démo aussi, le choix reste « en attente » : il suivra le compte s'il est créé ensuite
+    storePassports(DestinationRules.cleanPassports(inputs.filter(i => i.checked).map(i => i.value)), true);
+    renderPassports();
+    renderRemindersBanner();
+    syncPassports();
+  }));
+  window.addEventListener('online', () => syncPassports());
+}
+
+function renderPassports() {
+  const passports = getPassports();
+  document.querySelectorAll('input[name="passport"]').forEach(input => {
+    input.checked = passports.includes(input.value);
+    input.closest('.purpose-card').classList.toggle('checked', input.checked);
+  });
 }
 
 // --------------------------------------------------------------------------
@@ -1094,7 +1147,10 @@ function renderRemindersBanner() {
 
   // « Aujourd'hui » est celui de la destination, pas la date UTC
   const { todayStr } = NowService.getCurrentDay(state.trip, new Date());
-  const reminders = ReminderService.getConsolidatedReminders(state.trip, { currentDateStr: todayStr });
+  // Lien de partage : le passeport du lecteur n'est pas celui du voyageur, donc aucune alerte de formalité
+  const reminders = state.isReadOnly
+    ? ReminderService.getDailyActivityReminders(state.trip, todayStr)
+    : ReminderService.getConsolidatedReminders(state.trip, { currentDateStr: todayStr, passports: getPassports() });
   elements.remindersContainer.innerHTML = '';
 
   if (reminders.length === 0) {
@@ -1547,8 +1603,7 @@ function openExpenseDialog(exp = null) {
   elements.btnSubmitExpense.textContent = exp ? 'Enregistrer les modifications' : 'Ajouter la dépense';
   elements.expenseLabel.value = exp ? exp.label : '';
   elements.expenseAmount.value = exp ? exp.amount : '';
-  elements.expenseCurrency.value = exp ? exp.currency : local;
-  if (!elements.expenseCurrency.value) elements.expenseCurrency.value = 'EUR';
+  fillCurrencySelect(elements.expenseCurrency, BudgetEngine.getSelectableCurrencies(state.trip, exp?.currency), exp ? exp.currency : local);
   elements.expenseCategory.value = exp ? exp.category : 'Nourriture/Resto';
   elements.expenseDate.value = exp ? exp.date : getLocalDateTime().date;
   openAccessibleDialog(elements.dialogAddExpense);
@@ -1559,14 +1614,17 @@ function renderBudget() {
 
   const bs = summary.baseSymbol;
   const ls = summary.localSymbol;
+  // Une seule devise : ni équivalent, ni taux, ni convertisseur (REQ-5.6)
+  const hasLocal = summary.localCurrency !== null;
+  const localText = amount => (hasLocal ? `~${formatNumber(amount)} ${ls}` : '');
   elements.kpiTotalBudget.textContent = `${formatNumber(summary.totalBudgetBase)} ${bs}`;
-  elements.kpiTotalBudgetXaf.textContent = `~${formatNumber(summary.totalBudgetLocal)} ${ls}`;
+  elements.kpiTotalBudgetXaf.textContent = localText(summary.totalBudgetLocal);
 
   elements.kpiTotalSpent.textContent = `${formatNumber(summary.totalSpentBase)} ${bs}`;
-  elements.kpiTotalSpentXaf.textContent = `~${formatNumber(summary.totalSpentLocal)} ${ls}`;
+  elements.kpiTotalSpentXaf.textContent = localText(summary.totalSpentLocal);
 
   elements.kpiRemaining.textContent = `${formatNumber(summary.remainingBudgetBase)} ${bs}`;
-  elements.kpiRemainingXaf.textContent = `~${formatNumber(summary.remainingBudgetLocal)} ${ls}`;
+  elements.kpiRemainingXaf.textContent = localText(summary.remainingBudgetLocal);
 
   if (summary.isOverBudget) {
     elements.kpiRemainingCard.className = 'kpi-card overbudget';
@@ -1574,11 +1632,14 @@ function renderBudget() {
     elements.kpiRemainingCard.className = 'kpi-card highlight';
   }
 
-  elements.currentRateDisplay.textContent = Number(summary.ratePair.value.toFixed(6));
-  document.getElementById('rate-base-code').textContent = summary.ratePair.from;
-  document.getElementById('rate-local-code').textContent = summary.ratePair.to;
-  document.getElementById('conv-base-label').textContent = `Montant en ${summary.baseCurrency} (${bs})`;
-  document.getElementById('conv-local-label').textContent = `Montant en ${summary.localCurrency} (${ls})`;
+  document.getElementById('converter-box').style.display = hasLocal ? '' : 'none';
+  if (hasLocal) {
+    elements.currentRateDisplay.textContent = Number(summary.ratePair.value.toFixed(6));
+    document.getElementById('rate-base-code').textContent = summary.ratePair.from;
+    document.getElementById('rate-local-code').textContent = summary.ratePair.to;
+    document.getElementById('conv-base-label').textContent = `Montant en ${summary.baseCurrency} (${bs})`;
+    document.getElementById('conv-local-label').textContent = `Montant en ${summary.localCurrency} (${ls})`;
+  }
 
   // Répartition par catégorie
   const breakdownList = elements.budgetBreakdownList;
@@ -1592,7 +1653,7 @@ function renderBudget() {
       item.innerHTML = `
         <div class="breakdown-meta">
           <span>${escapeHtml(b.category)}</span>
-          <span>${formatNumber(b.amountBase)} ${bs} (${formatNumber(b.amountLocal)} ${ls}) • <strong>${b.percentage}%</strong></span>
+          <span>${formatNumber(b.amountBase)} ${bs}${hasLocal ? ` (${formatNumber(b.amountLocal)} ${ls})` : ''} • <strong>${b.percentage}%</strong></span>
         </div>
         <div class="breakdown-bar-bg">
           <div class="breakdown-bar-fill" style="width: ${b.percentage}%;"></div>
@@ -1837,6 +1898,9 @@ function setupEventListeners() {
   // Fermeture automatique au clic sur le backdrop pour tous les <dialog> et restauration focus
   document.querySelectorAll('dialog').forEach(dialog => {
     dialog.addEventListener('click', (e) => {
+      // Le fond est le <dialog> lui-même. Une case activée au clavier émet un clic en (0, 0) :
+      // sans ce test, elle fermait la fenêtre.
+      if (e.target !== dialog) return;
       const rect = dialog.getBoundingClientRect();
       const isInDialog = (
         e.clientX >= rect.left &&
@@ -2019,6 +2083,7 @@ function setupEventListeners() {
   if (elements.wizCountryInput) {
     elements.wizCountryInput.addEventListener('input', () => {
       elements.wizCountry.value = elements.wizCountryInput.value.trim();
+      updateWizardCurrencies();
     });
   }
   if (elements.wizCityInput) {
@@ -2062,29 +2127,9 @@ function setupEventListeners() {
     setWizardStep(2);
   });
 
-  // Gestion des checkboxes de profil (Étape 2)
-  elements.wizPurposesGrid.querySelectorAll('.purpose-card').forEach(card => {
-    const chk = card.querySelector('input[type="checkbox"]');
-    card.addEventListener('click', (e) => {
-      if (e.target !== chk) {
-        chk.checked = !chk.checked;
-      }
-      card.classList.toggle('checked', chk.checked);
-    });
-  });
-
   elements.btnWizBack1.addEventListener('click', () => setWizardStep(1));
-  elements.btnWizTo3.addEventListener('click', () => {
-    const selectedPurposes = Array.from(
-      elements.wizPurposesGrid.querySelectorAll('input[type="checkbox"]:checked')
-    ).map(c => c.value);
-    state.wizardData.activityPurposes = selectedPurposes;
-    setWizardStep(3);
-  });
 
-  elements.btnWizBack2.addEventListener('click', () => setWizardStep(2));
-
-  // Étape 3 : Contacts unitaires V3
+  // Étape 2 : contacts, facultatifs
   if (elements.btnWizAddContact) {
     if (elements.wizContactName) {
       elements.wizContactName.addEventListener('keydown', (e) => {
@@ -2110,12 +2155,10 @@ function setupEventListeners() {
     });
   }
 
-  elements.btnWizSkip3.addEventListener('click', () => {
-    finishWizardSubmission([]);
-  });
-
   if (elements.btnWizFinish) {
     elements.btnWizFinish.addEventListener('click', () => {
+      // Un nom tapé mais pas encore ajouté n'est pas perdu
+      if (elements.wizContactName.value.trim()) elements.btnWizAddContact.click();
       finishWizardSubmission(state.wizardContactsList);
     });
   }
@@ -2388,7 +2431,7 @@ function setupEventListeners() {
   // 11. Gestion du Budget (Clic sur le budget pour modification)
   elements.kpiBudgetCard.addEventListener('click', () => {
     elements.editBudgetAmount.value = state.trip.totalBudget;
-    document.getElementById('edit-budget-currency').value = state.trip.baseCurrency || 'EUR';
+    fillCurrencySelect(document.getElementById('edit-budget-currency'), BudgetEngine.getSelectableCurrencies(state.trip), state.trip.baseCurrency || 'EUR');
     openAccessibleDialog(elements.dialogEditBudget);
   });
 
@@ -2668,7 +2711,7 @@ function setupEventListeners() {
           elements.syncRatesBadge.className = 'sync-status-badge success';
           elements.syncRatesBadge.textContent = result.updatedCount > 0
             ? `Taux à jour (${result.updatedCount} devise${result.updatedCount > 1 ? 's' : ''})`
-            : 'Aucun taux à actualiser : FCFA à parité fixe, votre taux est conservé';
+            : `Aucun taux à actualiser : ${['XAF', 'XOF'].some(c => state.trip.currencies.some(t => t.code === c)) ? 'FCFA à parité fixe' : 'pas de cours en direct pour cette devise'}, votre taux est conservé`;
         } else {
           elements.syncRatesBadge.className = 'sync-status-badge offline';
           elements.syncRatesBadge.textContent = 'Mode hors-ligne (taux conservés)';
@@ -2699,6 +2742,7 @@ function setupEventListeners() {
 
   // Import du répertoire : une seule boîte, trois sources, un écran de tri (ADR-008)
   elements.btnImportNativeContacts.addEventListener('click', () => openImportDialog('trip'));
+  setupPassports();
   setupContactPicker();
   setupImportDialog();
   setupIdeas();
@@ -2721,13 +2765,14 @@ async function finishWizardSubmission(initialContacts = []) {
     // Démo : le voyage est créé uniquement sur cet appareil (REQ-SEC-3)
     if (!isAuthenticated()) {
       const localTrip = TripService.createTripFromWizard(payload);
-      localTrip.todos = TodoService.createDefaultTodos(payload.country);
+      localTrip.todos = TodoService.createDefaultTodos(localTrip.country, { days: localTrip.days.length, passports: getPassports() });
       localStorage.setItem(DEMO_TRIP_KEY, JSON.stringify(localTrip));
       state.activeDayNumber = 1;
       await enterAppView();
       return;
     }
 
+    await syncPassports(); // les tâches créées par le serveur suivent le passeport du compte
     const res = await fetch('/api/wizard/trip', {
       method: 'POST',
       headers: authHeaders({ 'Content-Type': 'application/json' }),
@@ -3478,6 +3523,7 @@ async function openUserProfileModal() {
   elements.profileStatusBadge.textContent = isAuth ? 'Compte Connecté' : 'Mode Démo';
   elements.userTripsList.innerHTML = '<p style="font-size:0.85rem; color:#64748b;">Chargement des séjours...</p>';
 
+  renderPassports();
   openAccessibleDialog(elements.dialogUserProfile);
 
   if (!isAuth) {
@@ -3580,6 +3626,7 @@ function logoutUser() {
   state.trip = null;
   localStorage.removeItem('capvoyage_session');
   localStorage.removeItem('capvoyage_trip_cache');
+  localStorage.removeItem(PASSPORTS_KEY);
   showLandingView();
   return true;
 }

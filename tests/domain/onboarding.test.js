@@ -13,8 +13,7 @@ describe('Suite Onboarding Express & Configuration Dynamique (Onboarding & Wizar
       startDate: '2026-12-01',
       endDate: '2026-12-10',
       totalBudget: 1800,
-      baseCurrency: 'EUR',
-      activityPurposes: ['Pro / Affaires', 'Loisirs / Découverte']
+      baseCurrency: 'EUR'
     });
 
     assert.equal(trip.country, 'Sénégal');
@@ -22,7 +21,6 @@ describe('Suite Onboarding Express & Configuration Dynamique (Onboarding & Wizar
     assert.equal(trip.totalBudget, 1800);
     assert.equal(trip.days[0].city, 'Dakar');
     assert.equal(trip.days[9].city, 'Dakar');
-    assert.deepEqual(trip.activityPurposes, ['Pro / Affaires', 'Loisirs / Découverte']);
   });
 
   test('ONB-02 : Rejet si l\'un des 4 immanquables est manquant', () => {

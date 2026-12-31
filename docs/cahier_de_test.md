@@ -46,6 +46,7 @@ Ce cahier de tests définit l'ensemble des cas d'essais nécessaires pour valide
 | REQ-3.5, REQ-3.6 : Sélecteur et import 🆕 v2.1 | EPIC-4 (US-4.3, US-4.4) | `TC-CTX-xxx` | 11 scénarios |
 | REQ-7.5 à 7.7 : Jour courant et rappel 🆕 v2.1 | EPIC-9 (US-9.2, US-9.3) | `TC-NOW-xxx` | 9 scénarios |
 | REQ-6.4 renforcé : Mises à jour PWA 🆕 | EPIC-6 | `TC-PWA-xxx` | 6 scénarios |
+| REQ-1.4, 4.1, 4.3, 4.4, 5.6, 7.2, 7.8 : Selon la destination 🆕 v2.3 | EPIC-1 (US-1.4), EPIC-2 (US-2.3), EPIC-5 (US-5.3) | `TC-DEST-xxx`, `TC-MONO-xxx`, `TC-CRE-xxx`, `TC-PASS-xxx` | 28 scénarios |
 | **Total automatisé** | | | **Calculé par la CI** (`npm test` affiche `ℹ tests N`) ; aucun chiffre n'est écrit en dur dans la documentation |
 
 ---
@@ -564,6 +565,68 @@ Exigences : REQ-UX-4 à 6, NFR-1, ADR-010. Les cinq `TC-LAY` utilisent Chrome he
 | `TC-API-021/022` (étendu) | Polices servies par le serveur | Type `font/woff2`, `Cache-Control: max-age=31536000, immutable`, CSP sans hôte tiers |
 | `TC-LAY-320`, `360`, `390`, `430`, `1280` | Démo enrichie (nom de 30 caractères, titre de 80, lieu de 55, dépense de 1 250 000 FCFA, tâche de 80 caractères) ; Programme, À faire, Budget, Contacts, fiche d'activité, nouvelle dépense, nouveau contact | Aucune page plus large que l'écran, aucun élément hors cadre, toute cible tactile ≥ 44 px, aucune erreur JS |
 
+---
+
+### MODULE 27 : SELON LA DESTINATION (Préfixes : TC-DEST, TC-MONO, TC-CRE, TC-PASS) 🆕 v2.3, lot 0
+Exigences : REQ-1.4, 4.1, 4.3, 4.4, 5.4, 5.6, 7.2, 7.8. Spécification et risques : [`sdd/06_spec_lot0_corrections.md`](sdd/06_spec_lot0_corrections.md).
+Fichiers : `tests/domain/destination.test.js`, `tests/domain/single_currency.test.js`, `tests/api/passports.test.js`, `tests/ui/destination.cdp.test.js`.
+
+**Tâches et alertes**
+
+| ID | Scénario | Résultat attendu |
+|---|---|---|
+| `TC-DEST-001` | Cameroun | Les 13 titres (sans trousse de soins), à l'identique ; à J-12, alertes visa et fièvre jaune |
+| `TC-DEST-002` | Espagne, Italie, Grèce, « le Portugal », Suisse | 5 tâches ; aucune ne contient visa, fièvre jaune, paludisme, FCFA, Cameroun, Orange, MTN ; aucune alerte de formalité de J-20 à J-1 |
+| `TC-DEST-003` | France | 3 tâches ; ni passeport, ni assurance, ni banque |
+| `TC-DEST-004` | États-Unis, Canada, passeport français | Tâche et alerte ESTA ou AVE ; le mot « visa » n'est pas dans le titre. Sans passeport indiqué : visa à prévoir |
+| `TC-DEST-005` | Côte d'Ivoire ; Sénégal, passeport français | Côte d'Ivoire : visa et vaccin exigés, alertes présentes. Sénégal : vaccin conseillé (priorité moyenne), aucune alerte vaccin ni visa |
+| `TC-DEST-006` | Limites de durée : Japon 90 et 91 jours, Chine 30 et 31 jours, passeport français | Jusqu'à la limite incluse, aucune formalité ; au-delà, « Vérifier les conditions d'entrée » et son alerte |
+| `TC-DEST-007` | Thaïlande, pays vide ou `null` ; sans passeport, puis français | Visa à prévoir, puis « Vérifier les conditions d'entrée » ; aucun vaccin ; aucune erreur |
+| `TC-DEST-008` | Lecture de toutes les fiches | Chaque pays du catalogue a une fiche ; chaque obligation a une source officielle en `https` et une date valide ; 29 pays Schengen |
+| `TC-DEST-009` | « Côte d'Ivoire », « cote d’ivoire », « CÔTE D'IVOIRE », espaces en trop ; « Cam », « Niger » | Les quatre premiers : Côte d'Ivoire, XOF, Africa/Abidjan. Un nom partiel ou absent du catalogue ne reçoit jamais la fiche d'un autre pays |
+| `TC-DEST-010` | Voyage en Espagne créé avant la v2.3 (14 anciennes tâches, sans `key`) | Aucune alerte de visa ni de vaccin ; les 14 tâches restent, modifiables et supprimables. Même voyage au Cameroun : alertes présentes |
+| `TC-DEST-011` | Tâche écrite par l'utilisateur « Visa de Marie » en Espagne, à J-10 | Alerte présente, sans « obligatoire » ; elle disparaît quand la tâche est faite |
+| `TC-DEST-012` | Seuils : visa à J-21, J-20, J-8, J-7 ; vaccin à J-16, J-15 ; jour du départ | Rien, avertissement, avertissement, urgent ; rien, urgent ; aucune alerte |
+
+**Une seule devise**
+
+| ID | Scénario | Résultat attendu |
+|---|---|---|
+| `TC-MONO-001` | Espagne, budget en EUR | `currencies` ne contient que EUR ; seconde devise, symbole, taux et montants locaux à `null` ; total, reste et répartition exacts |
+| `TC-MONO-002` | Cameroun en EUR ; Cameroun en XAF ; France en XAF ; Canada en EUR | Seconde devise : XAF, EUR, EUR, CAD |
+| `TC-MONO-003` | Ancien voyage en Espagne avec XAF dans `currencies` et une dépense de 6 560 XAF | Aucune seconde devise ; la dépense compte pour 10 € ; XAF n'est pas effacé |
+| `TC-MONO-004` | Espagne, dépense de 20 USD, puis suppression | Convertie dans le total ; aucune seconde devise avant ni après |
+| `TC-MONO-005` | `setPairRate` et actualisation des taux sans seconde devise | Message clair pour le premier, aucune erreur pour la seconde |
+| `TC-MONO-007` | Devises proposées : Espagne, États-Unis, Cameroun, Maroc, Japon, Thaïlande ; ancienne dépense en USD en Espagne | EUR ; USD et EUR ; XAF et EUR ; MAD et EUR ; JPY et EUR ; EUR. L'ancienne dépense garde aussi USD |
+| `TC-MONO-006` | Budget d'un voyage en Espagne partagé en lecture seule | S'affiche sans erreur ni FCFA |
+
+**Passeports du profil**
+
+| ID | Scénario | Résultat attendu |
+|---|---|---|
+| `TC-PASS-001` | Sénégal et Cameroun, sans passeport, français, camerounais, les deux | Visa à prévoir dans les deux ; puis Cameroun seulement ; puis Sénégal seulement ; puis aucun. La liste de tâches ne change pas quand le profil change |
+| `TC-PASS-002` | API : lecture, écriture, valeur inconnue, sans session, base créée par une version précédente | Enregistré par compte ; valeur inconnue ignorée ; 401 ; colonne ajoutée sans perte |
+| `TC-PASS-003` | Lien de partage avec toutes les sections | Aucune trace des passeports, aucune alerte de formalité |
+
+**Parcours navigateur**
+
+| ID | Scénario | Résultat attendu |
+|---|---|---|
+| `TC-CRE-001` | Barcelone, 3 jours, créé dans la démo, départ dans 5 jours | 2 étapes ; ni « visa », ni « fièvre », ni « FCFA » dans le texte visible des quatre onglets ; convertisseur masqué, aucun choix de devise |
+| `TC-CRE-002` | Même parcours, Cameroun | Alertes, deux devises et convertisseur présents ; convertir 10 € donne 6 560 FCFA |
+| `TC-CRE-003` | Création sans contact ; avec deux contacts ; retour à l'étape 1 | Un seul bouton primaire « Créer mon voyage » ; contacts présents dans le voyage ; saisie conservée au retour |
+| `TC-CRE-004` | Serveur : requête d'une ancienne version avec `activityPurposes` | Voyage créé, champ ignoré |
+| `TC-CRE-005` | Hors ligne après une première visite, création d'un voyage en démo | Voyage créé avec la bonne liste (module des fiches précaché) |
+| `TC-LAY` (étendu) | Les deux étapes de l'assistant et le budget à une devise, aux cinq largeurs | Aucun débordement, aucune cible sous 44 px |
+
+**Tests existants à faire évoluer**
+
+| Test | Changement |
+|---|---|
+| `budget_scenarios` « voyage en zone euro : une devise secondaire existe » | Inversé : il imposait le défaut. Remplacé par `TC-MONO-001` |
+| `ONB-01`, test de l'assistant dans `wizard_and_v2` | Retirer la vérification de `activityPurposes` |
+| `TC-TODO-001`, `REM-02`, `REM-03`, `TC-REM-001`, `E2E` | Inchangés : ils prouvent que le Cameroun ne régresse pas |
+
 ## 3. Matrice de Recette pour l'Utilisateur (Phase 4 & V2)
 
 Pour la **Phase 4 (Recette & Tests Utilisateur)**, voici le tableau de validation manuelle que Steve utilisera pour tester directement son voyage au Cameroun :
@@ -600,3 +663,5 @@ Pour la **Phase 4 (Recette & Tests Utilisateur)**, voici le tableau de validatio
 | **REC-28** 🆕 | Modifier le même voyage sur les deux appareils, l'un étant resté hors-ligne | L'appareil en retard affiche « Conflit » et propose « Restaurer ma version » | ⚪ À tester |
 | **REC-29** 🆕 | Démo : ajouter une activité, puis ouvrir la démo dans un autre navigateur | L'activité n'apparaît pas dans l'autre navigateur | ⚪ À tester |
 | **REC-30** 🆕 | Téléphone (≈ 375 px) : parcourir les 4 onglets | Pas de défilement horizontal, en-tête compact, barre de navigation basse | ⚪ À tester |
+| **REC-31** 🆕 v2.3 | Créer un voyage à Barcelone, départ dans quelques jours | Ni visa, ni vaccin, ni FCFA ; budget en euros seulement | ⚪ À tester |
+| **REC-32** 🆕 v2.3 | Rouvrir le voyage au Cameroun | Tâches, dépenses et deux devises inchangées | ⚪ À tester |

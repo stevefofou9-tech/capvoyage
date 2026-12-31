@@ -39,17 +39,17 @@ export class TripService {
     // Devises du voyage : EUR (pivot, taux = 1), la devise du budget et celle de la destination.
     // Tous les taux sont exprimés pour 1 EUR.
     const currencies = [];
-    const targetLocalCode = GeographyData.getDefaultCurrencyForCountry(country) || 'XAF';
-    const trip = { country: country.trim(), baseCurrency, currencies };
+    const countryName = GeographyData.findCountry(country)?.name || country.trim();
+    const targetLocalCode = GeographyData.getDefaultCurrencyForCountry(country);
+    const trip = { country: countryName, baseCurrency, currencies };
     for (const code of ['EUR', baseCurrency, targetLocalCode]) {
       try { BudgetEngine.ensureCurrency(trip, code); } catch { /* devise non supportée : ignorée */ }
     }
-    if (currencies.length < 2) BudgetEngine.ensureCurrency(trip, 'XAF');
 
     return {
       id: generateId(),
-      country: country.trim(),
-      title: title ? title.trim() : `Voyage ${country.trim()}`,
+      country: countryName,
+      title: title ? title.trim() : `Voyage ${countryName}`,
       startDate,
       endDate,
       baseCurrency,
@@ -209,7 +209,7 @@ export class TripService {
 
   /**
    * Initialisation express via le Wizard Onboarding (< 3 min)
-   * Valide les 4 immanquables et personnalise selon les types d'activités
+   * Valide les 4 immanquables et ajoute les contacts initiaux
    */
   static createTripFromWizard({
     country,
@@ -218,7 +218,6 @@ export class TripService {
     endDate,
     totalBudget,
     baseCurrency = 'EUR',
-    activityPurposes = [],
     initialContacts = []
   }) {
     if (!country || !country.trim()) {
@@ -237,7 +236,7 @@ export class TripService {
 
     const trip = TripService.createTrip({
       country: country.trim(),
-      title: `Voyage ${country.trim()} (${mainCity.trim()})`,
+      title: `Voyage ${GeographyData.findCountry(country)?.name || country.trim()} (${mainCity.trim()})`,
       startDate,
       endDate,
       baseCurrency,
@@ -248,8 +247,6 @@ export class TripService {
     trip.days.forEach(d => {
       d.city = mainCity.trim();
     });
-
-    trip.activityPurposes = Array.isArray(activityPurposes) ? [...activityPurposes] : [];
 
     // Ajout effectif des contacts initiaux
     if (Array.isArray(initialContacts) && initialContacts.length > 0) {
