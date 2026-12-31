@@ -15,7 +15,7 @@ import { COUNTRIES_CATALOG, GeographyData } from '../domain/GeographyData.js';
 import { ACTIVITY_TEMPLATES, searchTemplates, resolveTemplateTitle } from '../domain/ActivityTemplates.js';
 import { IcsService } from '../domain/IcsService.js';
 import { SyncQueue, SyncStatus } from '../domain/SyncQueue.js';
-import { NowService } from '../domain/NowService.js';
+import { NowService, getLocalDateTime } from '../domain/NowService.js';
 import { icon } from './icons.js';
 import { parseVCard, parseBulk, buildSortRows, toContacts, filterContacts, IMPORT_RELATIONSHIPS } from '../domain/ContactImport.js';
 
@@ -48,8 +48,8 @@ const state = {
   wizardData: {
     country: 'Cameroun',
     mainCity: 'Douala',
-    startDate: '2026-11-01',
-    endDate: '2026-11-21',
+    startDate: '',
+    endDate: '',
     totalBudget: 2500,
     baseCurrency: 'EUR',
     activityPurposes: ['Famille', 'Amis', 'Loisirs / Découverte']
@@ -634,9 +634,14 @@ function showWizardView() {
   state.wizardContactsList = [];
   renderWizardContactsList();
 
-  // Valeurs par défaut pratiques
-  elements.wizStartDate.value = state.wizardData.startDate || '2026-11-01';
-  elements.wizEndDate.value = state.wizardData.endDate || '2026-11-21';
+  // Valeurs par défaut pratiques : jamais de dates déjà passées (départ dans 30 jours, 3 semaines)
+  const today = getLocalDateTime().date;
+  if (!state.wizardData.startDate || state.wizardData.startDate < today) {
+    state.wizardData.startDate = addDays(today, 30);
+    state.wizardData.endDate = addDays(today, 50);
+  }
+  elements.wizStartDate.value = state.wizardData.startDate;
+  elements.wizEndDate.value = state.wizardData.endDate;
   elements.wizBudget.value = state.wizardData.totalBudget || 2500;
   if (elements.wizCurrency) elements.wizCurrency.value = state.wizardData.baseCurrency || 'EUR';
   updateWizardBudgetLabel();
@@ -1087,7 +1092,9 @@ function renderHeader() {
 function renderRemindersBanner() {
   if (!state.trip) return;
 
-  const reminders = ReminderService.getConsolidatedReminders(state.trip);
+  // « Aujourd'hui » est celui de la destination, pas la date UTC
+  const { todayStr } = NowService.getCurrentDay(state.trip, new Date());
+  const reminders = ReminderService.getConsolidatedReminders(state.trip, { currentDateStr: todayStr });
   elements.remindersContainer.innerHTML = '';
 
   if (reminders.length === 0) {
@@ -1271,13 +1278,14 @@ function renderTemporalBlock(container, countEl, acts, emptyMsg) {
       if (e.target.closest('.btn-del-act')) {
         e.stopPropagation();
         const deletedAct = { ...act };
+        const position = ActivityService.locateActivity(state.trip, act.id);
         ActivityService.deleteActivity(state.trip, act.id);
         saveTripData();
         renderAll();
         showToast(`Activité "${deletedAct.title}" supprimée.`, {
           type: 'info',
           undoCallback: () => {
-            ActivityService.addActivity(state.trip, deletedAct);
+            ActivityService.restoreActivity(state.trip, deletedAct, position);
             saveTripData();
             renderAll();
             showToast(`Activité "${deletedAct.title}" restaurée.`, { type: 'success' });
@@ -1491,13 +1499,14 @@ function renderTodos() {
     card.querySelector('.btn-del-todo').addEventListener('click', (e) => {
       e.stopPropagation();
       const deletedTodo = { ...todo };
+      const index = state.trip.todos.findIndex(t => t.id === todo.id);
       TodoService.deleteTodo(state.trip.todos, todo.id);
       saveTripData();
       renderAll();
       showToast(`Tâche "${deletedTodo.title}" supprimée.`, {
         type: 'info',
         undoCallback: () => {
-          TodoService.addTodo(state.trip.todos, deletedTodo);
+          state.trip.todos.splice(index, 0, deletedTodo);
           saveTripData();
           renderAll();
           showToast(`Tâche "${deletedTodo.title}" restaurée.`, { type: 'success' });
@@ -1541,7 +1550,7 @@ function openExpenseDialog(exp = null) {
   elements.expenseCurrency.value = exp ? exp.currency : local;
   if (!elements.expenseCurrency.value) elements.expenseCurrency.value = 'EUR';
   elements.expenseCategory.value = exp ? exp.category : 'Nourriture/Resto';
-  elements.expenseDate.value = exp ? exp.date : new Date().toISOString().split('T')[0];
+  elements.expenseDate.value = exp ? exp.date : getLocalDateTime().date;
   openAccessibleDialog(elements.dialogAddExpense);
 }
 
@@ -1624,13 +1633,14 @@ function renderBudget() {
 
       row.querySelector('.btn-del-expense').addEventListener('click', () => {
         const deletedExp = { ...exp };
+        const index = state.trip.expenses.findIndex(e => e.id === exp.id);
         BudgetEngine.deleteExpense(state.trip, exp.id);
         saveTripData();
         renderAll();
         showToast(`Dépense "${deletedExp.label}" supprimée.`, {
           type: 'info',
           undoCallback: () => {
-            BudgetEngine.addExpense(state.trip, deletedExp);
+            state.trip.expenses.splice(index, 0, deletedExp);
             saveTripData();
             renderAll();
             showToast(`Dépense "${deletedExp.label}" restaurée.`, { type: 'success' });
@@ -1700,6 +1710,7 @@ function renderContacts() {
 
     card.querySelector('.btn-del-contact').addEventListener('click', (e) => {
       e.stopPropagation();
+      const index = state.trip.contacts.findIndex(c => c.id === contact.id);
       const res = ContactService.deleteOrArchiveContact(state.trip, contact.id);
       saveTripData();
       renderAll();
@@ -1709,7 +1720,7 @@ function renderContacts() {
         showToast(`Contact "${contact.name}" supprimé.`, {
           type: 'info',
           undoCallback: () => {
-            ContactService.addContact(state.trip, contact);
+            state.trip.contacts.splice(index, 0, contact);
             saveTripData();
             renderAll();
             showToast(`Contact "${contact.name}" restauré.`, { type: 'success' });
@@ -1796,7 +1807,7 @@ function openContactActivitiesModal(contact) {
       const div = document.createElement('div');
       div.className = 'contact-activity-item';
       div.innerHTML = `
-        <strong>Jour ${item.dayNumber} (${formatDateFr(item.date)}) :</strong> ${escapeHtml(item.activity.title)}
+        <strong>${item.dayNumber ? `Jour ${item.dayNumber} (${formatDateFr(item.date)})` : 'Idée'} :</strong> ${escapeHtml(item.activity.title)}
         <div class="frags">${item.activity.time ? `<span class="frag frag-strong">${escapeHtml(item.activity.time)}</span>` : ''}${item.activity.location ? `<span class="frag">${escapeHtml(item.activity.location)}</span>` : ''}<span class="frag">${escapeHtml(item.activity.status || 'À planifier')}</span></div>
       `;
       listEl.appendChild(div);
@@ -1976,8 +1987,7 @@ function setupEventListeners() {
   });
 
   elements.btnLogoutHeader.addEventListener('click', async () => {
-    logoutUser();
-    showLandingView();
+    if (!logoutUser()) return;
     showToast('Vous êtes déconnecté. À bientôt sur CapVoyage !', { type: 'info' });
   });
 
@@ -2526,6 +2536,7 @@ function setupEventListeners() {
       const todo = (state.trip.todos || []).find(t => t.id === todoId);
       if (!todo) return;
       const deletedTodo = { ...todo };
+      const index = state.trip.todos.findIndex(t => t.id === todoId);
       TodoService.deleteTodo(state.trip.todos, todoId);
       closeAccessibleDialog(elements.dialogEditTodo);
       saveTripData();
@@ -2533,7 +2544,7 @@ function setupEventListeners() {
       showToast(`Tâche "${deletedTodo.title}" supprimée.`, {
         type: 'info',
         undoCallback: () => {
-          TodoService.addTodo(state.trip.todos, deletedTodo);
+          state.trip.todos.splice(index, 0, deletedTodo);
           saveTripData();
           renderAll();
           showToast(`Tâche "${deletedTodo.title}" restaurée.`, { type: 'success' });
@@ -2596,6 +2607,7 @@ function setupEventListeners() {
       if (!contactId) return;
       const contact = (state.trip.contacts || []).find(c => c.id === contactId);
       if (!contact) return;
+      const index = state.trip.contacts.indexOf(contact);
       const res = ContactService.deleteOrArchiveContact(state.trip, contactId);
       closeAccessibleDialog(elements.dialogAddContact);
       saveTripData();
@@ -2606,7 +2618,7 @@ function setupEventListeners() {
         showToast(`Contact "${contact.name}" supprimé.`, {
           type: 'info',
           undoCallback: () => {
-            ContactService.addContact(state.trip, contact);
+            state.trip.contacts.splice(index, 0, contact);
             saveTripData();
             renderAll();
             showToast(`Contact "${contact.name}" restauré.`, { type: 'success' });
@@ -2654,7 +2666,9 @@ function setupEventListeners() {
         elements.syncRatesBadge.style.display = 'inline-block';
         if (result.success) {
           elements.syncRatesBadge.className = 'sync-status-badge success';
-          elements.syncRatesBadge.textContent = `Taux à jour (${result.updatedCount} devises) · FCFA à parité fixe (655,957)`;
+          elements.syncRatesBadge.textContent = result.updatedCount > 0
+            ? `Taux à jour (${result.updatedCount} devise${result.updatedCount > 1 ? 's' : ''})`
+            : 'Aucun taux à actualiser : FCFA à parité fixe, votre taux est conservé';
         } else {
           elements.syncRatesBadge.className = 'sync-status-badge offline';
           elements.syncRatesBadge.textContent = 'Mode hors-ligne (taux conservés)';
@@ -2665,7 +2679,7 @@ function setupEventListeners() {
       }
 
       saveTripData();
-      renderBudget();
+      renderAll();
     });
   }
 
@@ -2905,6 +2919,12 @@ function switchTab(targetTabId) {
 // --------------------------------------------------------------------------
 // Utilitaires de Formatage
 // --------------------------------------------------------------------------
+function addDays(isoDate, count) {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + count);
+  return d.toISOString().slice(0, 10);
+}
+
 function formatDateFr(isoDate) {
   if (!isoDate) return '';
   const parts = isoDate.split('-');
@@ -3064,13 +3084,14 @@ function renderIdeas() {
       if (e.target.closest('.btn-del-idea')) {
         e.stopPropagation();
         const deleted = { ...idea };
+        const position = ActivityService.locateActivity(state.trip, idea.id);
         ActivityService.deleteActivity(state.trip, idea.id);
         saveTripData();
         renderAll();
         showToast(`Idée "${deleted.title}" supprimée.`, {
           type: 'info',
           undoCallback: () => {
-            ActivityService.addActivity(state.trip, deleted);
+            ActivityService.restoreActivity(state.trip, deleted, position);
             saveTripData();
             renderAll();
           }
@@ -3367,7 +3388,7 @@ function setupImportDialog() {
     if (!ctx) return;
     const contacts = toContacts(ctx.rows);
     if (ctx.context === 'wizard') {
-      contacts.forEach(c => state.wizardContactsList.push({ name: c.name, relationship: c.relationship, city: c.city }));
+      contacts.forEach(c => state.wizardContactsList.push({ name: c.name, relationship: c.relationship, city: c.city, phone: c.phone }));
       renderWizardContactsList();
     } else {
       contacts.forEach(c => ContactService.addContact(state.trip, c));
@@ -3546,7 +3567,7 @@ async function switchUserTrip(tripId) {
 function logoutUser() {
   if (state.syncQueue && isAuthenticated() && state.syncQueue.getStatus() !== SyncStatus.SAVED) {
     const confirmed = window.confirm('Des modifications ne sont pas encore synchronisées avec le serveur et seront perdues. Se déconnecter quand même ?');
-    if (!confirmed) return;
+    if (!confirmed) return false;
   }
   if (state.syncQueue) state.syncQueue.clear();
   if (isAuthenticated()) {
@@ -3560,6 +3581,7 @@ function logoutUser() {
   localStorage.removeItem('capvoyage_session');
   localStorage.removeItem('capvoyage_trip_cache');
   showLandingView();
+  return true;
 }
 
 // Lancement au chargement du DOM

@@ -2967,7 +2967,7 @@ p, li { overflow-wrap: anywhere; text-wrap: pretty; }
 .next-activity-banner .now-where { display: flex; align-items: center; gap: var(--s2); color: var(--ink-2); font-size: var(--t-small); }
 .next-activity-banner .btn { justify-self: start; }
 .day-selector-wrapper { margin: 0 calc(var(--gutter) * -1) var(--s3); }
-.day-selector { display: flex; gap: var(--s1); overflow-x: auto; scroll-snap-type: x proximity; padding: var(--s1) var(--gutter); scrollbar-width: none; }
+.day-selector { position: relative; min-width: 0; display: flex; gap: var(--s1); overflow-x: auto; scroll-snap-type: x proximity; padding: var(--s1) var(--gutter); scrollbar-width: none; }
 .day-selector::-webkit-scrollbar { display: none; }
 .day-pill { flex: none; width: 52px; min-height: 68px; display: grid; justify-items: center; align-content: center; gap: 1px; padding: var(--s2) 0; border-radius: var(--r-md); border: 1.5px solid transparent; background: transparent; color: var(--ink); scroll-snap-align: center; cursor: pointer; font-family: var(--f-body); box-shadow: none; }
 .day-pill:hover:not(.active) { background: var(--sunken); }

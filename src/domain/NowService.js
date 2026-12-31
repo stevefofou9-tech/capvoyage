@@ -66,9 +66,9 @@ export class NowService {
     let best = null;
     for (const act of day.activities || []) {
       if (act.status === 'Effectué' || act.status === 'Annulé') continue;
-      const m = String(act.time || '').match(/^([01]?\d|2[0-3])[:hH]([0-5]\d)$/);
+      const m = String(act.time || '').trim().match(/^([01]?\d|2[0-3])\s*(?::|[hH])\s*([0-5]\d)?$/);
       if (!m) continue;
-      const at = Number(m[1]) * 60 + Number(m[2]);
+      const at = Number(m[1]) * 60 + Number(m[2] || 0);
       if (at < current.minutes) continue;
       if (!best || at < best.at) best = { activity: act, at };
     }

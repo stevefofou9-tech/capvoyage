@@ -78,7 +78,8 @@ class HttpError extends Error {
 // Récupère le body JSON d'une requête avec limitation de taille (protection DoS)
 function parseRequestBody(req, maxBytes = 5 * 1024 * 1024) {
   return new Promise((resolve, reject) => {
-    let body = '';
+    // Les paquets sont assemblés avant décodage : un caractère accentué peut être coupé entre deux
+    const chunks = [];
     let bytes = 0;
     req.on('data', chunk => {
       bytes += chunk.length;
@@ -86,9 +87,10 @@ function parseRequestBody(req, maxBytes = 5 * 1024 * 1024) {
         req.destroy();
         return reject(new HttpError(413, 'Charge utile trop volumineuse (limite : 5 Mo)'));
       }
-      body += chunk;
+      chunks.push(chunk);
     });
     req.on('end', () => {
+      const body = Buffer.concat(chunks).toString('utf-8');
       if (!body) return resolve({});
       try {
         resolve(JSON.parse(body));
@@ -264,9 +266,12 @@ export function createServer({
       const user = users[0];
       dbService.saveUser(user);
 
-      await emailService.sendLoginCode(user.email, user.verificationCode).catch(err => {
+      try {
+        await emailService.sendLoginCode(user.email, user.verificationCode);
+      } catch (err) {
         console.error('[EmailService] Erreur transmission e-mail:', err.message);
-      });
+        throw new HttpError(502, "L'e-mail contenant le code n'a pas pu être envoyé. Réessayez dans quelques minutes.");
+      }
       return sendJson(res, 200, result);
     }
 
@@ -528,8 +533,6 @@ export function createServer({
   }
 
   const server = http.createServer(async (req, res) => {
-    const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
-
     if (req.method === 'OPTIONS') {
       res.writeHead(204, {
         'Access-Control-Allow-Origin': allowedOrigin,
@@ -541,6 +544,13 @@ export function createServer({
     }
 
     try {
+      // Seuls le chemin et la requête servent : l'en-tête Host, fourni par le client, n'est pas utilisé
+      let url;
+      try {
+        url = new URL(`http://localhost${req.url}`);
+      } catch (err) {
+        throw new HttpError(400, 'Adresse de requête invalide');
+      }
       if (url.pathname === '/health' || url.pathname.startsWith('/api/')) {
         const handled = await handleApi(req, res, url);
         if (handled === null) sendJson(res, 404, { error: 'Route introuvable' });

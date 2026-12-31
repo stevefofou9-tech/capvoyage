@@ -303,3 +303,14 @@ pie title Répartition de l'avancement des phases
 - [x] **Serveur** : `GET /api/version`, page de secours `/reset` (données locales conservées).
 - [x] **Tests** : TC-PWA-001 à 005 (reproduction du bug avec un SW v5 réel).
 - [x] **Cause réelle constatée sur le Chrome de Steve** : cache HTTP du navigateur empoisonné (`style.css`/`app.js` du 22/10 avec `max-age=86400`). Correctif : URLs versionnées `?v=build` + `Clear-Site-Data: "cache"` (une fois par navigateur, `/reset` toujours), `TC-PWA-006`.
+
+---
+
+### Phase 18 : Audit fonctionnel du 14/12/2026 (🟢 Terminé, à déployer)
+- [x] « Annuler » une suppression restaure l'élément tel quel (identifiant, statut, position) : activités, idées, tâches, dépenses, contacts.
+- [x] Un contact lié à une idée est archivé au lieu d'être supprimé.
+- [x] Assistant : téléphone conservé à l'import ; dates par défaut toujours dans le futur.
+- [x] Bande des jours : le jour sélectionné est de nouveau amené à l'écran.
+- [x] Heures « 9h30 » / « 20h » horodatées dans l'export `.ics` et la prochaine activité ; « aujourd'hui » = date de la destination.
+- [x] Serveur : accents préservés sur les gros envois, en-tête `Host` invalide sans arrêt du serveur, échec d'envoi du code signalé (502).
+- [x] Divers : déconnexion annulée respectée, solde d'en-tête après actualisation des taux, message de taux exact.

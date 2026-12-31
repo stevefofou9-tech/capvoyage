@@ -18,11 +18,11 @@ function escapeIcsText(str = '') {
  */
 function formatIcsDate(dateStr, timeStr = '') {
   const cleanDate = dateStr.replace(/[^0-9]/g, ''); // YYYYMMDD
-  const timeMatch = (timeStr || '').match(/^([01]?[0-9]|2[0-3]):([0-5][0-9])/);
+  const timeMatch = (timeStr || '').match(/^\s*([01]?[0-9]|2[0-3])\s*(?::|[hH])\s*([0-5][0-9])?(?!\d)/);
 
   if (timeMatch) {
     const hours = timeMatch[1].padStart(2, '0');
-    const minutes = timeMatch[2].padStart(2, '0');
+    const minutes = timeMatch[2] || '00';
     const startIso = `${cleanDate}T${hours}${minutes}00`;
     
     // Calcul de l'heure de fin par défaut (+1 heure)
