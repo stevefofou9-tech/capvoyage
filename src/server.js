@@ -31,6 +31,7 @@ const CACHE_EPOCH = '2026-10-23';
 const CACHE_EPOCH_COOKIE = 'cv_cache';
 // Un voyage supprimé se récupère pendant 30 jours (REQ-8.4)
 const TRASH_MS = 30 * 24 * 60 * 60 * 1000;
+const TRIP_ID = /^[\w-]{8,64}$/;
 const TRIP_DELETED_MESSAGE = 'Ce voyage a été supprimé';
 const SHARE_INACTIVE_MESSAGE = "Ce lien de partage n'est plus actif";
 
@@ -237,6 +238,23 @@ export function createServer({
     };
   }
 
+  /** Enregistre un voyage neuf pour cette personne. Rien de ce que seul le serveur décide ne vient du téléphone (ADR-002). */
+  function createOwnedTrip(user, content) {
+    const { sharing, shareToken, deletedAt, isReadOnly, isDemo, ...kept } = content;
+    const created = Date.parse(content.createdAt);
+    const trip = {
+      ...kept,
+      userId: user.id,
+      version: 1,
+      createdAt: new Date(created <= now() ? created : now()).toISOString(),
+      updatedAt: new Date(now()).toISOString()
+    };
+    TripService.normalizeSharing(trip);
+    dbService.saveTrip(trip, user.id);
+    AuthService.addTripToUser([user], user.sessionToken, trip.id);
+    return trip;
+  }
+
   const ownedTrips = user => (user.trips || []).map(id => dbService.getTripById(id)).filter(t => t && t.userId === user.id);
   const isRecoverable = trip => now() - Date.parse(trip.deletedAt) < TRASH_MS;
 
@@ -330,7 +348,12 @@ export function createServer({
     if (pathname === '/api/user/trips' && req.method === 'GET') {
       const user = requireUser(req);
       const owned = ownedTrips(user);
-      const trips = owned.filter(t => !t.deletedAt).map(t => summarizeTrip(t, user));
+      // `trip` : le voyage entier, pour qu'il s'ouvre sans réseau (REQ-8.5)
+      const trips = owned.filter(t => !t.deletedAt).map(t => {
+        t.version = t.version || 1;
+        TripService.normalizeSharing(t);
+        return { ...summarizeTrip(t, user), trip: t };
+      });
       const deleted = owned.filter(t => t.deletedAt && isRecoverable(t)).map(t => ({
         ...summarizeTrip(t, user),
         deletedAt: t.deletedAt,
@@ -380,6 +403,7 @@ export function createServer({
     }
 
     // --- VOYAGES ---
+    // Depuis la v2.6, le téléphone crée le voyage et l'envoie par POST /api/trip. Route gardée pour les v2.5 encore ouvertes.
     if (pathname === '/api/wizard/trip' && req.method === 'POST') {
       const user = requireUser(req);
       const payload = await parseRequestBody(req);
@@ -390,13 +414,8 @@ export function createServer({
         throw new HttpError(400, err.message);
       }
       newTrip.todos = PrepareView.withDueDates(
-        TodoService.createDefaultTodos(newTrip.country, { days: newTrip.days.length, passports: user.passports }), newTrip.startDate);
-      newTrip.userId = user.id;
-      newTrip.version = 1;
-      TripService.normalizeSharing(newTrip);
-      dbService.saveTrip(newTrip, user.id);
-
-      AuthService.addTripToUser([user], user.sessionToken, newTrip.id);
+        TodoService.createDefaultTodos(newTrip.country, { days: newTrip.days.length, passports: user.passports, type: newTrip.type }), newTrip.startDate);
+      newTrip = createOwnedTrip(user, newTrip);
       if (Array.isArray(payload.initialContacts)) {
         payload.initialContacts
           .filter(c => c && c.name && String(c.name).trim())
@@ -484,13 +503,23 @@ export function createServer({
         throw new HttpError(400, err.message);
       }
 
+      // Voyage créé sur le téléphone, parfois sans réseau (REQ-8.7). Version de base 0 : jamais enregistré ici.
+      if (body.baseVersion === 0 && !dbService.getTripById(incoming.id)) {
+        if (!TRIP_ID.test(incoming.id)) throw new HttpError(400, 'Identifiant de voyage invalide');
+        const trip = createOwnedTrip(user, incoming);
+        dbService.saveUser(user);
+        return sendJson(res, 200, { success: true, trip });
+      }
+
       const current = loadOwnedTrip(user, incoming.id, { deleted: true });
       if (current.deletedAt) {
         // Un autre appareil modifiait encore ce voyage : sa copie est gardée avec les versions précédentes
         dbService.archiveTrip({ ...incoming, id: current.id, userId: user.id }, 'refusee');
         throw new HttpError(410, TRIP_DELETED_MESSAGE);
       }
-      if (body.baseVersion !== current.version) {
+      // Même envoi répété après une réponse perdue : ce téléphone est le seul à avoir écrit la version 1
+      const baseVersion = body.baseVersion === 0 ? 1 : body.baseVersion;
+      if (baseVersion !== current.version) {
         // La copie refusée est conservée : un mauvais choix sur l'appareil ne la détruit pas
         dbService.archiveTrip({ ...incoming, id: current.id, userId: user.id }, 'refusee');
         throw new HttpError(409, 'Le voyage a été modifié ailleurs (conflit de version)', { trip: current });

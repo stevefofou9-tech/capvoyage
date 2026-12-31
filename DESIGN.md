@@ -145,7 +145,7 @@ components:
 
 Décision : [ADR-011](docs/adr/ADR-011-design-system-v3.md), validée le 31/12/2026. Référence vivante : [`prototypes/E-system.html`](prototypes/E-system.html) (jetons et composants, tous états, deux thèmes). Parcours : [`prototypes/E-premium.html`](prototypes/E-premium.html). Valeurs complètes : [`prototypes/e/cap.css`](prototypes/e/cap.css).
 
-> **Migration en cours.** L'application (`src/ui/`) utilise encore « Soleil » ([ADR-010](docs/adr/ADR-010-design-system-soleil.md)). Tout écran refait suit ce document ; un correctif sur un écran non migré garde les jetons Soleil. L'ancienne charte se relit avec `git show b533889:DESIGN.md`, la correspondance des jetons est dans l'ADR-011.
+> **Migration presque finie.** Voyage, accueil, création, page des visiteurs et connexion suivent ce document. Il reste le partage, le compte, les versions et le conflit, refaits en publication C ([spécification](docs/sdd/08_spec_lot2_front.md)). Maquette de la « Direction 1 » : [`prototypes/F-identite.html`](prototypes/F-identite.html).
 
 ## Overview
 
@@ -153,15 +153,15 @@ CapVoyage aide à préparer un voyage, puis à tenir son budget sur place, d'une
 
 1. **Un chiffre domine l'écran.** Le reste à dépenser est la signature. Un seul élément dominant par écran, repéré en moins d'une seconde.
 2. **Toucher plutôt que saisir.** Une dépense : deux touches plus les chiffres. Un voyage : sept touches, sans clavier.
-3. **Le voyage a une identité calculée** : une couleur tirée de son nom et une aiguille au cap réel. Aucune photo à charger.
+3. **Le voyage a une identité calculée** : une couleur tirée de son nom et une aiguille au cap réel. Aucune photo à charger. Cette couleur remplit le haut de chaque écran du voyage, la boussole derrière ; les listes sont dessous, sur une feuille blanche arrondie.
 4. **Clair et sombre sont conçus ensemble**, à partir des mêmes rôles.
 5. **Hors ligne.** Police et icônes sont servies par l'application.
 
 ## Colors
 
 - **Fond et texte** : `bg` (écran), `surface` (puces, champs, tuiles), `raised` (feuilles), `line` (piste de jauge, bouton désactivé), `edge` (contour de contrôle, 3:1 au moins), `ink` (texte), `ink-2` (texte secondaire, 7:1 au moins).
-- **Action** : `action`, bleu franc en clair, bleu ciel en sombre. Il ne sert qu'à agir et à marquer le jour choisi. Jamais d'indigo ni de prune : ils paraissent violets sur fond sombre.
-- **Sélection** : `ink` sur `bg` inversés, pas le bleu.
+- **Action** : `action`, bleu franc en clair, bleu ciel en sombre. Il ne sert qu'à agir. Sur la couleur d'un voyage, l'action principale est un bouton blanc, texte `ink`. Jamais d'indigo ni de prune : ils paraissent violets sur fond sombre.
+- **Sélection** : `ink` sur `bg` inversés, pas le bleu. Dans un voyage, l'onglet actif et le jour choisi prennent la couleur du voyage.
 - **États** : `ok` (fait), `warn` (hors ligne, à envoyer), `neg` (dépassé, en retard, conflit, suppression).
 - **Catégories** : huit teintes, toujours avec une icône et un libellé. Elles ne servent qu'aux dépenses.
 - **Voyage** : sept fonds profonds, texte blanc à 7:1, communs aux deux thèmes. Deux voyages de la liste ne partagent pas la même couleur tant qu'il en reste.
@@ -172,7 +172,7 @@ Contrastes : 4,5:1 pour le texte, 7:1 pour les montants et textes clés, dans le
 
 Une seule police, **Onest** (SIL OFL, woff2 latin hébergée), graisses 400 à 700, chiffres tabulaires. Les tailles sont en `rem` : le réglage du téléphone est respecté jusqu'à 200 %. Minimum 13 px (`caption`).
 
-- `hero` et `amount` sont réservés aux montants. Centimes et devise s'écrivent à moitié taille, en `ink-2`.
+- `hero` et `amount` sont réservés aux montants. Centimes et devise s'écrivent à moitié taille, en `ink-2`, ou en blanc sur la couleur du voyage.
 - Un montant se réduit avant de déborder. Il n'est jamais coupé ni replié.
 - Les libellés passent à la ligne, ils ne sont jamais tronqués.
 
@@ -185,7 +185,7 @@ Une seule police, **Onest** (SIL OFL, woff2 latin hébergée), graisses 400 à 7
 
 ## Elevation & Depth
 
-Une seule ombre, celle du message (`--e-toast`). La profondeur vient du voile derrière les feuilles et de `raised` en sombre.
+Une seule ombre, celle du message (`--e-toast`). La profondeur vient de la feuille blanche posée sur la couleur du voyage, du voile derrière les feuilles basses et de `raised` en sombre.
 
 ## Shapes
 
@@ -193,10 +193,13 @@ Cercle (pastilles, coches), pilule (puces, jauge), `md` 18 px (boutons, champs),
 
 ## Motion
 
-120, 220 ou 320 ms, courbe `cubic-bezier(.2,.8,.2,1)`, uniquement `transform` et `opacity`. Seules exceptions de durée : l'aiguille (600 ms) et les attentes. Le mouvement explique : le montant part vers sa catégorie, le reste se recompte, la carte devient la vignette du voyage. Tout s'interrompt au toucher. Si la personne réduit les animations, l'état change sans mouvement.
+120, 220 ou 320 ms, courbe `cubic-bezier(.2,.8,.2,1)`, uniquement `transform` et `opacity`. Seules exceptions de durée : l'aiguille (600 ms) et les attentes. À l'ouverture d'un voyage, l'aiguille se tourne une fois vers la destination. Le mouvement explique : le montant part vers sa catégorie, le reste se recompte, la carte devient la vignette du voyage. Tout s'interrompt au toucher. Si la personne réduit les animations, l'état change sans mouvement.
 
 ## Components
 
+- **Haut du voyage** : couleur du voyage jusqu'au bord de l'écran, en-tête compris. Un seul élément dominant (montant, tâche ou rendez-vous), une phrase dessous. Le cadran est à droite, masqué sous le texte. Pas de texte gris : du blanc.
+- **Feuille de contenu** : fond `bg`, coins hauts `sheet`, remonte de 32 px sur la couleur.
+- **Bande des jours** : jour, date, point si quelque chose est prévu. **Fil de la journée** : heure, point et trait dans la couleur du voyage ; un point plein est passé. **Envies** : puces, la dernière ajoute.
 - **Carte de voyage** : fond du voyage, cadran, un chiffre clé. Ville inconnue : cadran sans aiguille.
 - **Saisie d'une dépense** : montant, pavé, grille de catégories. Toucher la catégorie enregistre. L'ordre des catégories ne change jamais. Une saisie interrompue est conservée.
 - **Date de la dépense** : puce toujours visible, « Aujourd'hui » par défaut. Elle ouvre « Aujourd'hui », « Hier » et un calendrier : séjour surligné, futur bloqué, date d'avant le départ acceptée. Une autre date est rappelée dans le message de confirmation.
@@ -212,7 +215,7 @@ Cercle (pastilles, coches), pilule (puces, jauge), `md` 18 px (boutons, champs),
 ## Règles de composition
 
 - **REQ-UX-1 · Une action principale par écran.** Un seul bouton plein bleu par écran ou par feuille ; le reste est en `surface` ou en lien.
-- **REQ-UX-2 · En-tête sobre.** Une ligne : retour, vignette, nom du voyage, synchro en icône. Toucher le nom ouvre les réglages du voyage. Hauteur maximale : 15 % de l'écran. Les onglets n'existent que dans la barre basse, ou latérale sur ordinateur.
+- **REQ-UX-2 · En-tête sobre.** Une ligne : retour, nom du voyage, synchro en icône. Toucher le nom ouvre les réglages du voyage. Hauteur maximale : 15 % de l'écran. Les onglets n'existent que dans la barre basse, ou latérale sur ordinateur.
 - **REQ-UX-3 · Densité et texte.** Au plus 4 contrôles dans l'en-tête ; un seul champ de texte par écran ; aucun texte coupé ni chevauché ; toute cible tactile fait au moins 48 px.
 - **REQ-UX-4 · Jetons uniquement.** Couleurs, tailles, rayons, durées et hauteurs viennent des variables. Les composants lisent les rôles, jamais les valeurs.
 - **REQ-UX-5 · Aucun débordement.** À 320, 360, 390, 430 et 1280 px, dans les deux thèmes, avec des textes et montants extrêmes, et à 200 % de taille de texte.

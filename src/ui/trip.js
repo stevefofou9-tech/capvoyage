@@ -11,17 +11,16 @@ import { TripDates } from '../domain/TripDates.js';
 import { icon } from './icons.js';
 import { askDate, askText, chevron, createSheet, esc, plainDisc, plural, rowHtml } from './sheet.js';
 
-const PARTY = { seul: 'Seul', deux: 'À deux', amis: 'Entre amis', famille: 'En famille' };
-// Vignette du voyage. L'aiguille arrive avec la position des villes (publication B).
-const DIAL = '<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="15" fill="none" stroke="currentColor" opacity=".5" stroke-width="1.5"/><circle cx="17" cy="17" r="3" fill="currentColor"/></svg>';
+export const PARTY = { seul: 'En solo', deux: 'À deux', amis: 'Entre amis', famille: 'En famille' };
 
 /**
  * @param {object} deps  getTrip, isReadOnly, change, undoable : voir prepare.js
+ * @param {(trip: object) => number} deps.colorOf  couleur du voyage, la même que sur l'accueil
  * @param {() => boolean} deps.isAuthenticated
  * @param {() => string[]|null} deps.sharedSections  sections visibles par un lien de partage
- * @param {{ openTrips, openBudget, openShare, deleteTrip }} deps.go  ce que d'autres écrans savent faire
+ * @param {{ leave, openBudget, openShare, openHistory, deleteTrip }} deps.go  ce que d'autres écrans savent faire
  */
-export function createTripScreen({ getTrip, isReadOnly, isAuthenticated, sharedSections, change, undoable, go }) {
+export function createTripScreen({ getTrip, colorOf, isReadOnly, isAuthenticated, sharedSections, change, undoable, go }) {
   const header = document.getElementById('trip-header');
   const today = () => NowService.getCurrentDay(getTrip(), new Date()).todayStr;
 
@@ -31,9 +30,9 @@ export function createTripScreen({ getTrip, isReadOnly, isAuthenticated, sharedS
     const name = TripDates.nameOf(trip);
     document.getElementById('trip-name').textContent = name;
     document.getElementById('trip-progress').textContent = TripDates.progress(trip, today());
-    const thumb = document.getElementById('trip-thumb');
-    thumb.className = `c-thumb tc-${TripDates.colorIndex(trip)}`;
-    thumb.innerHTML = DIAL;
+    document.getElementById('trip-party').textContent = PARTY[trip.party] ? `, ${PARTY[trip.party].toLowerCase()}` : '';
+    const app = document.getElementById('view-app');
+    app.className = `${app.className.replace(/\s*\btc-\d\b/g, '')} tc-${colorOf(trip)}`;
     const button = document.getElementById('btn-trip-settings');
     button.disabled = isReadOnly();
     if (settings.isOpen) drawSettings();
@@ -52,6 +51,7 @@ export function createTripScreen({ getTrip, isReadOnly, isAuthenticated, sharedS
       people: openPeople,
       budget: () => { settings.close(); go.openBudget(); },
       share: () => { settings.close(); go.openShare(); },
+      history: () => { settings.close(); go.openHistory(); },
       delete: () => { settings.close(); go.deleteTrip(); }
     }
   });
@@ -69,8 +69,9 @@ export function createTripScreen({ getTrip, isReadOnly, isAuthenticated, sharedS
         ${row('people', 'users', 'Avec qui', [PARTY[trip.party], persons ? plural(persons, 'personne') : ''].filter(Boolean).join(', ') || 'À préciser')}
         ${row('budget', 'wallet', 'Budget', trip.totalBudget > 0 ? BudgetView.money(trip.totalBudget, trip.baseCurrency) : 'Pas fixé')}
         ${isAuthenticated() ? row('share', 'link', 'Partager', trip.sharing?.enabled ? 'Lien actif, en lecture seule' : 'Lien désactivé') : ''}
+        ${isAuthenticated() ? row('history', 'undo', 'Versions précédentes', 'Revenir à une copie enregistrée') : ''}
       </ul>
-      ${isAuthenticated() ? `<button type="button" class="c-btn is-danger" id="btn-delete-trip" data-act="delete">${icon('trash', 24)}Supprimer le voyage</button>` : ''}`, 'Réglages du voyage');
+      <button type="button" class="c-btn is-danger" id="btn-delete-trip" data-act="delete">${icon('trash', 24)}Supprimer le voyage</button>`, 'Réglages du voyage');
   }
 
   function askDates() {
@@ -232,7 +233,7 @@ export function createTripScreen({ getTrip, isReadOnly, isAuthenticated, sharedS
   }
 
   header.addEventListener('click', event => {
-    if (event.target.closest('#btn-trips')) go.openTrips();
+    if (event.target.closest('#btn-trips')) go.leave();
     else if (event.target.closest('#btn-trip-settings') && getTrip() && !isReadOnly()) drawSettings(true);
   });
   document.getElementById('btn-shared-people').addEventListener('click', openPeople);

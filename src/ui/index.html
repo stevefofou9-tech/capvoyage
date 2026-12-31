@@ -2,8 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CapVoyage - Planification Jour par Jour & Préparation de Séjours</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>CapVoyage</title>
   <link rel="icon" type="image/svg+xml" href="icons/icon-512.svg">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="style.css">
@@ -13,238 +13,49 @@
 </head>
 <body>
 
-  <!-- ======================================================== -->
-  <!-- VUE 1 : LANDING PAGE D'ACCUEIL & AUTHENTIFICATION -->
-  <!-- ======================================================== -->
-  <section id="view-landing" class="view-screen active">
-    <div class="landing-hero">
-      <header class="landing-header">
-        <div class="brand-logo">
-          <span class="brand-compass"><span class="ic-slot" data-icon="compass" aria-hidden="true"></span></span>
-          <span class="brand-name">CapVoyage</span>
-        </div>
-        <div class="landing-nav-actions">
-          <button class="btn btn-secondary" id="btn-landing-open-login">Se Connecter</button>
-          <button class="btn btn-primary" id="btn-landing-demo">Explorer la démo</button>
-        </div>
-      </header>
-
-      <div class="hero-content">
-        <div class="hero-tagline">Voyagez l'esprit libre</div>
-        <h1 class="hero-title">Planification jour par jour & préparation sereine de vos séjours à l'étranger.</h1>
-        <p class="hero-desc">
-          Fini les tableurs rigides et les notes éparpillées. CapVoyage structure vos journées en douceur avec 
-          <strong>l'enregistrement progressif d'activités</strong>, la gestion du budget <strong>multi-devises en temps réel</strong> 
-          et la sécurisation de vos <strong>formalités critiques</strong> (visas, vaccins, contacts sur place).
-        </p>
-
-        <div class="hero-cta-group">
-          <button class="btn btn-primary btn-lg" id="btn-hero-start">Commencer mon Voyage <span class="ic-slot" data-icon="send" aria-hidden="true"></span></button>
-          <button class="btn btn-secondary btn-lg" id="btn-hero-demo">Voir le voyage démo (Cameroun)</button>
-        </div>
-        <p class="hero-subtext"> Accessible 100% hors-ligne une fois validé sur votre appareil. Zéro mot de passe à retenir.</p>
-      </div>
-
-      <!-- 3 Piliers de valeur -->
-      <section class="landing-features-section" aria-labelledby="landing-features-heading">
-        <h2 id="landing-features-heading" class="landing-section-heading">L'essentiel pour voyager l'esprit serein</h2>
-        <div class="landing-features-grid">
-          <div class="feature-card">
-            <div class="feature-icon"><span class="ic-slot" data-icon="calendar" aria-hidden="true"></span></div>
-            <h3>Un programme souple</h3>
-            <p>Notez vos envies, puis donnez-leur un jour quand les détails se confirment.</p>
-          </div>
-
-          <div class="feature-card">
-            <div class="feature-icon"><span class="ic-slot" data-icon="wallet" aria-hidden="true"></span></div>
-            <h3>Budget & Devises en Direct</h3>
-            <p>Saisissez vos dépenses en monnaie locale (FCFA, etc.) avec conversion instantanée en Euros et suivi du solde restant.</p>
-          </div>
-
-          <div class="feature-card">
-            <div class="feature-icon"><span class="ic-slot" data-icon="checklist" aria-hidden="true"></span></div>
-            <h3>Rappels & Formalités</h3>
-            <p>Alertes automatiques avant le départ pour le vaccin fièvre jaune obligatoire, les démarches visa et la valise.</p>
-          </div>
-        </div>
-      </section>
-    </div>
-  </section>
-
-  <!-- ======================================================== -->
-  <!-- VUE 2 : ONBOARDING EXPRESS (< 3 MINUTES) -->
-  <!-- ======================================================== -->
-  <section id="view-wizard" class="view-screen">
-    <div class="wizard-container">
-      <div class="wizard-header">
-        <div class="brand-logo sm">
-          <span class="brand-compass"><span class="ic-slot" data-icon="compass" aria-hidden="true"></span></span>
-          <span class="brand-name">CapVoyage</span>
-        </div>
-        <div class="wizard-steps-indicator">
-          <span class="step-dot active" id="dot-step-1">1</span>
-          <span class="step-line"></span>
-          <span class="step-dot" id="dot-step-2">2</span>
-        </div>
-        <button class="btn-link" id="btn-wizard-cancel">Annuler</button>
-      </div>
-      <button type="button" class="btn-link" id="btn-wizard-deleted" hidden>Récupérer un voyage supprimé</button>
-
-      <!-- Étape 1 : Les 4 Immanquables -->
-      <div class="wizard-step-pane active" id="wizard-step-1">
-        <h2>1. Les Immanquables de votre Séjour</h2>
-        <p class="subtitle">4 informations essentielles pour bâtir automatiquement votre calendrier.</p>
-
-        <!-- Sélecteur à 2 onglets : Destinations Populaires / Saisie Libre -->
-        <div class="destination-tabs">
-          <button type="button" class="dest-tab-btn active" id="tab-btn-popular" data-dest-tab="popular">
-            <span class="ic-slot" data-icon="globe" aria-hidden="true"></span> Destinations Populaires (1 clic)
-          </button>
-          <button type="button" class="dest-tab-btn" id="tab-btn-custom" data-dest-tab="custom">
-            <span class="ic-slot" data-icon="pencil" aria-hidden="true"></span> Saisie Libre
-          </button>
-        </div>
-
-        <form id="form-wizard-step-1" class="wizard-form">
-          <!-- Panneau 1 : Destinations populaires en cartes cliquables -->
-          <div id="dest-popular-pane" class="dest-tab-content active">
-            <label class="dest-section-label">Choisissez un pays de destination :</label>
-            <div class="destination-cards-grid" id="dest-popular-cards">
-              <!-- Injecté dynamiquement par app.js depuis COUNTRIES_CATALOG -->
-            </div>
-
-            <!-- Cascade animée des villes majeures -->
-            <div class="cascading-cities-wrapper" id="wiz-cascading-cities-wrapper" style="display: none;">
-              <label class="dest-section-label">Sélectionnez la ville principale / d'arrivée :</label>
-              <div class="cascading-cities-list" id="wiz-cascading-cities">
-                <!-- Puces animées injectées dynamiquement -->
-              </div>
-            </div>
-          </div>
-
-          <!-- Panneau 2 : Saisie Libre -->
-          <div id="dest-custom-pane" class="dest-tab-content" style="display: none;">
-            <div class="form-row">
-              <div class="form-group">
-                <label for="wiz-country-input">Pays de destination *</label>
-                <input type="text" id="wiz-country-input" placeholder="Ex: Cameroun, Sénégal, Japon, Canada..." />
-              </div>
-              <div class="form-group">
-                <label for="wiz-city-input">Ville principale d'arrivée *</label>
-                <input type="text" id="wiz-city-input" placeholder="Ex: Douala, Dakar, Montréal, Tokyo..." />
-              </div>
-            </div>
-          </div>
-
-          <!-- Champs techniques synchronisés pour la validation standard -->
-          <input type="hidden" id="wiz-country" />
-          <input type="hidden" id="wiz-city" />
-
-          <!-- Dates -->
-          <div class="form-row">
-            <div class="form-group">
-              <label for="wiz-start-date">Date de départ *</label>
-              <input type="date" id="wiz-start-date" required />
-            </div>
-
-            <div class="form-group">
-              <label for="wiz-end-date">Date de retour *</label>
-              <input type="date" id="wiz-end-date" required />
-            </div>
-          </div>
-
-          <!-- Budget & Devises étendues V3 -->
-          <div class="form-row">
-            <div class="form-group">
-              <label for="wiz-budget" id="wiz-budget-label">Budget prévisionnel global (€) *</label>
-              <input type="number" id="wiz-budget" placeholder="Ex: 2500" min="1" step="any" required />
-            </div>
-
-            <div class="form-group">
-              <label for="wiz-currency">Monnaie du budget</label>
-              <select id="wiz-currency"><!-- Devises du voyage, injectées par app.js --></select>
-            </div>
-          </div>
-
-          <div class="wizard-actions">
-            <button type="submit" class="btn btn-primary btn-lg">Continuer <span class="ic-slot" data-icon="right" aria-hidden="true"></span></button>
-          </div>
-        </form>
-      </div>
-
-      <!-- Étape 2 : Contacts initiaux (facultatifs) -->
-      <div class="wizard-step-pane" id="wizard-step-2">
-        <h2>2. Personnes clés sur place</h2>
-        <p class="subtitle">Ajoutez les contacts importants sur place (famille, amis, guide, collègues). Vous pouvez en ajouter plusieurs ou passer.</p>
-
-        <div class="wizard-contacts-card">
-          <div class="form-row align-end">
-            <div class="form-group flex-2">
-              <label for="wiz-contact-name">Nom complet ou surnom</label>
-              <input type="text" id="wiz-contact-name" placeholder="Ex: Tante Marie, Oncle Paul, Mamadou..." />
-            </div>
-            <div class="form-group flex-1">
-              <label for="wiz-contact-rel">Relation</label>
-              <select id="wiz-contact-rel">
-                <option value="Famille">Famille</option>
-                <option value="Amis">Amis</option>
-                <option value="Pro / Affaires">Pro / Affaires</option>
-                <option value="Guide / Chauffeur">Guide / Chauffeur</option>
-                <option value="Autre">Autre</option>
-              </select>
-            </div>
-            <div class="form-group flex-1">
-              <label for="wiz-contact-city">Ville</label>
-              <input type="text" id="wiz-contact-city" placeholder="Ex: Douala" />
-            </div>
-            <div class="form-group flex-auto">
-              <button type="button" class="btn btn-secondary" id="btn-wiz-add-contact"><span class="ic-slot" data-icon="plus" aria-hidden="true"></span> Ajouter</button>
-            </div>
-          </div>
-
-          <!-- Liste des contacts ajoutés avec badges et croix de suppression -->
-          <div class="wiz-added-contacts-wrapper">
-            <label class="dest-section-label">Contacts prêts pour ce voyage :</label>
-            <div class="wiz-contacts-chips" id="wiz-added-contacts-list">
-              <span class="empty-hint" id="wiz-no-contacts-hint">Aucun contact ajouté pour l'instant (optionnel).</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="wizard-actions space-between">
-          <button type="button" class="btn btn-secondary" id="btn-wiz-back-1"><span class="ic-slot" data-icon="left" aria-hidden="true"></span> Retour</button>
-          <button type="button" class="btn btn-primary btn-lg" id="btn-wiz-finish">Créer mon voyage</button>
-        </div>
+  <!-- Page des visiteurs -->
+  <main id="view-visitor" class="view-screen c-screen tc-1">
+    <div class="c-visitor">
+      <span id="visitor-dial" aria-hidden="true"></span>
+      <header class="c-brand"><span class="c-name">CapVoyage</span><button type="button" class="c-link" id="btn-login">Se connecter</button></header>
+      <div class="c-pitch">
+        <h1>Ton voyage tient dans ta poche.</h1>
+        <p>Le budget, les préparatifs et le programme. Même sans réseau.</p>
+        <button type="button" class="c-btn is-white" id="btn-start"><span class="ic-slot" data-icon="newtrip" data-icon-size="24" aria-hidden="true"></span>Préparer un voyage</button>
+        <button type="button" class="c-btn is-clear" id="btn-demo">Voir un exemple</button>
       </div>
     </div>
-  </section>
+  </main>
 
-  <!-- ======================================================== -->
-  <!-- VUE 3 : APPLICATION PRINCIPALE CAPVOYAGE -->
-  <!-- ======================================================== -->
+  <!-- Accueil, année : home.js. Création : create.js. Connexion : account.js -->
+  <div id="view-home" class="view-screen c-screen">
+    <main id="home-view" class="c-wrap"></main>
+    <div id="home-foot" class="c-foot"></div>
+  </div>
+  <main id="view-year" class="view-screen c-screen"><div id="year-view" class="c-wrap"></div></main>
+  <main id="view-create" class="view-screen c-screen"><div id="create-view"></div></main>
+  <main id="view-login" class="view-screen c-screen"><div id="login-view"></div></main>
+
+  <!-- Un voyage -->
   <div id="view-app" class="view-screen">
 
     <header class="c-header" id="trip-header">
       <button type="button" class="c-icon-btn" id="btn-trips" aria-label="Mes voyages"><span class="ic-slot" data-icon="left" data-icon-size="24" aria-hidden="true"></span></button>
       <h1><button type="button" id="btn-trip-settings">
-        <span id="trip-thumb" class="c-thumb" aria-hidden="true"></span>
-        <span class="c-main"><span id="trip-name"></span> <small id="trip-progress"></small></span>
+        <span class="c-main"><span id="trip-name"></span> <small><span id="trip-progress"></span><span id="trip-party"></span></small></span>
       </button></h1>
       <button type="button" id="sync-indicator" class="c-icon-btn" aria-live="polite" hidden></button>
+      <p id="readonly-banner" class="c-badge" hidden><span class="ic-slot" data-icon="eye" aria-hidden="true"></span>Lecture seule</p>
     </header>
 
     <main class="app-content">
-      <p id="readonly-banner" class="c-alert" hidden>
-        <span class="ic-slot" data-icon="eye" data-icon-size="24" aria-hidden="true"></span><span>Voyage partagé, en lecture seule</span>
-      </p>
-      <div id="demo-exit-banner" class="c-alert" hidden>
-        <span>Démo : rien ne quitte cet appareil</span><button type="button" class="c-link" id="btn-demo-create-account">Créer mon compte</button>
-      </div>
-
       <!-- Rendus par prepare.js, plan.js et budget.js -->
       <section id="tab-todos" class="tab-pane active" role="tabpanel" aria-label="Préparer"><div id="prepare-view" class="c-screen"></div></section>
       <section id="tab-planning" class="tab-pane" role="tabpanel" aria-label="Programme"><div id="plan-view" class="c-screen"></div></section>
       <section id="tab-budget" class="tab-pane" role="tabpanel" aria-label="Budget"><div id="budget-view" class="c-screen"></div></section>
+      <div id="demo-exit-banner" class="c-alert is-calm" hidden>
+        <span>Tes voyages restent sur cet appareil</span><button type="button" class="c-link" id="btn-demo-create-account">Créer mon compte</button>
+      </div>
     </main>
 
     <nav class="c-nav" aria-label="Voyage">
@@ -292,63 +103,12 @@
   <!-- MODALES DE DIALOGUE (<dialog>) -->
   <!-- ======================================================== -->
 
-  <!-- Modale Connexion / Inscription par Email -->
-  <dialog id="dialog-login" class="app-dialog">
-    <div class="dialog-content">
-      <div class="dialog-header">
-        <h3>Connexion / Inscription CapVoyage</h3>
-        <button class="dialog-close" id="btn-close-login-dialog" aria-label="Fermer la boîte de dialogue">&times;</button>
-      </div>
-
-      <div id="login-step-email">
-        <p class="subtitle" style="margin-bottom:1rem;">Entrez votre adresse email pour recevoir un code d'accès sécurisé à 6 chiffres.</p>
-        <form id="form-request-code" class="dialog-form">
-          <div class="form-group">
-            <label for="login-email-input">Adresse Email *</label>
-            <input type="email" id="login-email-input" placeholder="nom@exemple.com" required autocomplete="email" />
-          </div>
-          <div class="dialog-actions">
-            <button type="button" class="btn btn-secondary" id="btn-cancel-login">Annuler</button>
-            <button type="submit" class="btn btn-primary">Envoyer le code <span class="ic-slot" data-icon="right" aria-hidden="true"></span></button>
-          </div>
-        </form>
-      </div>
-
-      <div id="login-step-code" style="display:none;">
-        <p class="subtitle" style="margin-bottom:1rem;">Un code à 6 chiffres a été généré pour <strong id="sent-code-target-email"></strong>.</p>
-        <div class="dev-code-banner" id="dev-code-banner" style="display:none;"></div>
-        <form id="form-verify-code" class="dialog-form">
-          <div class="form-group">
-            <label for="login-code-input">Code de vérification (6 chiffres) *</label>
-            <input type="text" id="login-code-input" maxlength="6" placeholder="Ex: 123456" required autocomplete="one-time-code" style="font-size:1.5rem; letter-spacing:0.3em; text-align:center;" />
-          </div>
-          <div class="dialog-actions space-between">
-            <button type="button" class="btn btn-secondary" id="btn-back-to-email"><span class="ic-slot" data-icon="left" aria-hidden="true"></span> Changer d'email</button>
-            <button type="submit" class="btn btn-primary">Valider & Accéder à CapVoyage </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </dialog>
-
-
   <!-- Modale Profil Utilisateur & Multi-Voyages V3 -->
   <dialog id="dialog-user-profile" class="app-dialog">
     <div class="dialog-content modal-profile">
       <div class="dialog-header">
-        <h3><span class="ic-slot" data-icon="user" aria-hidden="true"></span> Mes voyages</h3>
+        <h3><span class="ic-slot" data-icon="user" aria-hidden="true"></span> Mon compte</h3>
         <button class="dialog-close" id="btn-close-profile-dialog" aria-label="Fermer la boîte de dialogue">&times;</button>
-      </div>
-
-      <div class="profile-section">
-        <div class="section-title-row">
-          <button type="button" class="btn btn-sm btn-primary" id="btn-profile-new-trip">
-            <span class="ic-slot" data-icon="plus" aria-hidden="true"></span> Nouveau voyage
-          </button>
-        </div>
-        <div class="user-trips-list" id="user-trips-list">
-          <!-- Injecté dynamiquement par app.js -->
-        </div>
       </div>
 
       <fieldset class="share-sections" id="passports-fieldset">
@@ -365,10 +125,6 @@
           </label>
         </div>
       </fieldset>
-
-      <div class="profile-version-row">
-        <button type="button" class="btn-link" id="btn-profile-history">Versions précédentes du voyage</button>
-      </div>
 
       <div class="profile-version-row">
         <small id="profile-version-label"></small>
@@ -464,7 +220,7 @@
       <div class="dialog-header">
         <h3 id="conflict-title">Deux versions de votre voyage</h3>
       </div>
-      <p class="subtitle">Il a été modifié ailleurs alors que ce téléphone avait des changements pas encore envoyés. Laquelle garder ? L'autre reste dans « Versions précédentes » (Mes voyages).</p>
+      <p class="subtitle">Il a été modifié ailleurs alors que ce téléphone avait des changements pas encore envoyés. Laquelle garder ? L'autre reste dans « Versions précédentes », dans les réglages du voyage.</p>
       <div class="version-card">
         <h4>En ligne <span id="conflict-server-tag" class="version-tag" hidden>La plus récente</span></h4>
         <p class="subtitle" id="conflict-server-summary"></p>

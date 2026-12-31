@@ -27,6 +27,7 @@ export class PrepareView {
     const lead = t => {
       const price = PrepareView.priceOf(t);
       if (price) return price === 'train' ? 45 : 30;
+      if (/^réserver les visites/i.test(t.title)) return 14;
       if (/à l.arrivée/i.test(t.title)) return 0;
       return LEAD_DAYS[t.category];
     };

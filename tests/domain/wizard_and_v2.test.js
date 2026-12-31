@@ -45,16 +45,16 @@ describe('Suite 8 : Wizard Express, Alertes & Cercles Relationnels V2 (TC-V2)', 
       });
     }, /La ville principale est obligatoire/);
 
-    // Budget invalide
+    // Budget négatif (sans budget, le voyage se crée : TC-CAP-009)
     assert.throws(() => {
       TripService.createTripFromWizard({
         country: 'Cameroun',
         mainCity: 'Douala',
         startDate: '2026-11-01',
         endDate: '2026-11-21',
-        totalBudget: 0
+        totalBudget: -1
       });
-    }, /Le budget prévisionnel est obligatoire/);
+    }, /Le budget ne peut pas être négatif/);
   });
 
   test('TC-REM-001 : Détection automatique des alertes d\'urgence sanitaires (Fièvre Jaune, Visa)', () => {

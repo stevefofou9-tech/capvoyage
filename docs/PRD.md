@@ -1,9 +1,9 @@
 # 📄 Product Requirements Document (PRD)
 ## Projet : CapVoyage (ex « Planning Voyage PAYS »)
 **Méthodologie :** Spec-Driven Development (SDD)
-**Version :** 2.5.0
+**Version :** 2.6.0
 **Date :** 31/12/2026
-**Statut :** v2.0, v2.1 et v2.2 implémentées et testées (24/10/2026) ; v2.3 (lot 0) en ligne depuis le 31/12/2026 ; v2.4 (lot 1) en ligne depuis le 31/12/2026 ; **v2.5 (lot 2, publication A) construite et testée le 31/12/2026, pas encore en ligne** ; v2.6 et v3.0 validées, à construire
+**Statut :** v2.0, v2.1 et v2.2 implémentées et testées (24/10/2026) ; v2.3 (lot 0) en ligne depuis le 31/12/2026 ; v2.4 (lot 1) en ligne depuis le 31/12/2026 ; v2.5 (lot 2, publication A) en ligne depuis le 31/12/2026 ; **v2.6 (publication B) construite et testée le 31/12/2026, pas encore en ligne** ; v3.0 validée, à construire
 
 > **Historique**
 > - v1.0.0 (18/10/2026) : périmètre initial (modules 1 à 6).
@@ -185,6 +185,7 @@ Ces règles sont inscrites dans `DESIGN.md` et vérifiées par des tests.
 - **REQ-8.5 (accueil, v2.6) :** l'application s'ouvre sur les voyages : le voyage en cours ou le prochain, puis les suivants et les passés. Tous sont lisibles et modifiables sans réseau.
 - **REQ-8.6 (Mon année, v2.6) :** total, jours, coût par jour et répartition des voyages partis dans l'année, convertis au taux de chaque voyage.
 - **REQ-8.7 (créer, v2.6) :** quatre questions (où, quel genre, quand, avec qui), sept touches, sans clavier pour une ville de la liste. Le genre ajuste les tâches. Le budget est facultatif. Un voyage créé sans réseau est envoyé une seule fois. *Remplace l'assistant de REQ-7.2.*
+- **REQ-8.10 (identité du voyage, v2.6) :** la couleur et la boussole du voyage occupent le haut de chacun de ses écrans, avec un seul élément dominant ; les listes sont dessous, sur blanc. Le texte y tient 7:1. *Direction 1, choisie le 31/12/2026.*
 - **REQ-8.8 (thème, v3.0) :** clair ou sombre, selon le réglage du téléphone.
 - **REQ-8.9 (retraits, v2.5) :** onglet Contacts, export `.ics` et alarmes (REQ-7.4, 7.7), blocs horaires, modèles d'activité, filtres par catégorie, import du répertoire. Aucune donnée existante n'est effacée.
 

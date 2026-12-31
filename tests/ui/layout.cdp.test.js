@@ -1,6 +1,6 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { findChrome, launchBrowser } from './cdp.js';
+import { findChrome, launchBrowser, openFirstTrip } from './cdp.js';
 import { startTestServer } from '../api/helpers.js';
 
 const chromePath = findChrome();
@@ -10,8 +10,9 @@ const WIDTHS = [320, 360, 390, 430, 1280];
 // Mise en page (ADR-011) : voyage de démo enrichi de textes et de montants
 // extrêmes, chaque écran et chaque fenêtre à cinq largeurs. Ce test aurait attrapé les débordements de l'ancienne interface.
 const STRESS = `(() => {
-  const key = 'capvoyage_demo_trip';
-  const trip = JSON.parse(localStorage.getItem(key));
+  const key = 'capvoyage_demo_trips_v1';
+  const trips = JSON.parse(localStorage.getItem(key));
+  const trip = trips['trip-cameroun-seed'];
   const long = 'Déjeuner de retrouvailles avec toute la famille élargie chez Tante Rose à New Bell';
   trip.contacts.push({ id: 'ct-stress', name: 'Jean-Baptiste Nkoulou-Mbarga', relationship: 'Famille', city: 'Douala', phone: '+237 6 50 00 00 09', notes: 'Une note de contact assez longue pour vérifier la coupe du texte dans la liste.', archived: false });
   const day = trip.days[0];
@@ -19,13 +20,21 @@ const STRESS = `(() => {
   trip.expenses.push({ id: 'exp-stress', label: 'Acompte de réservation de la maison de Kribi pour trois semaines', amount: 1250000, currency: 'XAF', category: 'Hébergement', date: '2026-11-03', convertedBaseAmount: 1905.6 });
   trip.todos.push({ id: 'todo-stress', title: 'Faire traduire et légaliser tous les documents administratifs nécessaires au visa', category: 'Formalités', priority: 'Haute', status: 'À faire', notes: 'Prévoir plusieurs semaines de délai auprès de la préfecture.' });
   trip.title = 'Grand voyage en famille au Cameroun : Douala, Yaoundé et Kribi';
-  localStorage.setItem(key, JSON.stringify(trip));
+  // Une année bien remplie : voyages à venir et passés, noms longs, ville inconnue
+  const day2 = n => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
+  [['Saint-Jean-Cap-Ferrat', 40], ['Llanfairpwllgwyngyll', 90], ['Rome', -60], ['Séville', -400], ['Villefranche-de-Rouergue', -90]].forEach(([city, start], i) => {
+    const id = 'trip-' + i;
+    trips[id] = { ...trip, id, title: '', country: 'France', party: 'famille', startDate: day2(start), endDate: day2(start + 3), contacts: [], todos: [], ideas: [], createdAt: String(i),
+      days: [0, 1, 2, 3].map(n => ({ id: id + n, date: day2(start + n), city, activities: [] })),
+      expenses: start < 0 ? [{ id: id + 'e', label: 'Hôtel', amount: 12345.67, currency: 'EUR', category: 'Hébergement', date: day2(start), convertedBaseAmount: 12345.67 }] : [] };
+  });
+  localStorage.setItem(key, JSON.stringify(trips));
   return true;
 })()`;
 
 // Mesure : page plus large que l'écran, éléments hors cadre, cibles tactiles sous 44 px (hors défilements horizontaux voulus)
 const MEASURE = `(() => {
-  const scrollers = '.c-chips:not(.is-wrap)';
+  const scrollers = '.c-chips:not(.is-wrap), .c-days';
   const openDialog = [...document.querySelectorAll('dialog[open]')].pop();
   const root = openDialog ? openDialog.querySelector('.dialog-content, .c-content') : document.querySelector('.view-screen.active');
   const out = { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, out: [], tap: [] };
@@ -35,14 +44,14 @@ const MEASURE = `(() => {
     const r = el.getBoundingClientRect();
     // clientWidth et non innerWidth : sur mobile, innerWidth s'élargit avec la page qui déborde
     if (r.right > document.documentElement.clientWidth + 1 || r.left < -1) out.out.push((el.id || el.className || el.tagName).toString().slice(0, 40) + ' ' + Math.round(r.left) + '→' + Math.round(r.right));
-    if ((el.tagName === 'BUTTON' || el.tagName === 'A') && r.height < (el.closest('#view-app, .c-dialog') ? 47.5 : 43.5)) out.tap.push((el.id || el.className || el.tagName).toString().slice(0, 40) + ' ' + Math.round(r.height));
+    if ((el.tagName === 'BUTTON' || el.tagName === 'A') && r.height < (el.closest('.view-screen, .c-dialog') ? 47.5 : 43.5)) out.tap.push((el.id || el.className || el.tagName).toString().slice(0, 40) + ' ' + Math.round(r.height));
   });
   // Un champ ne dépasse pas de son cadre, même s'il reste dans l'écran
   root.querySelectorAll('.form-row > *, .form-group > *').forEach(el => {
     if (vis(el) && el.getBoundingClientRect().right > el.parentElement.getBoundingClientRect().right + 1) out.out.push('hors de son cadre : ' + (el.id || el.className || el.tagName));
   });
   // Texte coupé : montants, puces et libellés des écrans du budget
-  (openDialog || document).querySelectorAll('.c-amount, .c-chip, .c-cats button, .c-main b, .c-val, .c-btn, .dest-card-name, .c-tab, .c-h1').forEach(el => {
+  (openDialog || document).querySelectorAll('.c-amount, .c-chip, .c-cats button, .c-main b, .c-val, .c-btn, .c-tab, .c-big, .c-where, .c-facts b, .c-tile b').forEach(el => {
     if (vis(el) && el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline') out.out.push('coupé : ' + el.textContent.trim().slice(0, 30));
   });
   // Un titre ne se coupe jamais au milieu d'un mot
@@ -81,11 +90,11 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
     await page.goto(server.base + '/');
     await page.evaluate(`localStorage.clear(); true`);
     await page.goto(server.base + '/');
-    await page.evaluate(`document.getElementById('btn-hero-demo').click(); true`);
-    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('#plan-view .c-next')`);
+    await page.evaluate(`document.getElementById('btn-demo').click(); true`);
+    await openFirstTrip(page);
     await page.evaluate(STRESS);
     await page.goto(server.base + '/');
-    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('#plan-view .c-next')`);
+    await openFirstTrip(page);
     await sleep(300);
     return page;
   }
@@ -102,7 +111,7 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
   async function assertPlusClear(page, name) {
     await page.evaluate(`scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }); true`);
     await sleep(150);
-    const covered = await page.evaluate(`(() => { const p = document.getElementById('btn-add-expense').getBoundingClientRect(); const pane = document.querySelector('.tab-pane.active'); return [...pane.querySelectorAll('button, a, input, .c-row')].filter(b => b.id !== 'btn-add-expense').filter(b => { const r = b.getBoundingClientRect(); return r.width && r.right > p.left && r.left < p.right && r.bottom > p.top && r.top < p.bottom; }).map(b => (b.id || b.className || b.tagName) + ' ' + b.textContent.trim().slice(0, 20)); })()`);
+    const covered = await page.evaluate(`(() => { const p = document.getElementById('btn-add-expense').getBoundingClientRect(); const pane = document.querySelector('.tab-pane.active'); return [...pane.querySelectorAll('button, a, input, .c-row')].filter(b => b.id !== 'btn-add-expense' && b.checkVisibility()).filter(b => { const r = b.getBoundingClientRect(); return r.width && r.right > p.left && r.left < p.right && r.bottom > p.top && r.top < p.bottom; }).map(b => (b.id || b.className || b.tagName) + ' ' + b.textContent.trim().slice(0, 20)); })()`);
     assert.deepEqual(covered, [], `${name} : le « + » recouvre une action en bas de page`);
     await page.evaluate(`scrollTo(0, 0); true`);
   }
@@ -134,9 +143,9 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
   };
   async function checkStates(page, check) {
     for (const [name, patch] of Object.entries(STATES)) {
-      await page.evaluate(`(() => { const trip = JSON.parse(localStorage.getItem('capvoyage_demo_trip')); ${patch} localStorage.setItem('capvoyage_demo_trip', JSON.stringify(trip)); return true; })()`);
+      await page.evaluate(`(() => { const all = JSON.parse(localStorage.getItem('capvoyage_demo_trips_v1')); const trip = all['trip-cameroun-seed']; ${patch} localStorage.setItem('capvoyage_demo_trips_v1', JSON.stringify(all)); return true; })()`);
       await page.goto(page.home);
-      await page.waitFor(`document.querySelector('#plan-view .c-next')`);
+      await openFirstTrip(page);
       await goTab(page, 'tab-budget');
       await check(name);
     }
@@ -167,6 +176,39 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
     await closeSheets(page);
   }
 
+  // Hors d'un voyage : accueil, année, création, page des visiteurs, connexion
+  async function checkOutside(page, check, { patient = 700 } = {}) {
+    const go = async (selector, label) => { await click(page, selector); await sleep(patient); await check(label); };
+    await go('#btn-trips', 'Mes voyages');
+    await page.evaluate(`scrollTo(0, document.documentElement.scrollHeight); true`);
+    await sleep(100);
+    const hidden = await page.evaluate(`(() => { const last = [...document.querySelectorAll('#home-view button')].at(-1).getBoundingClientRect(); return Math.round(last.bottom - document.getElementById('home-foot').getBoundingClientRect().top); })()`);
+    assert.ok(hidden <= 0, `le bas de l'accueil passe sous le bouton de ${hidden} px`);
+    await go('#btn-year', 'Mon année');
+    await go('#year-view [data-act="back"]', 'Retour à l’accueil');
+    await go('#btn-account', 'Mon compte'); await closeSheets(page);
+    await go('#btn-new-trip', 'Création, où');
+    const search = async (id, value) => { await page.evaluate(`(() => { const i = document.getElementById('${id}'); i.value = '${value}'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`); };
+    await search('create-search', 'Saint-Rémy-lès-Chevreuse'); await check('Création, ville inconnue');
+    await go('#create-results button', 'Création, pays');
+    await search('create-country', 'République'); await check('Création, pays aux noms longs');
+    await go('#create-results button', 'Création, genre');
+    await go('[data-act="type"]', 'Création, quand');
+    await go('#create-view [data-act="range"]', 'Création, dates choisies');
+    await go('#create-dates', 'Création, avec qui');
+    await go('[data-act="party"]', 'Voyage créé');
+    await page.evaluate(`localStorage.clear(); sessionStorage.clear(); true`);
+    const size = await page.evaluate(`document.documentElement.style.fontSize`);
+    await page.goto(page.home);
+    await page.evaluate(`document.documentElement.style.fontSize = '${size}'; true`);
+    await sleep(patient); await check('Page des visiteurs');
+    await go('#btn-login', 'Connexion, adresse');
+    await page.evaluate(`document.getElementById('login-email').value = 'jean-baptiste.nkoulou-mbarga@exemple-de-domaine-tres-long.fr'; true`);
+    await click(page, '#form-email .c-btn');
+    await page.waitFor(`document.getElementById('login-code')`);
+    await sleep(patient); await check('Connexion, code');
+  }
+
   test('TC-LAY-200 % : voyage lisible à 360 px avec un texte deux fois plus grand', async () => {
     const page = await openStressedDemo(360);
     const problems = [];
@@ -178,6 +220,7 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
     };
     await checkBudget(page, check);
     await checkTrip(page, check);
+    await checkOutside(page, check);
     assert.deepEqual(problems, []);
   });
 
@@ -198,19 +241,7 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
       await checkStates(page, check);
       await closeSheets(page);
 
-      // Profil (passeports), assistant à deux étapes, budget à une seule devise (TC-LAY étendu, lot 0)
-      await page.evaluate(`document.getElementById('btn-trips').click(); true`);
-      await page.waitFor(`document.getElementById('dialog-user-profile').open`);
-      await sleep(250); await check('Profil');
-      await page.evaluate(`document.getElementById('btn-profile-new-trip').click(); true`);
-      await page.waitFor(`document.getElementById('wizard-step-1').offsetParent !== null`);
-      await sleep(400); await check('Assistant, étape 1');
-      await page.evaluate(`[...document.querySelectorAll('.dest-card')].find(c => c.dataset.country === 'Espagne').click(); document.querySelector('#form-wizard-step-1 button[type="submit"]').click(); true`);
-      await page.waitFor(`document.getElementById('wizard-step-2').offsetParent !== null`);
-      await check('Assistant, étape 2');
-      await page.evaluate(`document.getElementById('btn-wiz-finish').click(); true`);
-      await page.waitFor(`document.getElementById('view-app').classList.contains('active')`);
-      await goTab(page, 'tab-budget'); await check('Budget à une devise');
+      await checkOutside(page, check);
 
       assert.deepEqual(page.errors, []);
       assert.deepEqual(problems, []);

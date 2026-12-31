@@ -7,9 +7,12 @@ import { NowService } from '../domain/NowService.js';
 import { PrepareView } from '../domain/PrepareView.js';
 import { ReminderService } from '../domain/ReminderService.js';
 import { TodoService } from '../domain/TodoService.js';
+import { Places } from '../domain/Places.js';
+import { coverHtml } from './dial.js';
 import { icon } from './icons.js';
 import { askText, buzz, esc, plainDisc, repaint, rowHtml } from './sheet.js';
 
+const SEGMENTS = 24; // au-delà, un trait par tâche deviendrait illisible
 const IDEAS = ['Adaptateur', 'Billets imprimés', 'Clés au voisin'];
 
 /**
@@ -36,15 +39,22 @@ export function createPrepareScreen({ getTrip, isReadOnly, change, undoable, not
     const waiting = editing ? [next, ...rest].filter(Boolean) : rest;
 
     repaint(view, `
+      ${coverHtml(Places.of(trip), headHtml(trip, next, today, phase, total) + meterHtml(done.length, total))}
+      <div class="c-paper">
       ${mine ? alertHtml(trip, today) : ''}
-      ${editing ? '' : headHtml(trip, next, today, phase, total)}
-      ${total && !editing ? `<div class="c-stack" aria-hidden="true">${done.length ? `<i class="is-done" style="width:${(done.length / total) * 100}%"></i>` : ''}</div>
-        <p class="c-leg" id="prepare-count">${done.length} sur ${total} prêt${done.length > 1 ? 's' : ''}</p>` : ''}
       ${waiting.length ? `<h2 class="c-h2">${editing ? 'Retirer des tâches' : 'Ensuite'}</h2>` : ''}
       <ul class="c-list">${waiting.map(row).join('')}
         ${mine && !editing ? rowHtml({ act: 'add', lead: plainDisc('plus'), title: 'Ajouter une tâche' }) : ''}</ul>
       ${done.length ? `<h2 class="c-h2">Fait</h2><ul class="c-list">${done.map(row).join('')}</ul>` : ''}
-      ${mine && total ? `<button type="button" class="c-link" data-act="toggle-remove">${editing ? 'Terminé' : 'Retirer des tâches'}</button>` : ''}`);
+      ${mine && total ? `<button type="button" class="c-link" data-act="toggle-remove">${editing ? 'Terminé' : 'Retirer des tâches'}</button>` : ''}</div>`);
+  }
+
+  function meterHtml(done, total) {
+    if (!total) return '';
+    const cells = Math.min(total, SEGMENTS);
+    const on = Math.floor((done / total) * cells);
+    return `<div class="c-meter" aria-hidden="true">${Array.from({ length: cells }, (_, i) => `<i ${i < on ? 'class="is-on"' : ''}></i>`).join('')}</div>
+      <p class="c-sub" id="prepare-count">${done} sur ${total} prêt${done > 1 ? 's' : ''}</p>`;
   }
 
   /** Une seule alerte, sans action à deviner : la tâche concernée est dans la liste. */
@@ -58,13 +68,13 @@ export function createPrepareScreen({ getTrip, isReadOnly, change, undoable, not
   function headHtml(trip, next, today, phase, total) {
     if (!next) {
       const text = !total ? 'Aucune tâche pour ce voyage.' : phase === 'before' ? 'Rien à faire avant le départ.' : 'Il ne reste rien à faire.';
-      return `<section class="c-next"><h2 class="c-h1" id="next-todo">${total ? 'Tout est prêt' : 'Rien à préparer'}</h2><p class="c-sub">${text}</p></section>`;
+      return `<section class="c-next"><h2 class="c-big" id="next-todo">${total ? 'Tout est prêt' : 'Rien à préparer'}</h2><p class="c-sub">${text}</p></section>`;
     }
     const due = PrepareView.due(trip, next, today);
-    return `<section class="c-next"><p class="c-sub ${due?.late ? 'is-late' : ''}">${due ? due.text : 'À faire'}</p>
-      <h2 class="c-h1" id="next-todo">${esc(next.title)}</h2>
+    return `<section class="c-next"><p class="c-sub ${due?.late ? 'is-strong' : ''}">${due ? due.text : 'À faire'}</p>
+      <h2 class="c-big" id="next-todo">${esc(next.title)}</h2>
       ${next.notes ? `<p class="c-sub">${esc(next.notes)}</p>` : ''}
-      ${isReadOnly() ? '' : `<button type="button" class="c-btn" id="btn-next-done" data-act="done" data-v="${esc(next.id)}">${icon('check', 24)}C'est fait</button>`}</section>`;
+      ${isReadOnly() ? '' : `<button type="button" class="c-btn is-white" id="btn-next-done" data-act="done" data-v="${esc(next.id)}">${icon('check', 24)}C'est fait</button>`}</section>`;
   }
 
   function rowFor(trip, todo, today, editing) {

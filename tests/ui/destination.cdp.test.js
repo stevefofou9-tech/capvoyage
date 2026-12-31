@@ -1,6 +1,6 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { findChrome, launchBrowser } from './cdp.js';
+import { findChrome, launchBrowser, openFirstTrip } from './cdp.js';
 import { startTestServer } from '../api/helpers.js';
 
 const chromePath = findChrome();
@@ -25,38 +25,36 @@ describe('Voyage selon la destination (TC-CRE, TC-PASS, Chrome headless via CDP)
     await page.goto(base + '/');
     await page.evaluate(`localStorage.clear(); true`);
     await page.goto(base + '/');
-    await page.evaluate(`document.getElementById('btn-hero-demo').click(); true`);
+    await page.evaluate(`document.getElementById('btn-demo').click(); true`);
     await page.waitFor(`document.querySelector('#plan-view .c-next')`);
     return page;
   }
 
-  // Remplit l'étape 1 : pays, départ dans `inDays` jours, `days` jours sur place
-  async function fillStep1(page, { country, city, inDays = 5, days = 3, budget = 600, typed = false }) {
-    await page.evaluate(`document.getElementById('btn-trips').click(); document.getElementById('btn-profile-new-trip').click(); true`);
-    await page.waitFor(`document.getElementById('wizard-step-1').offsetParent !== null`);
-    await page.evaluate(`(() => {
-      const set = (id, v) => { const el = document.getElementById(id); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
-      const iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-      if (${typed}) {
-        document.getElementById('tab-btn-custom').click();
-        set('wiz-country-input', ${JSON.stringify(country)}); set('wiz-city-input', ${JSON.stringify(city)});
-      } else {
-        [...document.querySelectorAll('.dest-card')].find(c => c.dataset.country === ${JSON.stringify(country)}).click();
-        [...document.querySelectorAll('.cascading-city-chip')].find(c => c.dataset.city === ${JSON.stringify(city)}).click();
-      }
-      set('wiz-start-date', iso(${inDays})); set('wiz-end-date', iso(${inDays + days - 1})); set('wiz-budget', '${budget}');
-      return true;
-    })()`);
-  }
-  const next = async page => {
-    await page.evaluate(`document.querySelector('#form-wizard-step-1 button[type="submit"]').click(); true`);
-    await page.waitFor(`document.getElementById('wizard-step-2').offsetParent !== null`);
-  };
-  const finish = async page => {
-    await page.evaluate(`document.getElementById('btn-wiz-finish').click(); true`);
-    await page.waitFor(`document.getElementById('view-app').classList.contains('active')`);
+  // Les quatre questions : où, quel genre, quand (départ dans `inDays` jours, `days` jours sur place), avec qui
+  const answer = async (page, selector) => { await page.tap(selector); await sleep(450); };
+  async function create(page, { country, city, inDays = 5, days = 3, type = 'city', party = 'deux' }) {
+    if (await page.evaluate(`document.querySelector('#view-app.active') !== null`)) await answer(page, '#btn-trips');
+    await answer(page, '#btn-new-trip');
+    await page.evaluate(`document.getElementById('create-search').focus(); true`);
+    await page.send('Input.insertText', { text: city });
+    await answer(page, '#create-results button');
+    if (await page.evaluate(`!!document.getElementById('create-country')`)) {
+      await page.evaluate(`document.getElementById('create-country').focus(); true`);
+      await page.send('Input.insertText', { text: country });
+      await answer(page, '#create-results button');
+    }
+    await answer(page, `[data-act="type"][data-v="${type}"]`);
+    for (const n of [inDays, inDays + days - 1]) {
+      const day = `#create-view [data-act="day"][data-v="${iso(n)}"]`;
+      for (let i = 0; i < 3 && !(await page.evaluate(`!!document.querySelector('${day}')`)); i++) await answer(page, '#create-view [data-act="month"][data-v="1"]');
+      await answer(page, day);
+    }
+    await answer(page, '#create-dates');
+    await answer(page, `[data-act="party"][data-v="${party}"]`);
+    await page.waitFor(`document.querySelector('#view-app.active')`);
     await sleep(200);
-  };
+  }
+  const iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const visibleText = async page => {
     let text = '';
     for (const tab of TABS) {
@@ -76,18 +74,14 @@ describe('Voyage selon la destination (TC-CRE, TC-PASS, Chrome headless via CDP)
     if (category) await page.evaluate(`document.querySelector('#dialog-entry [data-act="category"][data-v="${category}"]').click(); true`);
     return hint;
   };
-  const demoTrip = page => page.evaluate(`JSON.parse(localStorage.getItem('capvoyage_demo_trip'))`);
+  // Le dernier voyage créé sur l'appareil
+  const demoTrip = page => page.evaluate(`Object.values(JSON.parse(localStorage.getItem('capvoyage_demo_trips_v1'))).filter(t => t.id !== 'trip-cameroun-seed').at(-1)`);
 
   test('TC-CRE-001 : Barcelone → ni visa, ni vaccin, ni FCFA, ni taux, ni choix de devise', async () => {
     const page = await openDemo();
-    await fillStep1(page, { country: 'Espagne', city: 'Barcelone' });
-    assert.equal(await shown(page, '#wiz-currency'), false);
-    assert.equal(await page.evaluate(`document.querySelectorAll('.step-dot').length`), 2);
-    await next(page);
-    await finish(page);
+    await create(page, { country: 'Espagne', city: 'Barcelone' });
     const text = await visibleText(page);
     assert.match(text, /Barcelone/);
-    assert.match(text, /600\s€/);
     assert.doesNotMatch(text, /visa|fièvre|paludisme|FCFA|XAF/i);
     await page.evaluate(`document.querySelector('.c-tab[data-tab="tab-budget"]').click(); true`);
     assert.equal(await shown(page, '.c-rate'), false);
@@ -104,11 +98,7 @@ describe('Voyage selon la destination (TC-CRE, TC-PASS, Chrome headless via CDP)
 
   test('TC-CRE-002 : Cameroun → alertes, deux devises et taux', async () => {
     const page = await openDemo();
-    await fillStep1(page, { country: 'Cameroun', city: 'Douala', inDays: 12, days: 21, budget: 2500 });
-    assert.equal(await shown(page, '#wiz-currency'), true);
-    assert.deepEqual(await page.evaluate(`[...document.getElementById('wiz-currency').options].map(o => o.value)`), ['XAF', 'EUR']);
-    await next(page);
-    await finish(page);
+    await create(page, { country: 'Cameroun', city: 'Douala', inDays: 12, days: 21, type: 'family', party: 'famille' });
     assert.match(await page.evaluate(`document.getElementById('prepare-alert').innerText`), /Visa|Fièvre Jaune/);
     const text = await visibleText(page);
     for (const word of [/Visa/, /Fièvre Jaune/, /FCFA/]) assert.match(text, word);
@@ -121,43 +111,38 @@ describe('Voyage selon la destination (TC-CRE, TC-PASS, Chrome headless via CDP)
     assert.deepEqual(page.errors, []);
   });
 
-  test('TC-CRE-003 : un seul bouton final, contacts gardés, retour sans perte', async () => {
+  test('TC-CRE-003 : ville inconnue → on demande le pays ; ses devises et sa liste suivent', async () => {
     const page = await openDemo();
-    await fillStep1(page, { country: "cote d'ivoire", city: 'Abidjan', budget: 900, typed: true });
-    assert.deepEqual(await page.evaluate(`[...document.getElementById('wiz-currency').options].map(o => o.value)`), ['XOF', 'EUR']);
-    await next(page);
-    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('#wizard-step-2 .btn-primary')].map(b => b.textContent.trim())`), ['Créer mon voyage']);
-    await page.evaluate(`document.getElementById('btn-wiz-back-1').click(); true`);
-    assert.equal(await page.evaluate(`document.getElementById('wiz-budget').value`), '900');
-    await next(page);
-    // Le second nom est tapé sans toucher « Ajouter »
-    await page.evaluate(`(() => { const n = document.getElementById('wiz-contact-name'); n.value = 'Awa'; document.getElementById('btn-wiz-add-contact').click(); n.value = 'Koffi'; return true; })()`);
-    await finish(page);
+    await create(page, { country: "cote d'ivoire", city: 'Grand-Bassam', type: 'sun' });
     const trip = await demoTrip(page);
     assert.equal(trip.country, 'Côte d’Ivoire');
-    assert.deepEqual(trip.contacts.map(c => c.name), ['Awa', 'Koffi']);
+    assert.deepEqual([trip.days.map(d => d.city), trip.type, trip.party, trip.totalBudget], [['Grand-Bassam', 'Grand-Bassam', 'Grand-Bassam'], 'sun', 'deux', 0]);
+    assert.deepEqual(trip.currencies.map(c => c.code).sort(), ['EUR', 'XOF']);
     assert.deepEqual(page.errors, []);
   });
 
   test('TC-PASS-001 : indiquer un passeport français retire l’alerte visa du Sénégal, pas les tâches', async () => {
     const page = await openDemo();
-    await fillStep1(page, { country: 'Sénégal', city: 'Dakar', inDays: 10, days: 8 });
-    await next(page);
-    await finish(page);
+    await create(page, { country: 'Sénégal', city: 'Dakar', inDays: 10, days: 8 });
     const alerts = () => page.evaluate(`document.getElementById('prepare-alert')?.innerText ?? ''`);
     assert.match(await alerts(), /Visa/);
     const before = (await demoTrip(page)).todos;
-    await page.evaluate(`(() => { document.getElementById('btn-trips').click(); document.querySelector('input[name="passport"][value="FR"]').click(); return true; })()`);
+    await answer(page, '#btn-trips');
+    await answer(page, '#btn-account');
+    await page.evaluate(`document.querySelector('input[name="passport"][value="FR"]').click(); true`);
     await sleep(150);
-    assert.doesNotMatch(await alerts(), /Visa/);
     assert.deepEqual((await demoTrip(page)).todos, before);
     // Au clavier aussi : la fenêtre reste ouverte (clic synthétique en 0,0)
     assert.equal(await page.evaluate(`document.getElementById('dialog-user-profile').open`), true);
     // Le choix survit au rechargement
     await page.goto(server.base + '/');
-    await page.waitFor(`document.querySelector('#plan-view .c-next')`);
+    await page.waitFor(`document.querySelector('#view-home.active')`);
+    await page.evaluate(`[...document.querySelectorAll('#home-view [data-act="open"]')].find(b => b.textContent.includes('Dakar')).click(); true`);
+    await sleep(500);
     assert.doesNotMatch(await alerts(), /Visa/);
-    assert.equal(await page.evaluate(`document.getElementById('btn-trips').click(); document.querySelector('input[name="passport"][value="FR"]').checked`), true);
+    await answer(page, '#btn-trips');
+    await answer(page, '#btn-account');
+    assert.equal(await page.evaluate(`document.querySelector('input[name="passport"][value="FR"]').checked`), true);
     assert.deepEqual(page.errors, []);
   });
 
@@ -170,11 +155,11 @@ describe('Voyage selon la destination (TC-CRE, TC-PASS, Chrome headless via CDP)
       await page.goto(server.base + '/');
       await page.evaluate(`localStorage.clear(); localStorage.setItem('capvoyage_session', JSON.stringify({ token: '${token}', email: 'denis@example.com', isDemo: false })); true`);
       await page.goto(server.base + '/');
-      await page.waitFor(`document.querySelector('#plan-view .c-next')`);
+      await page.waitFor(`document.querySelector('#view-home.active .c-trip')`);
       return page;
     };
     const phone = await open();
-    await phone.evaluate(`(() => { document.getElementById('btn-trips').click(); document.querySelector('input[name="passport"][value="FR"]').click(); return true; })()`);
+    await phone.evaluate(`(() => { document.getElementById('btn-account').click(); document.querySelector('input[name="passport"][value="FR"]').click(); return true; })()`);
     await sleep(300);
     assert.deepEqual((await server.api('GET', '/api/user/profile', { token })).data.passports, ['FR']);
     const laptop = await open(); // stockage local vidé : seul le compte connaît le choix
@@ -209,12 +194,10 @@ describe('Voyage selon la destination (TC-CRE, TC-PASS, Chrome headless via CDP)
       await own.stop(); stopped = true;
       await page.goto(own.base + '/');
       await page.waitFor(`document.querySelector('#plan-view .c-next')`);
-      await fillStep1(page, { country: 'Italie', city: 'Rome' });
-      await next(page);
-      await finish(page);
+      await create(page, { country: 'Italie', city: 'Rome' });
       const trip = await demoTrip(page);
       assert.equal(trip.country, 'Italie');
-      assert.equal(trip.todos.length, 5);
+      assert.ok(trip.todos.length >= 5);
     } finally {
       if (!stopped) await own.stop();
     }

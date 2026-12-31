@@ -679,10 +679,14 @@ Fichiers : `tests/domain/budget_view.test.js` (règles, calculs et pavé), `test
 | `TC-UI-015` (nouveau) | Icônes du manifeste : présentes, aux dimensions annoncées, dont une adaptable (Android) |
 | `TC-API-021/022` | Même contrôle, avec la police Onest |
 
-### MODULE 29 : TOUT LE FRONT EN « CAP » (Préfixe : TC-CAP) 🆕 v2.5 à v3.0, lot 2 — *A automatisée ; B et C à construire*
+### MODULE 29 : TOUT LE FRONT EN « CAP » (Préfixe : TC-CAP) 🆕 v2.5 à v3.0, lot 2 — *A et B automatisées ; C à construire*
 Exigences : REQ-8.1 à 8.9. Spécification et risques : [`sdd/08_spec_lot2_front.md`](sdd/08_spec_lot2_front.md).
 
 Publication A : `tests/ui/voyage.cdp.test.js` (001, 004, 005, 007, 008, 012 à 014, TC-QS, TC-NOW), `tests/domain/trip_dates.test.js` (003, 004), `prepare_view.test.js` (003), `plan_view.test.js` (005), `contact_numbers.test.js` (013), `sync_queue.test.js` (007), `tests/api/trip_delete.test.js` (007). `TC-CAP-002` a été vérifié à la main le 31/12/2026, avec le code de la v2.4 : il n'est pas dans la CI.
+
+Publication B : `tests/ui/home.cdp.test.js` (006 à 011, 016), `layout.cdp.test.js` (accueil, année, création, page des visiteurs, connexion), `smoke.cdp.test.js` (connexion), `destination.cdp.test.js` (création selon le pays), `tests/domain/places.test.js`, `year_view.test.js`, `tests/api/trip_create.test.js`.
+
+**Remplacés avec la v2.6.** `TC-CRE-003` décrit la ville inconnue, dont on demande le pays : l'assistant et ses contacts n'existent plus. Le conflit de synchro se choisit dans le voyage ; l'accueil le signale.
 
 **Remplacés avec la v2.5.** Les écrans qu'ils décrivent n'existent plus : `TC-UX-001` à `003`, `005` et `006` (en-tête et menu « ⋯ », voir TC-UI-006), `TC-QS-003`, `006`, `TC-CTX-001` à `008` et `UI1` à `UI3`, `TC-NOW-005`, `006`, `008`, `TC-IDEA-007` et `UI`, ainsi que les cas sur l'export `.ics`, les modèles d'activité, les blocs horaires et les filtres par catégorie. `TC-UX-004` vérifie désormais la barre latérale.
 
@@ -702,6 +706,7 @@ Publication A : `tests/ui/voyage.cdp.test.js` (001, 004, 005, 007, 008, 012 à 0
 | `TC-CAP-012` | A, C | Liens de partage créés avant la mise à jour, chaque combinaison de sections | Mêmes sections qu'avant, lecture seule ; aucun numéro transmis sans « Contacts » |
 | `TC-CAP-013` | A | Toucher un contact avec numéro, sans numéro | Appel ou WhatsApp proposé ; aucune action morte |
 | `TC-CAP-014` | A | Cocher « Réserver le transport », « Noter le prix », 148 € | Dépense nommée, en Transport ; décocher ne supprime pas la dépense |
+| `TC-CAP-016` | B | Haut coloré : sept couleurs, titres longs, voyage sans position, lecture seule, démo, animations réduites | Texte à 7:1 ; boussole sans aiguille si la ville est inconnue ; aucun bouton en lecture seule ; aiguille immobile |
 | `TC-CAP-015` | C | Chaque écran en sombre, bascule pendant l'usage | Contrastes tenus ; saisie en cours conservée |
 | `TC-LAY` (étendu) | A, B, C | Tous les écrans neufs, cinq largeurs, textes extrêmes, texte à 200 % ; deux thèmes en C | Aucun débordement ni mot coupé ; cibles d'au moins 48 px ; prochain rendez-vous visible sans défiler à 360 × 640 |
 | `TC-UX-009` (étendu) | C | Jetons des deux thèmes | Contrastes tenus ; plus aucun nom de jeton « Soleil » |
@@ -761,4 +766,5 @@ Pour la **Phase 4 (Recette & Tests Utilisateur)**, voici le tableau de validatio
 | **REC-38** 🆕 v2.5 | Sur ton Android, faire le geste retour depuis chaque écran | Un écran à la fois, jamais de sortie surprise | ⚪ À tester |
 | **REC-39** 🆕 v2.6 | Créer ton prochain voyage, d'une main | Moins de 30 secondes, sans clavier | ⚪ À tester |
 | **REC-40** 🆕 v2.6 | Mode avion : ouvrir l'application, passer d'un voyage à l'autre | Tout est lisible | ⚪ À tester |
+| **REC-42** 🆕 v2.6 | Après la mise à jour, ouvrir l'application avec ton compte | Tous tes voyages sont là ; le Cameroun a les mêmes dépenses, activités et contacts | ⚪ À tester |
 | **REC-41** 🆕 v3.0 | Passer le téléphone en thème sombre, le soir | Tout est lisible, aucun écran resté clair | ⚪ À tester |

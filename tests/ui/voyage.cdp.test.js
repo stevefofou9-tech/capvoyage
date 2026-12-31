@@ -1,6 +1,6 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { findChrome, launchBrowser } from './cdp.js';
+import { findChrome, launchBrowser, openFirstTrip } from './cdp.js';
 import { startTestServer } from '../api/helpers.js';
 import { TripDates } from '../../src/domain/TripDates.js';
 import { getLocalDateTime } from '../../src/domain/NowService.js';
@@ -51,7 +51,7 @@ describe('Voyage dans le navigateur (TC-CAP, Chrome headless via CDP)', { skip: 
     await page.goto(server.base + '/');
     await page.evaluate(`localStorage.clear(); localStorage.setItem('capvoyage_session', JSON.stringify({ token: ${JSON.stringify(token)}, email: 'voyage@example.com' })); true`);
     await page.goto(server.base + '/');
-    await page.waitFor(`document.querySelector('#plan-view .c-next')`);
+    await openFirstTrip(page);
     await sleep(300);
     const stored = () => server.dbService.getTripById(trip.id);
     return { page, server, token, trip, stored };
@@ -78,7 +78,7 @@ describe('Voyage dans le navigateur (TC-CAP, Chrome headless via CDP)', { skip: 
     await tab(page, 'planning');
     await page.evaluate(`document.getElementById('plan-past').open = true; true`);
     const plan = await text(page, '#plan-view');
-    for (const word of ['Marché', 'matin', 'Déjeuner', '13:00, Bonapriso, avec Oncle Paul', 'Apporter le gâteau', 'Chutes de la Lobé', 'Après-midi', 'Kribi', 'Plage de Limbé', 'Atterrissage', '20h']) assert.ok(plan.includes(word), word);
+    for (const word of ['Marché', 'matin', 'Déjeuner', '13:00', 'Bonapriso, avec Oncle Paul', 'Apporter le gâteau', 'Chutes de la Lobé', 'Après-midi', 'Kribi', 'Plage de Limbé', 'Atterrissage', '20h']) assert.ok(plan.includes(word), word);
     assert.doesNotMatch(plan, /Concert annulé/);
     await tab(page, 'budget');
     await tap(page, '#btn-trip-settings');
@@ -171,7 +171,7 @@ describe('Voyage dans le navigateur (TC-CAP, Chrome headless via CDP)', { skip: 
   test('TC-CAP-005 : une envie, un jour, une heure ; lieu et note ; retirer et annuler', async () => {
     const { page, stored, trip } = await openTrip();
     await tab(page, 'planning');
-    await tap(page, '#plan-view .c-list [data-act="add"]');
+    await tap(page, '#plan-view [data-act="add"]');
     await tap(page, '#ask-submit');
     assert.equal(await page.evaluate(`document.getElementById('ask-error').hidden`), false, 'vide : on le dit');
     await type(page, 'Voir <b>Limbé</b>');
@@ -263,7 +263,7 @@ describe('Voyage dans le navigateur (TC-CAP, Chrome headless via CDP)', { skip: 
     await tap(page, '#dialog-stages [data-act="close"]');
     await back();
     assert.deepEqual(await opened(page), []);
-    assert.equal(await page.evaluate(`history.state?.depth || 0`), 0);
+    assert.equal(await page.evaluate(`history.state?.depth`), 1, 'le voyage est à un pas de l’accueil');
     // La saisie du budget suit la même règle
     await tap(page, '#btn-add-expense');
     await tap(page, '#entry-day');
@@ -271,6 +271,9 @@ describe('Voyage dans le navigateur (TC-CAP, Chrome headless via CDP)', { skip: 
     assert.deepEqual(await opened(page), ['dialog-entry']);
     await back();
     assert.deepEqual(await opened(page), []);
+    assert.equal(await page.evaluate(`document.querySelector('.view-screen.active').id`), 'view-app');
+    await back();
+    assert.equal(await page.evaluate(`document.querySelector('.view-screen.active').id`), 'view-home');
     assert.ok((await page.evaluate(`location.href`)).startsWith(server.base), 'toujours dans l’application');
     assert.deepEqual(page.errors, []);
   });
@@ -279,7 +282,7 @@ describe('Voyage dans le navigateur (TC-CAP, Chrome headless via CDP)', { skip: 
     const { page, stored, trip, token, server } = await openTrip();
     const content = t => { const { version, updatedAt, ...rest } = t; return JSON.stringify(rest); };
     const before = content(stored());
-    const remove = async () => { await tap(page, '#btn-trip-settings'); await tap(page, '#btn-delete-trip'); await page.waitFor(`document.getElementById('view-wizard').classList.contains('active')`); await sleep(300); };
+    const remove = async () => { await tap(page, '#btn-trip-settings'); await tap(page, '#btn-delete-trip'); await page.waitFor(`document.querySelector('#view-home.active')`); await sleep(300); };
     await remove();
     assert.ok(stored().deletedAt);
     await toast(page, 'Annuler');
@@ -287,14 +290,13 @@ describe('Voyage dans le navigateur (TC-CAP, Chrome headless via CDP)', { skip: 
     assert.equal(content(stored()), before);
     await sleep(400);
 
-    // Message disparu, application relancée : « Récupérer un voyage supprimé »
+    // Message disparu, application relancée : « Voyages supprimés », en bas de l'accueil
     await remove();
     await page.goto(server.base + '/');
-    await page.waitFor(`document.getElementById('btn-wizard-deleted').offsetParent`);
-    await tap(page, '#btn-wizard-deleted');
-    await page.waitFor(`document.querySelector('[data-undelete]')`);
-    assert.match(await text(page, '#user-trips-list'), /encore 30 jours/);
-    await tap(page, '[data-undelete]');
+    await page.waitFor(`document.getElementById('home-deleted')`);
+    await tap(page, '#home-deleted summary');
+    assert.match(await text(page, '#home-deleted'), /Récupérer Cameroun[\s\S]*encore 30 jours/);
+    await tap(page, '[data-act="undelete"]');
     await page.waitFor(`document.getElementById('view-app').classList.contains('active') && !document.querySelector('dialog[open]')`);
     assert.equal(content(stored()), before);
 
@@ -302,9 +304,9 @@ describe('Voyage dans le navigateur (TC-CAP, Chrome headless via CDP)', { skip: 
     await server.api('DELETE', '/api/trip', { token, body: { tripId: trip.id } });
     await tab(page, 'todos');
     await tap(page, '#btn-next-done');
-    await page.waitFor(`document.getElementById('view-wizard').classList.contains('active')`);
+    await page.waitFor(`document.querySelector('#view-home.active')`);
     assert.match(await text(page, '#toast-container'), /supprimé sur un autre appareil/);
-    assert.equal(await page.evaluate(`localStorage.getItem('capvoyage_trip_cache')`), null);
+    assert.equal(await page.evaluate(`localStorage.getItem('capvoyage_trips_v1')`), '{}');
     assert.deepEqual(page.errors.filter(e => !/410/.test(e)), []);
   });
 
@@ -340,7 +342,7 @@ describe('Voyage dans le navigateur (TC-CAP, Chrome headless via CDP)', { skip: 
       return { page, view };
     };
     const only = async (section, expected) => { const { page, view } = await open({ [section]: true }); const { raw, ...rest } = view; assert.deepEqual(rest, { settings: true, ...expected }, section); assert.deepEqual(page.errors, []); return { page, raw }; };
-    const plan = await only('planning', { tabs: ['Programme'], active: 'tab-planning', acts: ['filter'], open: [] });
+    const plan = await only('planning', { tabs: ['Programme'], active: 'tab-planning', acts: [...(trip.days.length > 1 ? ['filter'] : [])], open: [] });
     assert.doesNotMatch(plan.raw, /699|Oncle Paul|Limbé|Billets d/, 'ni numéro, ni prénom, ni envie, ni tâche');
     await only('todos', { tabs: ['Préparer'], active: 'tab-todos', acts: [], open: [] });
     await only('budget', { tabs: ['Budget'], active: 'tab-budget', acts: [], open: [] });

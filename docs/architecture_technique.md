@@ -145,7 +145,7 @@ interface TodoItem { id: string; title: string; category: string; dueDate?: stri
 | `GET /api/trip` | Session, `?share=` ou rien | Voyage courant, **vue partagée filtrée**, ou seed démo |
 | `POST /api/trip` 🆕 | Session + propriétaire | Corps `{ trip, baseVersion }` ; réponses `200`, `401`, `403`, `404` ou `409` |
 | `PUT /api/trip/sharing` 🆕 | Session + propriétaire | Activer/désactiver, choisir les sections, régénérer |
-| `POST /api/wizard/trip` | Session | Création d'un voyage |
+| `POST /api/wizard/trip` | Session | Création d'un voyage par le serveur (anciennes versions de l'application ; depuis la v2.6, le téléphone crée le voyage et l'envoie avec `POST /api/trip`, version de base 0) |
 | `GET /api/user/trips`, `POST /api/user/trips/switch` | Session | Multi-voyages |
 | `GET` / `POST /api/user/contacts` | Session | Carnet global |
 | `GET /api/rates` 🆕 | — | Proxy Frankfurter (cache 6 h) |

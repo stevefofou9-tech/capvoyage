@@ -45,16 +45,16 @@ describe('Suite Onboarding Express & Configuration Dynamique (Onboarding & Wizar
       });
     }, /La ville principale est obligatoire/);
 
-    // Budget négatif ou nul
+    // Budget négatif (sans budget, le voyage se crée : TC-CAP-009)
     assert.throws(() => {
       TripService.createTripFromWizard({
         country: 'Sénégal',
         mainCity: 'Dakar',
         startDate: '2026-12-01',
         endDate: '2026-12-10',
-        totalBudget: 0
+        totalBudget: -1
       });
-    }, /Le budget prévisionnel est obligatoire/);
+    }, /Le budget ne peut pas être négatif/);
   });
 });
 

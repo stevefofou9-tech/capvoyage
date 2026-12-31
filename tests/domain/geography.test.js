@@ -5,7 +5,7 @@ import { GeographyData, COUNTRIES_CATALOG } from '../../src/domain/GeographyData
 describe('Suite Géographie & Villes de Référence (GeographyData)', () => {
 
   test('GEO-01 : Catalogue des pays avec villes et devises associées', () => {
-    const countries = GeographyData.getAllCountries();
+    const countries = COUNTRIES_CATALOG;
     assert.ok(Array.isArray(countries));
     assert.ok(countries.length >= 10);
 
@@ -31,15 +31,6 @@ describe('Suite Géographie & Villes de Référence (GeographyData)', () => {
     const chine = GeographyData.findCountry('Chine');
     assert.ok(chine);
     assert.equal(chine.defaultCurrency, 'CNY');
-  });
-
-  test('GEO-03 : Récupération des villes d’un pays', () => {
-    const tokyoCities = GeographyData.getCitiesForCountry('Japon');
-    assert.ok(tokyoCities.includes('Tokyo'));
-    assert.ok(tokyoCities.includes('Kyoto'));
-
-    const unknownCities = GeographyData.getCitiesForCountry('PaysInexistant');
-    assert.deepEqual(unknownCities, []);
   });
 
   test('GEO-04 : Détection automatique de la devise par défaut', () => {

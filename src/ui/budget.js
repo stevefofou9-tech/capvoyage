@@ -8,6 +8,8 @@ import { BudgetEngine } from '../domain/BudgetEngine.js';
 import { BudgetView } from '../domain/BudgetView.js';
 import { AmountInput } from '../domain/AmountInput.js';
 import { TripDates } from '../domain/TripDates.js';
+import { Places } from '../domain/Places.js';
+import { coverHtml } from './dial.js';
 import { icon } from './icons.js';
 import { NB, buzz, calendarHtml, calm, esc, fit, ignoreGhostTap, openDialog, padHtml, padKey, plural, setupSheet, shiftMonth } from './sheet.js';
 
@@ -93,17 +95,16 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     const v = BudgetView.overview(trip, today());
     const groups = BudgetView.groups(trip);
     const detail = detailFor(v, trip);
-    return `
-      <div class="c-head">
-        <p class="c-sub c-lead" id="budget-title">${titleFor(v)}</p>
-        <p class="c-amount c-hero ${v.kind === 'over' ? 'is-neg' : ''}" id="budget-figure">${bigMoney(v.amount, v.currency)}</p>
+    return `${coverHtml(Places.of(trip), `
+        <h2 class="c-sub c-lead" id="budget-title">${titleFor(v)}</h2>
+        <p class="c-amount c-hero" id="budget-figure">${bigMoney(v.amount, v.currency)}</p>
         ${detail ? `<p class="c-sub c-lead" id="budget-detail">${detail}</p>` : ''}
-        ${v.localCurrency ? `<p class="c-sub" id="budget-local">soit ${money(v.amountLocal, v.localCurrency)}</p>` : ''}
-      </div>
+        ${v.localCurrency ? `<p class="c-sub" id="budget-local">soit ${money(v.amountLocal, v.localCurrency)}</p>` : ''}`)}
+      <div class="c-paper">
       ${gaugeHtml(v, groups)}
       ${groups.length ? `${groupsHtml(trip, v, groups)}${lastHtml(trip)}`
         : `<div class="c-empty"><b>Aucune dépense</b>${isReadOnly() ? '' : 'Touche + pour noter la première.'}</div>`}
-      ${rateHtml(v)}`;
+      ${rateHtml(v)}</div>`;
   }
 
   function gaugeHtml(v, groups) {
