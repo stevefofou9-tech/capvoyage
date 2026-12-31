@@ -33,8 +33,13 @@ const MEASURE = `(() => {
   root.querySelectorAll('*').forEach(el => {
     if (el.closest('svg') || el.closest(scrollers) || el.classList.contains('sr-only') || !vis(el)) return;
     const r = el.getBoundingClientRect();
-    if (r.right > innerWidth + 1 || r.left < -1) out.out.push((el.id || el.className || el.tagName).toString().slice(0, 40) + ' ' + Math.round(r.left) + '→' + Math.round(r.right));
+    // clientWidth et non innerWidth : sur mobile, innerWidth s'élargit avec la page qui déborde
+    if (r.right > document.documentElement.clientWidth + 1 || r.left < -1) out.out.push((el.id || el.className || el.tagName).toString().slice(0, 40) + ' ' + Math.round(r.left) + '→' + Math.round(r.right));
     if ((el.tagName === 'BUTTON' || el.tagName === 'A') && r.height < (el.closest('.c-screen, .c-dialog') ? 47.5 : 43.5) && !el.closest('.header-menu[hidden]')) out.tap.push((el.id || el.className || el.tagName).toString().slice(0, 40) + ' ' + Math.round(r.height));
+  });
+  // Un champ ne dépasse pas de son cadre, même s'il reste dans l'écran
+  root.querySelectorAll('.form-row > *, .form-group > *').forEach(el => {
+    if (vis(el) && el.getBoundingClientRect().right > el.parentElement.getBoundingClientRect().right + 1) out.out.push('hors de son cadre : ' + (el.id || el.className || el.tagName));
   });
   // Texte coupé : montants, puces et libellés des écrans du budget
   (openDialog || document).querySelectorAll('.c-amount, .c-chip, .c-cats button, .c-main b, .c-val, .c-btn, .dest-card-name, .mobile-nav-btn span').forEach(el => {
