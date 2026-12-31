@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { AuthService } from './domain/AuthService.js';
 import { TripService } from './domain/TripService.js';
 import { DestinationRules } from './domain/DestinationRules.js';
+import { summarizeVersion } from './domain/VersionSummary.js';
 import { TodoService } from './domain/TodoService.js';
 import { StorageService } from './domain/StorageService.js';
 import { createInitialSeedTrip, DEMO_TRIP_ID } from './seed.js';
@@ -434,6 +435,8 @@ export function createServer({
 
       const current = loadOwnedTrip(user, incoming.id);
       if (body.baseVersion !== current.version) {
+        // La copie refusée est conservée : un mauvais choix sur l'appareil ne la détruit pas
+        dbService.archiveTrip({ ...incoming, id: current.id, userId: user.id }, 'refusee');
         throw new HttpError(409, 'Le voyage a été modifié ailleurs (conflit de version)', { trip: current });
       }
 
@@ -450,8 +453,38 @@ export function createServer({
       delete saved.shareToken;
       delete saved.isReadOnly;
       delete saved.isDemo;
+      dbService.archiveTrip(current, 'remplacee');
       dbService.saveTrip(saved, user.id);
       return sendJson(res, 200, { success: true, trip: saved });
+    }
+
+    // --- VERSIONS PRÉCÉDENTES (propriétaire uniquement) ---
+    if (pathname === '/api/trip/history' && req.method === 'GET') {
+      const user = requireUser(req);
+      const trip = loadOwnedTrip(user, url.searchParams.get('tripId') || user.currentTripId);
+      const versions = dbService.listTripHistory(trip.id)
+        .map(v => ({ id: v.id, kind: v.kind, savedAt: v.savedAt, summary: summarizeVersion(v.trip) }));
+      return sendJson(res, 200, { versions });
+    }
+
+    if (pathname === '/api/trip/restore' && req.method === 'POST') {
+      const user = requireUser(req);
+      const { tripId, historyId } = (await parseRequestBody(req)) || {};
+      const current = loadOwnedTrip(user, tripId);
+      const old = dbService.getTripHistoryEntry(current.id, Number(historyId));
+      if (!old) throw new HttpError(404, 'Version introuvable');
+      const restored = {
+        ...old,
+        id: current.id,
+        userId: user.id,
+        sharing: current.sharing,
+        createdAt: current.createdAt,
+        version: current.version + 1,
+        updatedAt: new Date(now()).toISOString()
+      };
+      dbService.archiveTrip(current, 'remplacee');
+      dbService.saveTrip(restored, user.id);
+      return sendJson(res, 200, { success: true, trip: restored });
     }
 
     // --- TAUX DE CHANGE (proxy serveur, cache 6 h) ---

@@ -3217,3 +3217,9 @@ p, li { overflow-wrap: anywhere; text-wrap: pretty; }
 .contact-city-pill.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 
 /* Soleil (FIN) */
+
+/* Versions d'un voyage : conflit de synchronisation et historique */
+.version-card { border: 1px solid currentColor; border-radius: var(--r-md); padding: 12px; margin-bottom: 12px; }
+.version-card h4 { margin: 0 0 4px; }
+.version-card .btn { width: 100%; min-height: 44px; margin-top: 8px; }
+.version-tag { font-size: 0.875rem; font-weight: 600; }
