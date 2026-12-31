@@ -116,8 +116,8 @@ describe('Suite API : Sessions, anti-abus et en-têtes (TC-API-015 à 024)', () 
       const revalidated = await fetch(t.base + '/app.js', { headers: { 'If-None-Match': etag } });
       assert.equal(revalidated.status, 304);
 
-      // Polices hébergées (design system Soleil) : type MIME correct, cache long car le nom porte la version
-      const font = await fetch(t.base + '/fonts/public-sans-v21-latin.woff2');
+      // Polices hébergées (design system « Cap ») : type MIME correct, cache long car le nom porte la version
+      const font = await fetch(t.base + '/fonts/onest-v11-latin.woff2');
       assert.equal(font.status, 200);
       assert.equal(font.headers.get('content-type'), 'font/woff2');
       assert.match(font.headers.get('cache-control'), /max-age=31536000, immutable/);

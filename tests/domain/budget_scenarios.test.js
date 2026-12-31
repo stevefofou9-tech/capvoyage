@@ -53,8 +53,8 @@ describe('Budget de bout en bout (TC-BUD-E2E)', () => {
     BudgetEngine.setBudget(t, { amount: 600000, currency: 'XAF' });
     const s = BudgetEngine.calculateSummary(t);
     assert.equal(s.baseCurrency, 'XAF');
-    near(s.totalSpentBase, 65595.7, 0.1);
-    near(s.remainingBudgetBase, 600000 - 65595.7, 0.1);
+    near(s.totalSpentBase, 65596, 0.1);
+    near(s.remainingBudgetBase, 600000 - 65596, 0.1);
   });
 
   test('modifier le taux de la paire met à jour les dépenses (base EUR et base XAF)', () => {

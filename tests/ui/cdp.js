@@ -134,6 +134,16 @@ export async function launchBrowser(chromePath) {
       async addInitScript(source) {
         await send('Page.addScriptToEvaluateOnNewDocument', { source }, sessionId);
       },
+      send: (method, params = {}) => send(method, params, sessionId),
+      // Vrai appui au centre de l'élément : le navigateur y voit un geste, contrairement à element.click()
+      async tap(selector) {
+        const point = await page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(selector)}); if (!el) return null; el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+        if (!point) throw new Error(`Élément absent : ${selector}`);
+        for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, ...point, button: 'left', clickCount: 1 }, sessionId);
+      },
+      async key(key, code = 0) {
+        for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode: code, ...(type === 'keyDown' && key.length === 1 ? { text: key } : {}) }, sessionId);
+      },
       async setViewport(width, height, mobile = false) {
         await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile }, sessionId);
       }

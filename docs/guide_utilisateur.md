@@ -18,7 +18,7 @@ Cette application a été pensée pour s'adapter à votre rythme réel : **aucun
 flowchart LR
     M1["1. To-Do Pré-Voyage<br/>(Visas, Vaccins, Valise)"] --> M2["2. Programme Jour/Jour<br/>(Enregistrement progressif)"]
     M2 --> M3["3. Carnet de Contacts<br/>('Avec qui')"]
-    M2 --> M4["4. Budget & Devises<br/>(EUR <-> XAF)"]
+    M2 --> M4["4. Budget<br/>(EUR <-> XAF)"]
     M2 --> M5["5. Mode Nomade<br/>(Hors-ligne & Partage)"]
 ```
 
@@ -44,11 +44,9 @@ Chaque tâche peut être cochée en un clic (`À faire` ➔ `En cours` ➔ `Vali
 ---
 
 ### Étape 2 : Configurer les Devises & le Budget
-1. Rendez-vous dans l'onglet **"Budget & Devises"**.
-2. Définissez votre devise de base (ex: **EUR €**) et votre budget prévisionnel (ex: `2 500 €`).
-3. Configurez le taux de conversion de la monnaie locale :
-   - Pour le Cameroun : **1 EUR = 655,957 FCFA (XAF)** (taux fixe de la zone CEMAC).
-4. Lorsque vous ferez une dépense sur place (ex: `20 000 FCFA` pour un marché ou un transport), saisissez-la directement en FCFA : l'application calcule instantanément l'équivalent en Euros (`~30.49 €`) et ajuste votre solde restant.
+1. Ouvrez l'onglet **Budget**. Le budget est **tout compris** : billets et logement aussi.
+2. Pour le changer, touchez la ligne sous la barre de répartition (« sur 2 500 € »). Le budget est facultatif : tapez `0` pour le retirer.
+3. Hors zone euro, une ligne donne le taux (Cameroun : **1 € = 655,957 FCFA**, parité fixe). Touchez-la pour le modifier.
 
 ---
 
@@ -84,9 +82,11 @@ Un imprévu météo ou un retard ? Ouvrez la fiche de l'activité et choisissez 
 ---
 
 ### Étape 5 : Suivre ses Dépenses en Direct
-Pendant le séjour, chaque dépense peut être rattachée ou non à une activité :
-- Choix de la catégorie : Transport, Restauration, Hébergement, Cadeaux/Achats, Activités/Visites.
-- Graphique de répartition pour savoir où va votre argent en temps réel.
+1. Touchez **« + »**, présent sur les quatre onglets.
+2. Tapez le montant. Sur place, la monnaie du pays est déjà choisie, et l'équivalent s'affiche (`5 000 FCFA`, « soit 7,62 € »).
+3. Touchez une catégorie : la dépense est enregistrée. **« Préciser »** ajoute un libellé, **« Annuler »** la retire.
+
+L'écran Budget montre ce qu'il vous reste et combien par jour. Touchez une catégorie pour voir ses dépenses, et une dépense pour la modifier ou la supprimer.
 
 ---
 

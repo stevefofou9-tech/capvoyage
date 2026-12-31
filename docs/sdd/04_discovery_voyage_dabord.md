@@ -102,14 +102,33 @@ Décision proposée : ne le construire qu'après un voyage fait avec la nouvelle
 | **0. Corriger** ([spécification](06_spec_lot0_corrections.md)) | Tâches et alertes selon la destination, plus de FCFA hors zone, bouton de l'assistant, étape 2 inutile retirée. Commiter et déployer d'abord la phase 18, encore en attente | S | Un voyage à Barcelone ne montre ni vaccin, ni visa, ni FCFA (test) |
 | **1. Budget** | Pavé de saisie, libellé facultatif, catégories cliquables, tri par date, reste par jour. Premier écran sorti de `app.js` | M | Dépense en 2 touches + chiffres, hors ligne compris |
 | **2. Créer et préparer** | Quatre questions, type de voyage, listes par zone et par type, échéances, lien tâche vers dépense, modifier et supprimer un voyage, catalogue de pays et de devises élargi | L | Voyage créé en moins de 30 s sans clavier |
-| **3. Accueil et bilan** | Mes voyages, synthèse annuelle, reprise du voyage au Cameroun | M | Le bilan 2026 est exact à partir des données existantes |
+| **3. Accueil et bilan** | Mes voyages, synthèse annuelle, reprise du voyage au Cameroun, aide « Installer sur iPhone » (voir §7) | M | Le bilan 2026 est exact à partir des données existantes |
 | **4. Programme allégé** | Calé et envies, fin des blocs, fin de l'onglet Contacts et de l'export `.ics` | M | Première activité visible sans défiler ; aucun contact existant perdu |
 | **5. Qui a payé** | Prénoms, payeur, parts égales, solde entre voyageurs | M | Un week-end à quatre se solde sans autre application |
 | **6. Capture et ticket** | Partage d'une capture bancaire ou photo d'un ticket, liste proposée puis validée | M | À confirmer après un voyage avec la nouvelle saisie |
+| **7. Voyager à plusieurs** | Inviter un autre compte dans un voyage (exemple : son conjoint), chacun sur son téléphone. Périmètre à arbitrer, voir ci-dessous | L | À définir avec les arbitrages |
 
 **Avant le lot 1 : le design system v3**, dans une conversation dédiée ([brief](05_brief_design_system_v3.md)). Les lots 1 à 4 l'attendent ; le lot 0 non.
 
 Ordre : le lot 0 part tout de suite, il ne dépend d'aucun choix. Le lot 1 passe avant l'accueil parce que c'est l'usage quotidien. À la fin du lot 3, l'application convient déjà à un voyage en Europe.
+
+### Lot 7 : à arbitrer avant toute spécification
+
+Demande du 31/12/2026, notée pour plus tard. Les comptes existent déjà (connexion par code) ; ce qui manque, c'est qu'un voyage puisse appartenir à plusieurs comptes. Le lien de partage actuel reste en lecture seule et sans compte.
+
+| Question | Options |
+|---|---|
+| Qu'est-ce qui est commun ? | Tout ; ou programme et préparation communs, avec des dépenses communes ou personnelles |
+| Que peut faire l'invité ? | Tout modifier comme le propriétaire ; ou modifier sans pouvoir supprimer le voyage ni inviter |
+| Comment inviter ? | Par e-mail ; ou par un lien à accepter une fois connecté |
+| Et quand quelqu'un quitte le voyage ? | Ses dépenses restent ou non ; il garde ou non une copie |
+| Le bilan de l'année | Chacun compte le total du voyage, ou seulement sa part |
+
+**À savoir avant de trancher :**
+
+- **Synchronisation :** le voyage est enregistré en entier, et un conflit fait choisir entre deux versions complètes ([ADR-003](../adr/ADR-003-synchro-hors-ligne.md)). Acceptable seul, pas à deux qui notent des dépenses le même jour. L'ADR est à réviser : c'est le plus gros du travail.
+- **Accès :** seul le propriétaire lit et écrit aujourd'hui (REQ-SEC-1, [ADR-002](../adr/ADR-002-autorisation-serveur.md)). Il faudra une notion de membre.
+- **Lien avec le lot 5 :** un prénom de « Avec qui » doit pouvoir être rattaché plus tard à un compte. À prévoir dès que `trip.companions` est créé, avec un identifiant stable et pas seulement un prénom.
 
 ## 7. Conséquences à prévoir
 
@@ -118,7 +137,8 @@ Ordre : le lot 0 part tout de suite, il ne dépend d'aucun choix. Le lot 1 passe
 - **Serveur :** `/api/user/trips` doit renvoyer les totaux par catégorie pour le bilan.
 - **Tests :** les tests de domaine restent ; les parcours navigateur de l'assistant, du programme et des contacts sont à réécrire. Ajouter un test par type de destination.
 - **Documents :** ADR-011 (design system v3), ADR-012 (type de voyage et listes), ADR-013 (retrait de l'agenda, des contacts et de l'export), PRD v3. `PRODUCT.md` est déjà à jour. À réviser aussi : REQ-2.x, 3.x, 7.4, 7.7.
-- **Icône :** elle n'existe qu'en SVG ; prévoir des PNG, dont une version « maskable » pour Android.
+- **Icône :** elle n'existe qu'en SVG ; prévoir des PNG, dont une version « maskable » pour Android et une de 180 × 180 pour l'iPhone (`apple-touch-icon` pointe aujourd'hui vers un SVG, qu'iOS ne prend pas en charge). À faire avec l'icône du design system v3.
+- **Aide « Installer sur iPhone » (lot 3) :** iOS ne propose jamais l'installation. Un court rappel, visible seulement sur iPhone quand l'application n'est pas installée, et refermable pour de bon : Safari, Partager, « Sur l'écran d'accueil ». Prévenir qu'il faudra se reconnecter dans l'application installée. À essayer sur un vrai iPhone, au plus tard avant le lot 7.
 
 ## 8. Décisions du 31/12/2026
 

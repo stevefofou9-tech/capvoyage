@@ -51,9 +51,21 @@ export class BudgetEngine {
     return symbol && symbol !== code ? symbol : code;
   }
 
+  /** Nombre de décimales d'une devise : aucune pour les francs CFA et le yen. */
+  static decimalsOf(code) {
+    return ['XAF', 'XOF', 'JPY'].includes(code) ? 0 : 2;
+  }
+
   static roundFor(code, value) {
-    const zeroDecimals = ['XAF', 'XOF', 'JPY'].includes(code);
-    return zeroDecimals ? Math.round(value) : Number(value.toFixed(2));
+    return Number(value.toFixed(BudgetEngine.decimalsOf(code)));
+  }
+
+  /** Montant d'une dépense, arrondi à sa devise. Refusé s'il ne vaut plus rien une fois arrondi. */
+  static checkAmount(amount, code) {
+    const value = Number(amount);
+    const rounded = Number.isFinite(value) ? BudgetEngine.roundFor(code, value) : 0;
+    if (rounded <= 0) throw new Error('Le montant de la dépense doit être strictement positif');
+    return rounded;
   }
 
   /**
@@ -83,10 +95,11 @@ export class BudgetEngine {
 
   /**
    * Définit le budget et la devise dans laquelle il est exprimé ; les dépenses sont reconverties.
+   * 0 signifie « pas de budget ».
    */
   static setBudget(trip, { amount, currency }) {
     const num = Number(amount);
-    if (isNaN(num) || num <= 0) throw new Error('Le budget doit être un nombre strictement positif');
+    if (!Number.isFinite(num) || num < 0) throw new Error('Le budget ne peut pas être négatif');
     const code = String(currency || trip.baseCurrency || 'EUR').toUpperCase();
     BudgetEngine.ensureCurrency(trip, code);
     trip.totalBudget = num;
@@ -142,26 +155,18 @@ export class BudgetEngine {
   }
 
   /**
-   * Enregistre une nouvelle dépense
+   * Enregistre une nouvelle dépense. Le libellé est facultatif : sans lui, la catégorie la nomme (REQ-5.7).
    */
   static addExpense(trip, {
-    label,
+    label = '',
     amount,
     currency = BudgetEngine.getDestinationCurrency(trip),
     category = 'Autre',
     date,
     activityId = null
   }) {
-    if (!label || !label.trim()) {
-      throw new Error('Le libellé de la dépense est obligatoire');
-    }
-
-    const numericAmount = Number(amount);
-    if (isNaN(numericAmount) || numericAmount <= 0) {
-      throw new Error('Le montant de la dépense doit être strictement positif');
-    }
-
     const currCode = currency.toUpperCase();
+    const numericAmount = BudgetEngine.checkAmount(amount, currCode);
     BudgetEngine.ensureCurrency(trip, currCode);
     BudgetEngine.normalize(trip);
     const convertedBaseAmount = BudgetEngine.convert({
@@ -176,7 +181,7 @@ export class BudgetEngine {
 
     const newExpense = {
       id: generateId(),
-      label: label.trim(),
+      label: (label || '').trim(),
       amount: numericAmount,
       currency: currCode,
       convertedBaseAmount,
@@ -200,24 +205,15 @@ export class BudgetEngine {
       throw new Error(`Dépense introuvable avec l'id : ${expenseId}`);
     }
 
+    // Tout est vérifié avant la première écriture : une modification refusée ne laisse rien à moitié changé
+    const currency = (updates.currency ?? expense.currency).toUpperCase();
+    const amount = updates.amount === undefined ? expense.amount : BudgetEngine.checkAmount(updates.amount, currency);
+    if (updates.currency !== undefined) BudgetEngine.ensureCurrency(trip, currency);
+    expense.currency = currency;
+    expense.amount = amount;
+
     if (updates.label !== undefined) {
-      if (!updates.label || !updates.label.trim()) {
-        throw new Error('Le libellé de la dépense ne peut pas être vide');
-      }
-      expense.label = updates.label.trim();
-    }
-
-    if (updates.amount !== undefined) {
-      const num = Number(updates.amount);
-      if (isNaN(num) || num <= 0) {
-        throw new Error('Le montant de la dépense doit être strictement positif');
-      }
-      expense.amount = num;
-    }
-
-    if (updates.currency !== undefined) {
-      expense.currency = updates.currency.toUpperCase();
-      BudgetEngine.ensureCurrency(trip, expense.currency);
+      expense.label = (updates.label || '').trim();
     }
 
     if (updates.category !== undefined) {
@@ -232,16 +228,7 @@ export class BudgetEngine {
       expense.activityId = updates.activityId || null;
     }
 
-    // Recalcul du montant converti
-    BudgetEngine.ensureCurrency(trip, expense.currency);
-    BudgetEngine.normalize(trip);
-    expense.convertedBaseAmount = BudgetEngine.convert({
-      amount: expense.amount,
-      fromCode: expense.currency,
-      toCode: trip.baseCurrency || 'EUR',
-      currencies: trip.currencies,
-      baseCurrency: trip.baseCurrency || 'EUR'
-    });
+    BudgetEngine.normalize(trip); // recalcule les montants convertis
 
     trip.updatedAt = new Date().toISOString();
     return expense;
@@ -364,14 +351,19 @@ export class BudgetEngine {
     });
 
     (trip.expenses || []).forEach(e => {
-      totalSpentBase += e.convertedBaseAmount;
+      // Devise non gérée et jamais convertie : la dépense compte pour 0 au lieu de rendre le total illisible
+      const inBase = Number(e.convertedBaseAmount) || 0;
+      totalSpentBase += inBase;
       const cat = e.category || 'Autre';
-      categoryTotals[cat] = (categoryTotals[cat] || 0) + e.convertedBaseAmount;
+      categoryTotals[cat] = (categoryTotals[cat] || 0) + inBase;
       if (!localCurr) return;
       // Montant local calculé depuis la dépense d'origine (évite la perte due à l'arrondi de la base)
+      const known = trip.currencies.some(c => c.code === e.currency);
       const local = e.currency === localCurr.code
         ? e.amount
-        : BudgetEngine.convert({ amount: e.amount, fromCode: e.currency, toCode: localCurr.code, currencies: trip.currencies });
+        : known
+          ? BudgetEngine.convert({ amount: e.amount, fromCode: e.currency, toCode: localCurr.code, currencies: trip.currencies })
+          : inBase * pairRate;
       totalSpentLocalExact += local;
       categoryTotalsLocal[cat] = (categoryTotalsLocal[cat] || 0) + local;
     });
@@ -404,7 +396,7 @@ export class BudgetEngine {
       totalSpentLocal: toLocal(totalSpentLocalExact),
       remainingBudgetBase,
       remainingBudgetLocal: toLocal(totalBudget * pairRate - totalSpentLocalExact),
-      isOverBudget: remainingBudgetBase < 0,
+      isOverBudget: totalBudget > 0 && remainingBudgetBase < 0,
       breakdown
     };
   }

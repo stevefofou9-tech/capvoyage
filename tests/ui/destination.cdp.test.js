@@ -67,9 +67,18 @@ describe('Voyage selon la destination (TC-CRE, TC-PASS, Chrome headless via CDP)
     return text;
   };
   const shown = (page, sel) => page.evaluate(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); return !!el && el.offsetParent !== null; })()`);
+  // Note une dépense avec la saisie du lot 1 : les chiffres, puis la catégorie
+  const spend = async (page, keys, category) => {
+    await page.evaluate(`document.getElementById('btn-add-expense').click(); true`);
+    await page.waitFor(`document.getElementById('dialog-entry').open`);
+    for (const k of keys) await page.evaluate(`document.querySelector('#dialog-entry [data-act="key"][data-v="${k}"]').click(); true`);
+    const hint = await page.evaluate(`document.getElementById('entry-hint').textContent`);
+    if (category) await page.evaluate(`document.querySelector('#dialog-entry [data-act="category"][data-v="${category}"]').click(); true`);
+    return hint;
+  };
   const demoTrip = page => page.evaluate(`JSON.parse(localStorage.getItem('capvoyage_demo_trip'))`);
 
-  test('TC-CRE-001 : Barcelone → ni visa, ni vaccin, ni FCFA, ni convertisseur, ni choix de devise', async () => {
+  test('TC-CRE-001 : Barcelone → ni visa, ni vaccin, ni FCFA, ni taux, ni choix de devise', async () => {
     const page = await openDemo();
     await fillStep1(page, { country: 'Espagne', city: 'Barcelone' });
     assert.equal(await shown(page, '#wiz-currency'), false);
@@ -78,14 +87,13 @@ describe('Voyage selon la destination (TC-CRE, TC-PASS, Chrome headless via CDP)
     await finish(page);
     const text = await visibleText(page);
     assert.match(text, /Barcelone/);
-    assert.match(text, /600 €/);
+    assert.match(text, /600\s€/);
     assert.doesNotMatch(text, /visa|fièvre|paludisme|FCFA|XAF/i);
     await page.evaluate(`document.querySelector('.mobile-nav-btn[data-tab="tab-budget"]').click(); true`);
-    assert.equal(await shown(page, '#converter-box'), false);
-    await page.evaluate(`document.getElementById('btn-open-add-expense').click(); true`);
-    await page.waitFor(`document.getElementById('dialog-add-expense').open`);
-    assert.equal(await shown(page, '#expense-currency'), false);
-    await page.evaluate(`(() => { document.getElementById('expense-label').value = 'Tapas'; document.getElementById('expense-amount').value = '18.5'; document.getElementById('btn-submit-expense').click(); return true; })()`);
+    assert.equal(await shown(page, '.c-rate'), false);
+    await spend(page, '18,5');
+    assert.equal(await shown(page, '#entry-currency'), false);
+    await page.evaluate(`document.querySelector('#dialog-entry [data-act="category"][data-v="food"]').click(); true`);
     await sleep(200);
     const trip = await demoTrip(page);
     assert.equal(trip.expenses[0].currency, 'EUR');
@@ -94,7 +102,7 @@ describe('Voyage selon la destination (TC-CRE, TC-PASS, Chrome headless via CDP)
     assert.deepEqual(page.errors, []);
   });
 
-  test('TC-CRE-002 : Cameroun → alertes, deux devises et convertisseur', async () => {
+  test('TC-CRE-002 : Cameroun → alertes, deux devises et taux', async () => {
     const page = await openDemo();
     await fillStep1(page, { country: 'Cameroun', city: 'Douala', inDays: 12, days: 21, budget: 2500 });
     assert.equal(await shown(page, '#wiz-currency'), true);
@@ -106,9 +114,11 @@ describe('Voyage selon la destination (TC-CRE, TC-PASS, Chrome headless via CDP)
     assert.match(alerts, /Fièvre Jaune obligatoire/);
     assert.match(await visibleText(page), /FCFA/);
     await page.evaluate(`document.querySelector('.mobile-nav-btn[data-tab="tab-budget"]').click(); true`);
-    assert.equal(await shown(page, '#converter-box'), true);
-    await page.evaluate(`(() => { const i = document.getElementById('conv-eur'); i.value = '10'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
-    assert.equal(Math.round(await page.evaluate(`Number(document.getElementById('conv-xaf').value)`)), 6560);
+    assert.match(await page.evaluate(`document.querySelector('.c-rate').innerText`), /1\s€ = 655,957\sFCFA/);
+    // Avant le départ, la saisie propose la devise du budget ; la puce passe au franc CFA
+    await spend(page, '6560');
+    assert.equal(await shown(page, '#entry-currency'), true);
+    await page.evaluate(`document.getElementById('entry-currency').click(); true`);
     assert.deepEqual(page.errors, []);
   });
 

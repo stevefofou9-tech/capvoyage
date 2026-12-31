@@ -1,6 +1,6 @@
 // ==========================================================================
-// CAPVOYAGE - ICÔNES (design system Soleil)
-// Jeu unique dessiné en SVG : grille 24, trait 1,75, extrémités arrondies.
+// CAPVOYAGE - ICÔNES (design system « Cap »)
+// Jeu unique dessiné en SVG : grille 24, trait 1,8, extrémités arrondies.
 // Remplace les emojis de l'interface, écran par écran. Chaque icône est décorative
 // (aria-hidden) : le libellé accessible est porté par le bouton ou le texte voisin.
 // ==========================================================================
@@ -61,6 +61,13 @@ export const ICONS = {
   utensils: '<path d="M6 3v7a2 2 0 0 0 4 0V3M8 3v18"/><path d="M17 21V3c-2.2 1.4-3.5 4-3.5 7.5V14H17"/>',
   gift: '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M12 8v13M5 12v8h14v-8M8 8a2.5 2.5 0 1 1 4-2M12 6a2.5 2.5 0 1 1 4 2"/>',
   contrast: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',
+  // Catégories de dépense et pavé (« Cap »)
+  food: '<path d="M6 3v7a2 2 0 0 0 4 0V3M8 3v18M17 21V3c-2.5 1-3.5 4-3.5 7.5H17"/>',
+  ticket: '<path d="M3 7h18v3.5a1.5 1.5 0 0 0 0 3V17H3v-3.5a1.5 1.5 0 0 0 0-3zM14 7v10"/>',
+  bag: '<path d="M5 8h14l1 13H4zM8.5 11V7a3.5 3.5 0 0 1 7 0v4"/>',
+  heart: '<path d="M12 20.5C5 16 3 12.5 3 9.3A4.7 4.7 0 0 1 12 7.5a4.7 4.7 0 0 1 9 1.8c0 3.2-2 6.7-9 11.2z"/>',
+  dots: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3.2"/>',
+  backspace: '<path d="M9 5h11v14H9l-6-7zM12 9.5l5 5M17 9.5l-5 5"/>',
 };
 
 /** Catégorie d'activité → icône. */
@@ -73,5 +80,5 @@ export const CATEGORY_ICONS = { Famille: 'home', Amis: 'users', Loisir: 'compass
  */
 export function icon(name, size = 20) {
   const s = Number(size) || 20;
-  return `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`;
+  return `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name] || ''}</svg>`;
 }
