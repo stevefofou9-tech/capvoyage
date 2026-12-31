@@ -109,6 +109,30 @@ describe('Suite Mises à jour PWA (TC-PWA, Chrome headless via CDP)', { skip: ch
     await page.waitFor(`window.__marker === undefined`, 15000);
   });
 
+  test('TC-PWA-007 : un code périmé (onglet restauré) se reconnaît et se recharge une seule fois', async () => {
+    const { server, uiDir } = await startDeployable('current');
+    // La page désigne un ancien build, comme une copie restaurée du cache par iOS
+    const index = path.join(uiDir, 'index.html');
+    writeFileSync(index, readFileSync(index, 'utf-8').replace('src="app.js"', 'src="app.js?v=perime"'));
+    const page = await browser.newPage();
+    await page.addInitScript(`sessionStorage.setItem('chargements', Number(sessionStorage.getItem('chargements') || 0) + 1)`);
+    await page.goto(server.base + '/');
+    await page.until(`(async () => sessionStorage.getItem('chargements') === '2' && document.getElementById('update-banner')?.hidden === false)()`, 20000);
+    await sleep(1500);
+    assert.equal(await page.evaluate(`sessionStorage.getItem('chargements')`), '2', 'pas de boucle de rechargement');
+  });
+
+  test('TC-PWA-008 : la page n\'est pas stockée et chaque module importé porte le build', async () => {
+    const { server } = await startDeployable('current');
+    const html = await fetch(server.base + '/');
+    assert.equal(html.headers.get('cache-control'), 'no-store');
+    const { build } = await (await fetch(server.base + '/api/version')).json();
+    const code = await (await fetch(server.base + '/app.js?v=' + build)).text();
+    const specifiers = [...code.matchAll(/from\s*'(\.{1,2}\/[^']+)'/g)].map(m => m[1]);
+    assert.ok(specifiers.length > 5);
+    assert.deepEqual(specifiers.filter(x => !x.endsWith('?v=' + build)), []);
+  });
+
   test('TC-PWA-003 : un fichier du précache en 404 n\'empêche pas l\'installation du Service Worker', async () => {
     const { server, domainDir } = await startDeployable('current');
     rmSync(path.join(domainDir, 'ReminderService.js'));
