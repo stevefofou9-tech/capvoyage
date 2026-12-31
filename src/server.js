@@ -137,7 +137,13 @@ export function createServer({
   // Identifiant de build (ADR-009) : empreinte du contenu des fichiers servis au navigateur.
   // Recalculée seulement si la taille ou la date d'un fichier change.
   let buildCache = { signature: '', build: '' };
-  async function getBuildId() {
+  // Les modules d'une page sont demandés ensemble : les appels simultanés partagent le même calcul
+  let buildInFlight = null;
+  function getBuildId() {
+    buildInFlight ||= computeBuildId().finally(() => { buildInFlight = null; });
+    return buildInFlight;
+  }
+  async function computeBuildId() {
     const files = [];
     for (const dir of [uiDir, domainDir]) {
       for (const name of (await fs.readdir(dir)).sort()) {
@@ -619,10 +625,14 @@ export function createServer({
       // Les pages HTML référencent app.js, style.css et reset.js avec l'identifiant de build (?v=...) :
       // une version publiée a toujours une URL neuve, que le navigateur ne peut pas avoir en cache.
       const versionAssets = ext === '.html' && !legacyStaticCaching();
-      const build = versionAssets ? await getBuildId() : null;
+      // Les modules importés portent eux aussi le build : sans cela, un nouvel app.js pouvait
+      // tourner avec d'anciens modules restés en cache (iOS restaure un onglet sans revalider).
+      const versionImports = ext === '.js' && !legacyStaticCaching();
+      const build = versionAssets || versionImports ? await getBuildId() : null;
       const etag = `W/"${fileStat.size.toString(16)}-${Math.floor(fileStat.mtimeMs).toString(16)}${build ? `-${build}` : ''}"`;
       const cacheHeaders = {
-        'Cache-Control': 'no-cache',
+        // La page n'est jamais stockée : c'est elle qui désigne la version à charger
+        'Cache-Control': versionAssets ? 'no-store' : 'no-cache',
         'ETag': etag,
         ...getSecurityHeaders()
       };
@@ -652,6 +662,9 @@ export function createServer({
       let content = await fs.readFile(filePath);
       if (versionAssets) {
         content = Buffer.from(content.toString('utf-8').replace(/(href|src)="(style\.css|app\.js|reset\.js)"/g, `$1="$2?v=${build}"`), 'utf-8');
+      }
+      if (versionImports) {
+        content = Buffer.from(content.toString('utf-8').replace(/(\bfrom\s*|\bimport\s*\(?\s*)(['"])(\.{1,2}\/[^'"?]+\.js)\2/g, `$1$2$3?v=${build}$2`), 'utf-8');
       }
       res.writeHead(200, { 'Content-Type': contentType, ...cacheHeaders });
       return res.end(content);

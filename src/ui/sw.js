@@ -12,7 +12,7 @@
 //   pour gérer la mise à jour elles-mêmes sont rechargées une fois.
 
 const CACHE_PREFIX = 'capvoyage-cache-';
-const CACHE_NAME = CACHE_PREFIX + 'v16';
+const CACHE_NAME = CACHE_PREFIX + 'v17';
 const PING_TIMEOUT_MS = 1500;
 const ASSETS_TO_CACHE = [
   '/',
@@ -121,9 +121,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Une requête de navigation ne peut pas être recréée avec des options (TypeError)
+  // Toujours revalider, navigations comprises : à la restauration d'un onglet, la requête d'origine
+  // autorise le cache HTTP et resservirait une page périmée. (Une navigation se refait par son URL.)
   const networkFetch = event.request.mode === 'navigate'
-    ? fetch(event.request)
+    ? fetch(event.request.url, { cache: 'no-cache', credentials: 'same-origin' })
     : fetch(event.request, { cache: 'no-cache' });
 
   event.respondWith(
@@ -131,7 +132,11 @@ self.addEventListener('fetch', (event) => {
       .then((networkResponse) => {
         if (networkResponse && networkResponse.status === 200) {
           const copy = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+          // Une seule copie par fichier : les builds précédents sont remplacés
+          caches.open(CACHE_NAME).then(async (cache) => {
+            await cache.delete(url.pathname, { ignoreSearch: true });
+            await cache.put(event.request, copy);
+          });
         }
         return networkResponse;
       })
@@ -141,7 +146,7 @@ self.addEventListener('fetch', (event) => {
         if (event.request.mode === 'navigate') return caches.match('/index.html');
         // Le précache range « /app.js », la page demande « /app.js?v=build » : sans ce repli,
         // l'application ne s'ouvrait pas sans réseau après une toute première visite.
-        return caches.match(url.pathname).then((precached) => precached || Response.error());
+        return caches.match(url.pathname, { ignoreSearch: true }).then((precached) => precached || Response.error());
       }))
   );
 });

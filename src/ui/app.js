@@ -32,6 +32,10 @@ const LAST_EMAIL_KEY = 'capvoyage_last_email';
 const OPEN_TRIP_KEY = 'capvoyage_open_trip'; // sessionStorage : un rechargement rouvre le même voyage
 const DEMO_TRIP_ID = 'trip-cameroun-seed';
 const APP_VERSION = '3.0';
+// Build du code réellement chargé (app.js?v=...). Le demander au serveur ferait croire à un code
+// périmé, restauré par iOS, qu'il est à jour.
+const RUNNING_BUILD = new URL(import.meta.url).searchParams.get('v');
+const RELOADED_FOR_KEY = 'capvoyage_reloaded_for';
 const UPDATE_CHECK_MS = 30 * 60 * 1000;
 const SYNC_RETRY_MS = 30000;
 const UNDO_MS = 6000;
@@ -194,8 +198,12 @@ async function initApp() {
 // Mises à jour de l'application (ADR-009)
 // --------------------------------------------------------------------------
 function registerServiceWorker() {
+  state.build = RUNNING_BUILD;
   renderVersionLabels();
-  if (!('serviceWorker' in navigator) || !window.location.protocol.startsWith('http')) return;
+  if (!window.location.protocol.startsWith('http')) return;
+  // La détection ne dépend pas du Service Worker : certains navigateurs iOS n'en ont pas
+  watchForUpdates();
+  if (!('serviceWorker' in navigator)) return;
 
   // Répond au « PING » du nouveau Service Worker : « mon code sait gérer les mises à jour,
   // inutile de me recharger de force ».
@@ -217,19 +225,33 @@ function registerServiceWorker() {
       console.warn('Enregistrement ServiceWorker non disponible:', err);
     });
 
-  // Revérification : retour au premier plan (PWA reprise sans navigation), retour du réseau, toutes les 30 min
-  document.addEventListener('visibilitychange', async () => {
-    if (document.visibilityState !== 'visible') return;
-    if (!state.updateAvailable) await checkForUpdate();
-    // Retour sur l'appli sans rien d'ouvert ni de saisi : on recharge discrètement, sinon la barre reste affichée
-    if (state.updateAvailable && isIdleForReload()) applyUpdate();
+}
+
+function watchForUpdates() {
+  // Revérification : démarrage, retour au premier plan, page restaurée, retour du réseau, toutes les 30 min
+  const checkAndReload = async () => {
+    await checkForUpdate();
+    reloadIfIdle();
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkAndReload();
   });
+  window.addEventListener('pageshow', (event) => { if (event.persisted) checkAndReload(); });
   window.addEventListener('online', () => checkForUpdate());
   setInterval(() => checkForUpdate(), UPDATE_CHECK_MS);
-  checkForUpdate();
+  checkAndReload();
 
   document.getElementById('btn-update-now').addEventListener('click', () => applyUpdate());
   document.getElementById('btn-profile-refresh').addEventListener('click', () => hardRefresh());
+}
+
+// Rien d'ouvert ni de saisi : on recharge seul, une fois par version (sinon la barre reste affichée)
+function reloadIfIdle() {
+  if (!state.updateAvailable || !isIdleForReload()) return;
+  const target = state.serverBuild || 'sw';
+  if (sessionStorage.getItem(RELOADED_FOR_KEY) === target) return;
+  sessionStorage.setItem(RELOADED_FOR_KEY, target);
+  applyUpdate();
 }
 
 function renderVersionLabels() {
@@ -252,6 +274,7 @@ async function checkForUpdate() {
   if (state.swRegistration) state.swRegistration.update().catch(() => {});
   const build = await fetchBuildId();
   if (!build) return;
+  state.serverBuild = build;
   if (state.build === null) {
     state.build = build;
     renderVersionLabels();
