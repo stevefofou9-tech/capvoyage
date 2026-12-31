@@ -310,7 +310,7 @@ export function createServer({
         await emailService.sendLoginCode(user.email, user.verificationCode);
       } catch (err) {
         console.error('[EmailService] Erreur transmission e-mail:', err.message);
-        throw new HttpError(502, "L'e-mail contenant le code n'a pas pu être envoyé. Réessayez dans quelques minutes.");
+        throw new HttpError(502, "L'e-mail contenant le code n'a pas pu être envoyé. Réessaie dans quelques minutes.");
       }
       return sendJson(res, 200, result);
     }

@@ -103,6 +103,8 @@ export async function launchBrowser(chromePath) {
     });
     await send('Runtime.enable', {}, sessionId);
     await send('Page.enable', {}, sessionId);
+    // Thème clair par défaut : sinon le navigateur suit celui de la machine, et le même test varie de l'une à l'autre
+    await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] }, sessionId);
 
     const page = {
       errors,

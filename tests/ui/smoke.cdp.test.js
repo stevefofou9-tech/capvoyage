@@ -143,7 +143,7 @@ describe('Suite Parcours Navigateur (TC-UI, Chrome headless via CDP)', { skip: c
     assert.deepEqual([m.left, m.width, m.height], [0, 264, 800]);
     assert.ok(m.main >= 264 && m.label > 0);
     // Un formulaire = un écran : au plus un bouton principal (TC-UX-007)
-    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('dialog, dialog form')].filter(el => [...el.querySelectorAll('.btn-primary')].filter(b => (b.closest('form') || b.closest('dialog')) === el).length > 1).map(el => el.id)`), []);
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('dialog, dialog form')].filter(el => [...el.querySelectorAll('.c-btn:not(.is-soft, .is-danger, .is-white, .is-clear)')].filter(b => (b.closest('form') || b.closest('dialog')) === el).length > 1).map(el => el.id)`), []);
   });
 
   test('TC-UI-009 : hors-ligne → « En attente de synchro » puis « Enregistré » au retour du réseau', async () => {

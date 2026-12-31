@@ -261,6 +261,7 @@ describe('Mes voyages (TC-CAP publication B, Chrome headless via CDP)', { skip: 
   test('TC-CAP-007 : sans compte, supprimer un voyage puis annuler', async () => {
     const { page } = await visit();
     await tap(page, '#btn-demo');
+    await page.waitFor(`document.querySelector('#view-app.active')`); // l'exemple vient du serveur
     const [before] = await device(page, 'capvoyage_demo_trips_v1');
     await tap(page, '#btn-trip-settings');
     await tap(page, '#btn-delete-trip');

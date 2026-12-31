@@ -1,6 +1,6 @@
 # Spécification du lot 2 : tout le front en « Cap » (v3.0)
 
-**Date :** 31/12/2026 · **Statut :** validé le 31/12/2026 ; publication A en ligne (v2.5) ; publication B construite et testée (v2.6), pas encore en ligne, avec la Direction 1 (§12)
+**Date :** 31/12/2026 · **Statut :** validé le 31/12/2026 ; publication A en ligne (v2.5) ; publications A (v2.5) et B (v2.6, avec la Direction 1, §12) en ligne ; publication C construite et testée (v3.0, §14)
 **Exigences :** module 10 du [PRD](../PRD.md) (REQ-8.1 à 8.9) · **Tests :** [cahier, module 29](../cahier_de_test.md) · **Apparence :** [`DESIGN.md`](../../DESIGN.md) · **Parcours de référence :** [`prototypes/E-premium.html`](../../prototypes/E-premium.html)
 
 ## 1. But
@@ -200,3 +200,13 @@ Après la publication A, ton retour : « ça fait toujours très bricolage ». C
 - **« Versions précédentes »** est passé du compte aux réglages du voyage.
 - **Le compte, le partage, les versions et le conflit** gardent leur ancienne allure jusqu'à la publication C.
 - **`/reset` ne passe plus par le cache qu'il vide.** Le cache pouvait se recréer juste après.
+
+## 14. Constaté en construisant la publication C
+
+- **Le sombre suit le téléphone.** Aucun réglage dans l'application (REQ-8.8).
+- **Deux ajustements en sombre** en plus des rôles : aplats des feuilles et couleurs de voyage éclaircies sur fond sombre (`DESIGN.md`).
+- **L'écran de lancement de l'application installée reste blanc** : le manifeste n'accepte qu'une couleur.
+- **Les quatre fenêtres sont des feuilles** comme les autres : plus de croix ni de « Terminé » ; le voile, la poignée et le retour les ferment.
+- **Messages passés au tutoiement** dans le partage, le conflit, les versions et la page `/reset`.
+- **Anciens styles supprimés** : environ 600 lignes. Le rendu des écrans déjà refaits a été comparé avant et après, style par style, à 390 et 1280 px : aucune différence.
+

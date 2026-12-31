@@ -92,7 +92,7 @@ export class ReminderService {
             priority: 'warning',
             level: 'WARNING',
             title: `Départ dans ${daysUntilDeparture} jour(s) !`,
-            message: `Il vous reste ${undoneTodos.length} préparatif(s) à finaliser avant de boucler les valises.`,
+            message: `Il te reste ${undoneTodos.length} préparatif(s) à finaliser avant de boucler les valises.`,
             todoId: null
           });
         }
