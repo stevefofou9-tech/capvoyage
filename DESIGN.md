@@ -206,9 +206,9 @@ Cercle (pastilles, coches), pilule (puces, jauge), `md` 18 px (boutons, champs),
 - **Calendrier** : le même pour une date et pour une période. **Heure** : au pavé, facultative, conservée si le jour change.
 - **Jauge** : la barre du budget est aussi la répartition. Chaque couleur est une catégorie, le gris est ce qui reste.
 - **Ligne de liste** : toute la ligne se touche, 68 px de haut. Pastille, titre, détail, valeur.
-- **Tâche** : formulée comme une action (« Réserver le transport »). Toucher la ligne coche.
+- **Tâche** : formulée comme une action (« Réserver le transport »). Le rond coche ; le texte, avec son chevron, ouvre la feuille de la tâche (échéance, note, nom, retirer).
 - **Feuille basse** : se ferme en glissant, par le voile, par Échap et par le retour Android. Le retour depuis une étape ramène à l'étape précédente.
-- **Message** : six secondes, « Annuler », et une suite utile si elle existe (« Préciser »).
+- **Message** : carte blanche, six secondes. Coche dans un rond (triangle pour une erreur). La suite utile (« Noter le prix », « Modifier ») est un bouton à la couleur du voyage ; « Annuler » reste en texte, à côté.
 - **Alerte** : une à la fois, écrite comme une action. **Synchro** : icône à trois états avec libellé pour lecteur d'écran.
 - **Icônes** : trait de 1,8 sur une grille de 24, bouts ronds. « Nouveau voyage » porte la valise avec un « + ».
 

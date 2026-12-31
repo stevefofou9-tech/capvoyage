@@ -76,7 +76,7 @@ describe('Budget dans le navigateur (TC-DEP, Chrome headless via CDP)', { skip: 
   const toastButton = (page, label) => page.evaluate(`(() => { const b = [...document.querySelectorAll('.toast-undo-btn')].find(x => x.textContent === '${label}'); if (!b) return false; b.click(); return true; })()`);
   const expense = (id, amount, extra = {}) => ({ id, label: '', amount, currency: 'EUR', category: 'Autre', convertedBaseAmount: amount, date: iso(0), createdAt: new Date().toISOString(), ...extra });
 
-  test('TC-DEP-011 : depuis Programme, deux touches et les chiffres ; « Préciser » puis « Annuler »', async () => {
+  test('TC-DEP-011 : depuis Programme, deux touches et les chiffres ; « Modifier » puis « Annuler »', async () => {
     const { page } = await openTrip();
     await openEntry(page);
     assert.match(await text(page, '#entry-hint'), /Barcelone/);
@@ -93,7 +93,7 @@ describe('Budget dans le navigateur (TC-DEP, Chrome headless via CDP)', { skip: 
     assert.deepEqual([e.amount, e.currency, e.category, e.label, e.date], [18.5, 'EUR', 'Nourriture/Resto', '', iso(0)]);
     assert.match(await text(page, '#toast-container'), /18,50 €, manger/);
 
-    assert.equal(await toastButton(page, 'Préciser'), true);
+    assert.equal(await toastButton(page, 'Modifier'), true);
     await sleep(400);
     await page.evaluate(`document.getElementById('entry-label').focus(); true`);
     for (const c of 'Tapas') await page.key(c);
@@ -176,6 +176,74 @@ describe('Budget dans le navigateur (TC-DEP, Chrome headless via CDP)', { skip: 
     assert.equal(await text(page, '.c-rate'), '1 € = 650 FCFA');
     assert.equal(await toastButton(page, 'Annuler'), true);
     assert.equal(await text(page, '.c-rate'), '1 € = 655,957 FCFA');
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('TC-RET-003, 005 : note et devise ensemble ; « OK » rend le pavé ; montant et note retrouvés', async () => {
+    const { page } = await openTrip({ country: 'Cameroun', mainCity: 'Douala', totalBudget: 1000 });
+    const pad = () => page.evaluate(`!!document.querySelector('#dialog-entry .c-pad')`);
+    await openEntry(page);
+    await typeKeys(page, '5000');
+    await page.tap('#entry-note');
+    assert.equal(await page.evaluate(`document.activeElement.id`), 'entry-label');
+    assert.equal(await pad(), false, 'la note prend la place du pavé');
+    await page.send('Input.insertText', { text: 'Taxi aéroport' });
+    // Changer de devise pendant la note : la note reste, le pavé revient
+    await page.tap('#entry-currency');
+    assert.equal(await text(page, '#entry-amount'), '5 000 €');
+    assert.equal(await pad(), true);
+    assert.equal(await text(page, '#entry-note'), 'Taxi aéroport');
+    await page.tap('#entry-currency');
+    assert.equal(await text(page, '#entry-amount'), '5 000 FCFA');
+    assert.match(await text(page, '#entry-hint'), /^soit 7,62 €/);
+    // « OK » du clavier rend le pavé, sans enregistrer
+    await page.tap('#entry-note');
+    await page.key('Enter', 13);
+    assert.equal(await pad(), true);
+    assert.equal(await isOpen(page, 'dialog-entry'), true);
+    // Fermer puis rouvrir : montant, devise et note sont là
+    await page.evaluate(`document.getElementById('dialog-entry').close(); true`);
+    await settle();
+    await openEntry(page);
+    assert.equal(await text(page, '#entry-amount'), '5 000 FCFA');
+    assert.equal(await text(page, '#entry-note'), 'Taxi aéroport');
+    // Date, devise et note sur une seule rangée, même avec une note remplie
+    for (const width of [390, 360]) {
+      await page.setViewport(width, 800, true);
+      await sleep(200);
+      assert.equal(await page.evaluate(`new Set([...document.querySelectorAll('#dialog-entry .c-bar .c-chip')].map(c => Math.round(c.getBoundingClientRect().top))).size`), 1, `${width} px`);
+    }
+    // La catégorie enregistre, clavier encore ouvert
+    await page.tap('#entry-note');
+    await category(page, 'train');
+    await settle();
+    const [e] = (await localTrip(page)).expenses;
+    assert.deepEqual([e.label, e.amount, e.currency], ['Taxi aéroport', 5000, 'XAF']);
+    await goBudget(page);
+    await openEntry(page);
+    assert.equal(await text(page, '#entry-note'), 'Note', 'la saisie suivante repart vide');
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('TC-RET-004 : note ouverte à 320 et 360 px, clavier ouvert : champ et catégories visibles', async () => {
+    const { page } = await openTrip({ country: 'Cameroun', mainCity: 'Douala', totalBudget: 1000 });
+    for (const [width, height] of [[360, 340], [320, 340]]) { // 340 : ce qui reste au-dessus d'un clavier
+      await page.setViewport(width, 640, true);
+      await openEntry(page);
+      if (width === 360) await typeKeys(page, '5000');
+      await page.tap('#entry-note');
+      if (width === 360) await page.send('Input.insertText', { text: 'Une note vraiment très longue pour voir' });
+      await page.setViewport(width, height, true);
+      await sleep(300);
+      const m = await page.evaluate(`(() => { const d = document.getElementById('dialog-entry'); const box = s => d.querySelector(s).getBoundingClientRect();
+        d.querySelector('#entry-label').scrollIntoView({ block: 'nearest' });
+        const content = d.querySelector('.c-content');
+        return { field: box('#entry-label').bottom <= innerHeight && box('#entry-label').top >= 0, first: box('.c-cats button').top < innerHeight,
+          wide: content.scrollWidth - content.clientWidth, chips: [...d.querySelectorAll('.c-bar .c-chip')].every(c => { const r = c.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth; }) }; })()`);
+      assert.deepEqual(m, { field: true, first: true, wide: 0, chips: true }, `${width} px`);
+      await page.evaluate(`document.getElementById('dialog-entry').close(); true`);
+      await settle();
+    }
     assert.deepEqual(page.errors, []);
   });
 

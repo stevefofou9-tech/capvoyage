@@ -68,14 +68,14 @@ describe('Mes voyages (TC-CAP publication B, Chrome headless via CDP)', { skip: 
 
   test('TC-CAP-009 : visiteur, Barcelone en sept touches au plus, sans clavier, et rien n’est envoyé', async () => {
     const { page, server } = await visit();
-    const touches = ['#btn-start', '#create-results button', '[data-act="type"][data-v="city"]', '#create-view [data-act="range"]', '#create-dates', '[data-act="party"][data-v="deux"]'];
+    const touches = ['#btn-start', '#create-results button', '[data-act="type"][data-v="city"]', '#create-types', '#create-view [data-act="range"]', '#create-dates', '[data-act="party"][data-v="deux"]'];
     for (const sel of touches) await tap(page, sel);
     assert.ok(touches.length <= 7);
     assert.equal(await screen(page), 'view-app');
     assert.equal(await text(page, '#trip-name'), 'Barcelone');
     assert.match(await text(page, '#trip-party'), /à deux/);
     const [trip] = await device(page, 'capvoyage_demo_trips_v1');
-    assert.deepEqual([trip.country, trip.type, trip.party, trip.totalBudget, trip.version], ['Espagne', 'city', 'deux', 0, 0]);
+    assert.deepEqual([trip.country, trip.types, trip.party, trip.totalBudget, trip.version], ['Espagne', ['city'], 'deux', 0, 0]);
     assert.ok(trip.days.length <= 3);
     const titles = trip.todos.map(t => t.title);
     assert.equal(new Set(titles).size, titles.length);
@@ -83,6 +83,30 @@ describe('Mes voyages (TC-CAP publication B, Chrome headless via CDP)', { skip: 
     await back(page);
     assert.equal(await screen(page), 'view-home', 'les questions ne reviennent pas');
     assert.equal(await page.evaluate(`history.state?.depth || 0`), 0);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('TC-RET-001 : ville et plage, les tâches des deux ; « Continuer » attend un choix', async () => {
+    const { page } = await visit();
+    await tap(page, '#btn-start');
+    await tap(page, '#create-results button');
+    assert.equal(await page.evaluate(`document.getElementById('create-types').disabled`), true);
+    const chosen = () => page.evaluate(`[...document.querySelectorAll('[data-act="type"][aria-pressed="true"]')].map(b => b.dataset.v)`);
+    for (const key of ['sun', 'city', 'hill', 'hill']) await tap(page, `[data-act="type"][data-v="${key}"]`);
+    assert.deepEqual(await chosen(), ['city', 'sun'], 'toucher deux fois retire');
+    await tap(page, '#create-types');
+    assert.match(await text(page, '#create-choice'), /ville et plage/);
+    await back(page);
+    assert.deepEqual(await chosen(), ['city', 'sun'], 'choix retrouvés');
+    await tap(page, '#create-types');
+    await tap(page, '#create-view [data-act="range"]');
+    await tap(page, '#create-dates');
+    await tap(page, '[data-act="party"][data-v="deux"]');
+    const [trip] = await device(page, 'capvoyage_demo_trips_v1');
+    assert.deepEqual(trip.types, ['city', 'sun']);
+    const titles = trip.todos.map(t => t.title);
+    for (const title of ['Réserver les visites', 'Crème solaire et maillot']) assert.equal(titles.filter(t => t === title).length, 1, title);
+    assert.ok(!titles.includes('Chaussures de marche'));
     assert.deepEqual(page.errors, []);
   });
 
@@ -97,6 +121,7 @@ describe('Mes voyages (TC-CAP publication B, Chrome headless via CDP)', { skip: 
     await tapWith(page, '#create-results', 'Pérou');
     assert.equal(await page.evaluate(`document.querySelector('#create-view .c-dial').classList.contains('is-blind')`), true);
     await tap(page, '[data-act="type"][data-v="hill"]');
+    await tap(page, '#create-types');
     await tap(page, '#create-view [data-act="range"]');
     await tap(page, '#create-dates');
     await tap(page, '#create-view .c-link');
@@ -113,6 +138,7 @@ describe('Mes voyages (TC-CAP publication B, Chrome headless via CDP)', { skip: 
     await type(page, 'create-search', 'lisb');
     await tap(page, '#create-results button');
     await tap(page, '[data-act="type"][data-v="sun"]');
+    await tap(page, '#create-types');
     await tap(page, '#create-view [data-act="range"]');
     await tap(page, '#create-dates');
     await back(page);
@@ -184,6 +210,7 @@ describe('Mes voyages (TC-CAP publication B, Chrome headless via CDP)', { skip: 
     await tap(page, '#btn-home-create');
     await tapWith(page, '#create-results', 'Douala');
     await tap(page, '[data-act="type"][data-v="family"]');
+    await tap(page, '#create-types');
     await tap(page, '#create-view [data-act="range"]');
     await tap(page, '#create-dates');
     await tap(page, '[data-act="party"][data-v="famille"]');
@@ -210,6 +237,7 @@ describe('Mes voyages (TC-CAP publication B, Chrome headless via CDP)', { skip: 
     await tap(page, '#btn-new-trip');
     await tapWith(page, '#create-results', 'Rome');
     await tap(page, '[data-act="type"][data-v="city"]');
+    await tap(page, '#create-types');
     await tap(page, '#create-view [data-act="range"]');
     await tap(page, '#create-dates');
     await tap(page, '[data-act="party"][data-v="amis"]');

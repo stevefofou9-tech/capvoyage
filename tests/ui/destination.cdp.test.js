@@ -44,6 +44,7 @@ describe('Voyage selon la destination (TC-CRE, TC-PASS, Chrome headless via CDP)
       await answer(page, '#create-results button');
     }
     await answer(page, `[data-act="type"][data-v="${type}"]`);
+    await answer(page, '#create-types');
     for (const n of [inDays, inDays + days - 1]) {
       const day = `#create-view [data-act="day"][data-v="${iso(n)}"]`;
       for (let i = 0; i < 3 && !(await page.evaluate(`!!document.querySelector('${day}')`)); i++) await answer(page, '#create-view [data-act="month"][data-v="1"]');
@@ -116,7 +117,7 @@ describe('Voyage selon la destination (TC-CRE, TC-PASS, Chrome headless via CDP)
     await create(page, { country: "cote d'ivoire", city: 'Grand-Bassam', type: 'sun' });
     const trip = await demoTrip(page);
     assert.equal(trip.country, 'Côte d’Ivoire');
-    assert.deepEqual([trip.days.map(d => d.city), trip.type, trip.party, trip.totalBudget], [['Grand-Bassam', 'Grand-Bassam', 'Grand-Bassam'], 'sun', 'deux', 0]);
+    assert.deepEqual([trip.days.map(d => d.city), trip.types, trip.party, trip.totalBudget], [['Grand-Bassam', 'Grand-Bassam', 'Grand-Bassam'], ['sun'], 'deux', 0]);
     assert.deepEqual(trip.currencies.map(c => c.code).sort(), ['EUR', 'XOF']);
     assert.deepEqual(page.errors, []);
   });

@@ -157,7 +157,7 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
     const open = async (selector, label) => { await click(page, selector); await sleep(400); await check(label); };
     await goTab(page, 'tab-todos'); await check('Préparer'); await assertPlusClear(page, 'Préparer');
     await open('#prepare-view [data-act="add"]', 'Ajouter une tâche'); await closeSheets(page);
-    await open('#prepare-view [data-act="toggle-remove"]', 'Retirer des tâches'); await click(page, '#prepare-view [data-act="toggle-remove"]');
+    await open('#prepare-view .c-task [data-act="open"]', 'Feuille d’une tâche'); await closeSheets(page);
     await goTab(page, 'tab-planning'); await check('Programme'); await assertPlusClear(page, 'Programme');
     await click(page, '#plan-past summary').catch(() => {}); await check('Déjà fait');
     await page.evaluate(`[...document.querySelectorAll('#plan-view [data-act="open"]')].find(b => b.textContent.includes('retrouvailles')).click(); true`);
@@ -193,7 +193,8 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
     await go('#create-results button', 'Création, pays');
     await search('create-country', 'République'); await check('Création, pays aux noms longs');
     await go('#create-results button', 'Création, genre');
-    await go('[data-act="type"]', 'Création, quand');
+    await click(page, '[data-act="type"]'); await click(page, '[data-act="type"][data-v="sun"]');
+    await go('#create-types', 'Création, quand');
     await go('#create-view [data-act="range"]', 'Création, dates choisies');
     await go('#create-dates', 'Création, avec qui');
     await go('[data-act="party"]', 'Voyage créé');

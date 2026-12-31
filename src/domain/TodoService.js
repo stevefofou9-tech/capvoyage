@@ -10,9 +10,9 @@ export const VALID_PRIORITIES = ['Haute', 'Moyenne', 'Basse'];
 export class TodoService {
   /**
    * Tâches proposées à la création d'un voyage, selon la destination (REQ-4.1, REQ-4.3).
-   * `key` identifie les tâches dont dépend une alerte. `type` : genre de voyage (REQ-8.7).
+   * `key` identifie les tâches dont dépend une alerte. `types` : genres du voyage (REQ-8.7, 8.11).
    */
-  static createDefaultTodos(country, { days = 0, passports = [], type = null } = {}) {
+  static createDefaultTodos(country, { days = 0, passports = [], types = [] } = {}) {
     const rules = DestinationRules.getRules(country, { days, passports });
     const isCameroon = GeographyData.findCountry(country)?.code === 'CM';
     const todos = [];
@@ -20,16 +20,16 @@ export class TodoService {
       todos.push({ id: generateId(), title, category, priority, status: 'À faire', notes, ...(key ? { key } : {}) });
     };
 
-    // Ce que le genre ajoute, sans doubler ce que la destination demande déjà
-    const lodging = type === 'route' ? 'Réserver le logement de chaque étape' : 'Logement réservé';
+    // Ce que les genres ajoutent, sans doubler ce que la destination demande déjà
+    const lodging = types.includes('route') ? 'Réserver le logement de chaque étape' : 'Logement réservé';
     const addForType = () => {
-      if (type === 'city') add('Autre', 'Moyenne', 'Réserver les visites', 'Les plus demandées se remplissent vite');
-      if (type === 'sun') add('Bagages', 'Moyenne', 'Crème solaire et maillot');
-      if (type === 'hill') {
+      if (types.includes('city')) add('Autre', 'Moyenne', 'Réserver les visites', 'Les plus demandées se remplissent vite');
+      if (types.includes('sun')) add('Bagages', 'Moyenne', 'Crème solaire et maillot');
+      if (types.includes('hill')) {
         add('Bagages', 'Moyenne', 'Chaussures de marche');
         add('Bagages', 'Basse', 'Regarder la météo');
       }
-      if (type === 'family' && !isCameroon) add('Bagages', 'Moyenne', 'Cadeaux pour la famille et les proches');
+      if (types.includes('family') && !isCameroon) add('Bagages', 'Moyenne', 'Cadeaux pour la famille et les proches');
     };
 
     if (rules.zone !== 'autre') {
@@ -62,7 +62,7 @@ export class TodoService {
     }
 
     add('Formalités', 'Haute', 'Billets d’avion aller-retour', 'Garder le PDF sur le téléphone');
-    if (!isCameroon || type === 'route') add('Formalités', 'Moyenne', lodging);
+    if (!isCameroon || types.includes('route')) add('Formalités', 'Moyenne', lodging);
     add('Formalités', 'Moyenne', 'Assurance voyage & assistance rapatriement');
 
     if (rules.yellowFever === 'exigee') {
@@ -107,6 +107,23 @@ export class TodoService {
 
     todos.push(newTodo);
     return newTodo;
+  }
+
+  /**
+   * Change le nom, la note ou l'échéance d'une tâche (REQ-8.14).
+   */
+  static updateTodo(todos, id, { title, notes, dueDate }) {
+    const todo = todos.find(t => t.id === id);
+    if (!todo) {
+      throw new Error(`Tâche introuvable avec l'id : ${id}`);
+    }
+    if (title !== undefined) {
+      if (!title.trim()) throw new Error('Le titre de la tâche est obligatoire');
+      todo.title = title.trim();
+    }
+    if (notes !== undefined) todo.notes = notes.trim();
+    if (dueDate !== undefined) todo.dueDate = dueDate || null;
+    return todo;
   }
 
   /**

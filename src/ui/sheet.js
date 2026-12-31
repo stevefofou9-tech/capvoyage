@@ -266,8 +266,8 @@ let textSheet = null;
 let textAsk = null;
 
 /**
- * @param {object} ask  { title, placeholder, value, ideas, submit, optional, long, type, onDone(texte) }
- * Une proposition touchée répond aussitôt.
+ * @param {object} ask  { title, placeholder, value, ideas, submit, optional, long, type, onDone(texte), picks, onPick(v) }
+ * Une proposition touchée répond aussitôt. `picks` : [{ v, label }], les envies à placer, montrées en premier.
  */
 export function askText(ask) {
   const answer = value => {
@@ -275,7 +275,8 @@ export function askText(ask) {
     if (!text && !textAsk.optional) {
       const error = textSheet.body.querySelector('#ask-error');
       error.hidden = false;
-      error.textContent = textAsk.ideas?.length ? 'Écris quelques mots, ou touche une proposition.' : 'Écris quelques mots.';
+      error.textContent = textAsk.picks?.length ? 'Écris quelques mots, ou touche une envie.'
+        : textAsk.ideas?.length ? 'Écris quelques mots, ou touche une proposition.' : 'Écris quelques mots.';
       textSheet.body.querySelector('#ask-input').focus();
       return;
     }
@@ -285,23 +286,25 @@ export function askText(ask) {
     onDone(text);
   };
   if (!textSheet) {
-    textSheet = createSheet({ id: 'dialog-ask', actions: { idea: v => answer(v), answer: () => answer() } });
+    const pick = v => { const { onPick } = textAsk; ignoreGhostTap(); textSheet.close(); onPick(v); };
+    textSheet = createSheet({ id: 'dialog-ask', actions: { idea: v => answer(v), answer: () => answer(), pick } });
     textSheet.dialog.addEventListener('keydown', e => {
       if (e.key === 'Enter' && e.target.matches('input#ask-input')) { e.preventDefault(); answer(); }
     });
   }
   textAsk = ask;
-  const { title, placeholder = '', value = '', ideas = [], submit = 'Enregistrer', long, type = 'text' } = ask;
+  const { title, placeholder = '', value = '', ideas = [], picks = [], submit = 'Enregistrer', long, type = 'text' } = ask;
   const field = long
     ? `<textarea id="ask-input" rows="4" maxlength="2000" placeholder="${esc(placeholder)}">${esc(value)}</textarea>`
     : `<input id="ask-input" type="${type}" maxlength="200" placeholder="${esc(placeholder)}" autocomplete="off" enterkeyhint="done" value="${esc(value)}">`;
-  textSheet.open(`<h2 class="c-title">${esc(title)}</h2>
+  const picksHtml = picks.length ? `<p class="c-sub">Tes envies</p><div class="c-chips is-wrap c-picks">${picks.map(p => `<button type="button" class="c-chip" data-act="pick" data-v="${esc(p.v)}">${esc(p.label)}</button>`).join('')}</div>` : '';
+  textSheet.open(`<h2 class="c-title">${esc(title)}</h2>${picksHtml}
     <label class="c-field"><span class="sr-only">${esc(title)}</span>${field}</label>
     <p class="c-error" id="ask-error" role="alert" hidden></p>
     ${ideas.length ? `<div class="c-chips is-wrap">${ideas.map(i => `<button type="button" class="c-chip" data-act="idea" data-v="${esc(i)}">${esc(i)}</button>`).join('')}</div>` : ''}
     <button type="button" class="c-btn" id="ask-submit" data-act="answer">${esc(submit)}</button>`, title);
   // Le clavier ne s'ouvre tout seul que s'il n'y a rien à toucher
-  if (!ideas.length) textSheet.body.querySelector('#ask-input').focus();
+  if (!ideas.length && !picks.length) textSheet.body.querySelector('#ask-input').focus();
 }
 
 let dateSheet = null;

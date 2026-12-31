@@ -64,7 +64,8 @@ export function createCreateScreen({ getTrips, show, leave, onCreated, toast }) 
     const track = view.querySelector('.c-track');
     track.setAttribute('aria-label', `Question ${index + 1} sur 4`);
     track.querySelectorAll('i').forEach((el, i) => el.classList.toggle('is-on', i <= index));
-    const chosen = step === 'where' || step === 'country' ? '' : [draft.city, step === 'type' ? Places.far(draft.at) : TYPES.find(t => t[0] === draft.type)?.[2].toLowerCase(),
+    const kinds = new Intl.ListFormat('fr-FR').format(TYPES.filter(t => draft.types?.includes(t[0])).map(t => t[2].toLowerCase()));
+    const chosen = step === 'where' || step === 'country' ? '' : [draft.city, step === 'type' ? Places.far(draft.at) : kinds,
       step === 'who' ? TripDates.span(draft.from, draft.to, today()) : ''].filter(Boolean).join(', ');
     view.querySelector('#create-choice').textContent = chosen;
     // La couleur et le cap sont déjà ceux du futur voyage
@@ -106,9 +107,11 @@ export function createCreateScreen({ getTrips, show, leave, onCreated, toast }) 
 
   // ---------- Quel genre, avec qui ----------
 
-  const tile = (act, chosen) => ([key, name, label, more]) => `<button type="button" class="c-tile" data-act="${act}" data-v="${key}" aria-pressed="${chosen === key}">${icon(name, 32)}<span><b>${label}</b>${more ? `<small>${more}</small>` : ''}</span></button>`;
-  const typeHtml = () => `<div class="c-tiles">${TYPES.map(tile('type', draft.type)).join('')}</div>`;
-  const whoHtml = () => `<div class="c-tiles">${PARTIES.map(tile('party', draft.party)).join('')}</div>
+  const tile = (act, isChosen) => ([key, name, label, more]) => `<button type="button" class="c-tile" data-act="${act}" data-v="${key}" aria-pressed="${isChosen(key)}">${icon(name, 32)}<span><b>${label}</b>${more ? `<small>${more}</small>` : ''}</span></button>`;
+  // Plusieurs genres se cumulent : ville et plage (REQ-8.11)
+  const typeHtml = () => `<div class="c-tiles">${TYPES.map(tile('type', key => !!draft.types?.includes(key))).join('')}</div>
+    <button type="button" class="c-btn" id="create-types" data-act="types" ${draft.types?.length ? '' : 'disabled'}>${draft.types?.length ? 'Continuer' : 'Choisis un genre ou plusieurs'}</button>`;
+  const whoHtml = () => `<div class="c-tiles">${PARTIES.map(tile('party', key => draft.party === key)).join('')}</div>
     <button type="button" class="c-link" data-act="party" data-v="">Je verrai plus tard</button>
     <p class="c-sub">Le budget se fixe quand tu veux, dans le voyage.</p>`;
 
@@ -130,7 +133,7 @@ export function createCreateScreen({ getTrips, show, leave, onCreated, toast }) 
     ignoreGhostTap(); // un double appui ne crée pas deux voyages
     try {
       onCreated(TripService.createTripFromWizard({
-        country: draft.country, mainCity: draft.city, startDate: draft.from, endDate: draft.to, type: draft.type, party: party || undefined, place: draft.at || undefined
+        country: draft.country, mainCity: draft.city, startDate: draft.from, endDate: draft.to, types: draft.types, party: party || undefined, place: draft.at || undefined
       }));
     } catch (err) {
       toast(err.message, { type: 'warning' });
@@ -142,7 +145,12 @@ export function createCreateScreen({ getTrips, show, leave, onCreated, toast }) 
     city: v => chooseCity(...v.split('|')),
     free: () => { draft.city = draft.query.trim().replace(/^./, c => c.toUpperCase()); draft.countryQuery = ''; go('country'); },
     country: v => chooseCity(draft.city, v),
-    type: v => { draft.type = v; go('when'); },
+    type: v => {
+      draft.types = draft.types?.includes(v) ? draft.types.filter(t => t !== v) : [...(draft.types || []), v];
+      draw();
+      body.querySelector(`[data-act="type"][data-v="${v}"]`)?.focus({ preventScroll: true });
+    },
+    types: () => go('when'),
     month: v => { draft.month = shiftMonth(draft.month, Number(v)); draw(); },
     day: v => {
       if (!draft.from || draft.to || v < draft.from) { draft.from = v; draft.to = null; } else draft.to = v;

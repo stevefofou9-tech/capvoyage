@@ -345,3 +345,11 @@ pie title Répartition de l'avancement des phases
 - [x] **Publication B (v2.6)** : accueil, Mon année, création en quatre questions, page des visiteurs, connexion, et « Direction 1 » sur tous les écrans du voyage. Pas en ligne.
 - [ ] **Recette** de la publication B sur Android : REC-39, REC-40 et REC-42.
 - [ ] **Publication C (v3.0)** : thème sombre et finitions.
+
+---
+
+### Phase 22 : Retours sur la v2.6 (🟡 Construite, recette à faire)
+- [x] **Spécification** : [`docs/sdd/09_spec_retours_v2.7.md`](docs/sdd/09_spec_retours_v2.7.md), maquette `prototypes/G-retours.html`, PRD module 11, module de test 30.
+- [x] **Validation** des décisions D1 à D5 (message : carte blanche).
+- [x] **Publication v2.7** : envies, feuille de tâche, note de dépense, genres multiples, messages.
+- [ ] **Recette** sur Android : REC-43 à REC-47.
