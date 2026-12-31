@@ -44,6 +44,9 @@ Décisions complémentaires (commit `259deaf`) :
 13. **La page HTML n'est jamais stockée** (`Cache-Control: no-store`) : c'est elle qui désigne la version à charger.
 14. **La vérification ne dépend pas du Service Worker** et a lieu aussi au démarrage et à la restauration d'un onglet (`pageshow`). Si rien n'est ouvert ni saisi, la page se recharge seule, **une fois par version** (pas de boucle) ; sinon la barre reste affichée. *Étend le point 3.*
 15. **Service Worker** : il revalide aussi les navigations, ne garde qu'une copie par fichier et, hors connexion, retrouve un fichier quel que soit son build.
+16. **Journal des chargements** (`server.js`, production) : pour la page, `/reset`, `app.js` et `/api/version`, une ligne `[web]` dit le build demandé, le build déjà en cache et le type d'appareil (version d'iOS, Android). Ni IP, ni e-mail, ni jeton. Sert à diagnostiquer un appareil resté sur une ancienne version (`TC-PWA-009`, `tests/api/web_log.test.js`).
+
+**Limite connue :** les points 11 à 15 ne protègent qu'une page qui les a déjà chargés. Sans Service Worker, une page antérieure ne demande jamais de mise à jour : il faut la recharger une fois.
 
 ## Alternatives rejetées
 - `Clear-Site-Data` : efface aussi `localStorage`, donc des modifications non synchronisées.

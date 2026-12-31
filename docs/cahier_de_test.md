@@ -550,6 +550,7 @@ Exigences : REQ-6.4, ADR-009. Service Workers réels, Chrome headless (ignoré s
 | `TC-PWA-004` | `/reset?noredirect=1` | SW désinscrit, caches `capvoyage-cache-*` supprimés, `localStorage` **intact** |
 | `TC-PWA-006` | Cache HTTP empoisonné par l'ancienne politique (`max-age=86400`), nouvelle version publiée | Le bug est reproduit (page figée sur l'ancien `app.js`) ; avec le nouveau serveur, **une seule navigation** suffit à charger la nouvelle version ; `localStorage` conservé ; `Clear-Site-Data: "cache"` envoyé une seule fois par navigateur (cookie) et toujours sur `/reset`, jamais de directive `storage` |
 | `TC-PWA-005` | `/api/version` | Identifiant stable, `no-store`, **change** quand un fichier du front change ; `/reset` servi |
+| `TC-PWA-009` | Page, `/api/version` et `app.js` demandés par un iPhone et un Android (`tests/api/web_log.test.js`) | Une ligne par chargement : build demandé, build en cache, appareil ; aucun paramètre de partage ni jeton |
 
 ---
 

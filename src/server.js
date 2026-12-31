@@ -115,6 +115,23 @@ function getBearerToken(req) {
   return authHeader.replace(/^Bearer\s+/i, '').trim();
 }
 
+// Journal des chargements (ADR-009) : quel code un appareil demande, pour diagnostiquer une version bloquée.
+// Jamais d'adresse IP, d'e-mail, de jeton ni de paramètre autre que le build.
+const LOGGED_PATHS = new Set(['/', '/index.html', '/reset', '/app.js', '/api/version']);
+const asBuild = value => (/^[0-9a-f]{10}$/.test(value || '') ? value : '-');
+
+function describeDevice(userAgent = '') {
+  const ios = /(?:iPhone|iPad|iPod).*? OS (\d+)[_.](\d+)/.exec(userAgent);
+  // Sans « Safari » : appli posée sur l'écran d'accueil, ou navigateur intégré à une autre appli
+  if (ios) return `iOS ${ios[1]}.${ios[2]}${/Safari\//.test(userAgent) ? '' : ' sans-Safari'}`;
+  return /Android/.test(userAgent) ? 'Android' : 'autre';
+}
+
+function describeWebRequest(req, url, status) {
+  const cached = /-([0-9a-f]{10})"$/.exec(req.headers['if-none-match'] || '')?.[1];
+  return `[web] ${url.pathname} v=${asBuild(url.searchParams.get('v'))} ${status} en-cache=${cached || '-'} ${describeDevice(req.headers['user-agent'])}`;
+}
+
 /**
  * Crée le serveur HTTP CapVoyage sans l'écouter (ADR-005).
  * @returns {{ server: http.Server, dbService: DbService }}
@@ -130,6 +147,7 @@ export function createServer({
   now = () => Date.now(),
   uiDir = UI_DIR,
   domainDir = DOMAIN_DIR,
+  webLog = isProduction ? line => console.log(line) : null,
   legacyStaticCaching = () => false // tests : rejoue l'ancienne politique de cache pour reproduire l'incident
 } = {}) {
   const dbService = new DbService(dbPath);
@@ -695,6 +713,9 @@ export function createServer({
         url = new URL(`http://localhost${req.url}`);
       } catch (err) {
         throw new HttpError(400, 'Adresse de requête invalide');
+      }
+      if (webLog && req.method === 'GET' && LOGGED_PATHS.has(url.pathname)) {
+        res.on('finish', () => webLog(describeWebRequest(req, url, res.statusCode)));
       }
       if (url.pathname === '/health' || url.pathname.startsWith('/api/')) {
         const handled = await handleApi(req, res, url);
