@@ -10,9 +10,9 @@ export const VALID_PRIORITIES = ['Haute', 'Moyenne', 'Basse'];
 export class TodoService {
   /**
    * Tâches proposées à la création d'un voyage, selon la destination (REQ-4.1, REQ-4.3).
-   * `key` identifie les tâches dont dépend une alerte.
+   * `key` identifie les tâches dont dépend une alerte. `type` : genre de voyage (REQ-8.7).
    */
-  static createDefaultTodos(country, { days = 0, passports = [] } = {}) {
+  static createDefaultTodos(country, { days = 0, passports = [], type = null } = {}) {
     const rules = DestinationRules.getRules(country, { days, passports });
     const isCameroon = GeographyData.findCountry(country)?.code === 'CM';
     const todos = [];
@@ -20,15 +20,28 @@ export class TodoService {
       todos.push({ id: generateId(), title, category, priority, status: 'À faire', notes, ...(key ? { key } : {}) });
     };
 
+    // Ce que le genre ajoute, sans doubler ce que la destination demande déjà
+    const lodging = type === 'route' ? 'Réserver le logement de chaque étape' : 'Logement réservé';
+    const addForType = () => {
+      if (type === 'city') add('Autre', 'Moyenne', 'Réserver les visites', 'Les plus demandées se remplissent vite');
+      if (type === 'sun') add('Bagages', 'Moyenne', 'Crème solaire et maillot');
+      if (type === 'hill') {
+        add('Bagages', 'Moyenne', 'Chaussures de marche');
+        add('Bagages', 'Basse', 'Regarder la météo');
+      }
+      if (type === 'family' && !isCameroon) add('Bagages', 'Moyenne', 'Cadeaux pour la famille et les proches');
+    };
+
     if (rules.zone !== 'autre') {
       if (rules.zone !== 'france') {
         add('Formalités', 'Haute', 'Pièce d’identité en cours de validité', 'Carte d’identité ou passeport, avec le titre de séjour si besoin');
       }
       add('Formalités', 'Haute', 'Billets de transport');
-      add('Formalités', 'Moyenne', 'Logement réservé');
+      add('Formalités', 'Moyenne', lodging);
       if (rules.zone === 'schengen') {
         add('Santé', 'Moyenne', 'Carte européenne d’assurance maladie', 'Gratuite, à demander sur ameli.fr');
       }
+      addForType();
       add('Bagages', 'Moyenne', 'Chargeur et batterie externe');
       return todos;
     }
@@ -49,7 +62,7 @@ export class TodoService {
     }
 
     add('Formalités', 'Haute', 'Billets d’avion aller-retour', 'Garder le PDF sur le téléphone');
-    if (!isCameroon) add('Formalités', 'Moyenne', 'Logement réservé');
+    if (!isCameroon || type === 'route') add('Formalités', 'Moyenne', lodging);
     add('Formalités', 'Moyenne', 'Assurance voyage & assistance rapatriement');
 
     if (rules.yellowFever === 'exigee') {
@@ -65,6 +78,8 @@ export class TodoService {
     if (isCameroon) add('Bagages', 'Moyenne', 'Vêtements légers en coton / lin & tenue de pluie', 'Climat chaud et humide');
     add('Bagages', 'Moyenne', isCameroon ? 'Adaptateur prises universel & batterie externe (Powerbank)' : 'Adaptateur de prise et batterie externe');
     if (isCameroon) add('Bagages', 'Moyenne', 'Cadeaux pour la famille et les amis sur place', 'Chocolats, parfums ou spécialités');
+
+    addForType();
 
     if (rules.cfa) add('Finances', 'Haute', 'Prévoir espèces de réserve (Euros à changer en FCFA)', 'Billets d’euros propres sans déchirure');
     add('Finances', 'Moyenne', isCameroon ? 'Informer sa banque du voyage au Cameroun' : 'Informer sa banque du voyage', 'Éviter le blocage de la carte bancaire');

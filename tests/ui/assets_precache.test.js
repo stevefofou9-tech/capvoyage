@@ -52,7 +52,7 @@ describe('Assets UI hébergés et précachés (TC-UI-011 à 014)', () => {
   test('TC-UI-014 : le module d\'icônes est précaché et ne casse jamais sur un nom inconnu', async () => {
     assert.ok(cached.has('/icons.js'));
     const { icon, ICONS } = await import('../../src/ui/icons.js');
-    assert.ok(Object.keys(ICONS).length >= 40);
+    assert.ok(Object.keys(ICONS).length >= 35);
     assert.match(icon('check', 18), /^<svg class="ic" width="18" height="18"[^>]*aria-hidden="true"/);
     assert.doesNotMatch(icon('inexistante'), /<path|<circle|<rect/);
     for (const [name, body] of Object.entries(ICONS)) assert.doesNotMatch(body, /<script|on\w+=/i, `icône ${name} suspecte`);

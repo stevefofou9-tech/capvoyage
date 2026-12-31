@@ -1,142 +1,79 @@
 // ==========================================================================
-// CAPVOYAGE - APPLICATION CLIENT-SIDE (app.js) V3
-// Planification Jour par Jour & Préparation Sereine de Séjours à l'Étranger
-// Spec-Driven Development • 100% Hors-Ligne • Passwordless & Démo
+// CAPVOYAGE - POINT D'ENTRÉE (app.js)
+// Session, voyages gardés sur l'appareil, synchronisation, et passage d'un écran à l'autre.
 // ==========================================================================
 
 import { BudgetEngine } from '../domain/BudgetEngine.js';
 import { TodoService } from '../domain/TodoService.js';
 import { TripDates } from '../domain/TripDates.js';
 import { TripService } from '../domain/TripService.js';
+import { TripStore } from '../domain/TripStore.js';
 import { AuthService } from '../domain/AuthService.js';
 import { PrepareView } from '../domain/PrepareView.js';
 import { DestinationRules } from '../domain/DestinationRules.js';
-import { COUNTRIES_CATALOG, GeographyData } from '../domain/GeographyData.js';
 import { SyncQueue, SyncStatus } from '../domain/SyncQueue.js';
 import { NowService, getLocalDateTime } from '../domain/NowService.js';
 import { summarizeVersion } from '../domain/VersionSummary.js';
+import { YearView } from '../domain/YearView.js';
 import { icon } from './icons.js';
+import { createLoginScreen } from './account.js';
 import { createBudgetScreen } from './budget.js';
+import { createCreateScreen } from './create.js';
+import { dialHtml, morph } from './dial.js';
+import { createHomeScreen } from './home.js';
 import { createPlanScreen } from './plan.js';
 import { createPrepareScreen } from './prepare.js';
-import { bringToFront, historySettled, openDialog, startHistory } from './sheet.js';
+import { bringToFront, clearPages, esc, historySettled, openDialog, plural, popPage, pushPage, startHistory } from './sheet.js';
 import { createTripScreen } from './trip.js';
 
-const DEMO_TRIP_KEY = 'capvoyage_demo_trip';
+const SESSION_KEY = 'capvoyage_session';
 const PASSPORTS_KEY = 'capvoyage_passports';
-const APP_VERSION = '2.5';
+const LAST_EMAIL_KEY = 'capvoyage_last_email';
+const OPEN_TRIP_KEY = 'capvoyage_open_trip'; // sessionStorage : un rechargement rouvre le même voyage
+const DEMO_TRIP_ID = 'trip-cameroun-seed';
+const APP_VERSION = '2.6';
 const UPDATE_CHECK_MS = 30 * 60 * 1000;
 const SYNC_RETRY_MS = 30000;
 const UNDO_MS = 6000;
+const ENTER_MS = 700;
 
-// État global réactif de l'application
-const state = {
-  session: null,         // { token, email, isDemo }
-  trip: null,            // Données complètes du voyage actif
-  activeTab: 'tab-todos',
-  isReadOnly: false,     // Mode consultation partagée (Lien magique)
-  sharedSections: null,  // Sections visibles en consultation partagée (ADR-006)
-  syncQueue: null,       // File de synchronisation hors-ligne (ADR-003)
-  wizardContactsList: [], // Liste locale des contacts ajoutés pas-à-pas à l'étape 2
-  swRegistration: null,  // Enregistrement du Service Worker (mises à jour, ADR-009)
-  build: null,           // Identifiant de build du front chargé
-  updateAvailable: false, // Une version plus récente est disponible
-  wizardData: {
-    country: 'Cameroun',
-    mainCity: 'Douala',
-    startDate: '',
-    endDate: '',
-    totalBudget: 2500,
-    baseCurrency: 'EUR'
-  }
+// Deux rangements séparés : un visiteur et un compte ne partagent rien sur l'appareil
+const stores = {
+  account: new TripStore({ storage: localStorage, key: 'capvoyage_trips_v1', legacyKey: 'capvoyage_trip_cache' }),
+  demo: new TripStore({ storage: localStorage, key: 'capvoyage_demo_trips_v1', legacyKey: 'capvoyage_demo_trip' })
 };
 
-// Sélecteurs d'éléments DOM
+const state = {
+  session: null,          // { token, email, isDemo }
+  trip: null,             // voyage ouvert
+  view: null,             // visitor, home, year, create, login, app
+  activeTab: 'tab-todos',
+  deleted: [],            // voyages supprimés, encore récupérables
+  loading: false,
+  failed: false,
+  writes: 0,              // compte les enregistrements : une liste demandée avant l'un d'eux est périmée
+  isReadOnly: false,      // lien de partage
+  sharedSections: null,   // sections visibles par ce lien (ADR-006)
+  syncQueue: null,        // envois en attente (ADR-003)
+  swRegistration: null,
+  build: null,
+  updateAvailable: false
+};
+
 const elements = {
-  // 1. Vues Principales
-  viewLanding: document.getElementById('view-landing'),
-  viewWizard: document.getElementById('view-wizard'),
-  viewApp: document.getElementById('view-app'),
-
-  // 2. Landing Page & Navigation Accès
-  btnLandingOpenLogin: document.getElementById('btn-landing-open-login'),
-  btnLandingDemo: document.getElementById('btn-landing-demo'),
-  btnHeroStart: document.getElementById('btn-hero-start'),
-  btnHeroDemo: document.getElementById('btn-hero-demo'),
-
-  // 3. Modale Connexion Passwordless Email
-  dialogLogin: document.getElementById('dialog-login'),
-  loginStepEmail: document.getElementById('login-step-email'),
-  formRequestCode: document.getElementById('form-request-code'),
-  loginEmailInput: document.getElementById('login-email-input'),
-  btnCancelLogin: document.getElementById('btn-cancel-login'),
-  btnCloseLoginDialog: document.getElementById('btn-close-login-dialog'),
-  loginStepCode: document.getElementById('login-step-code'),
-  sentCodeTargetEmail: document.getElementById('sent-code-target-email'),
-  devCodeBanner: document.getElementById('dev-code-banner'),
-  formVerifyCode: document.getElementById('form-verify-code'),
-  loginCodeInput: document.getElementById('login-code-input'),
-  btnBackToEmail: document.getElementById('btn-back-to-email'),
-
-  // 4. Onboarding Express (Wizard V3)
-  btnWizardCancel: document.getElementById('btn-wizard-cancel'),
-  dotStep1: document.getElementById('dot-step-1'),
-  dotStep2: document.getElementById('dot-step-2'),
-  wizardStep1: document.getElementById('wizard-step-1'),
-  tabBtnPopular: document.getElementById('tab-btn-popular'),
-  tabBtnCustom: document.getElementById('tab-btn-custom'),
-  destPopularPane: document.getElementById('dest-popular-pane'),
-  destCustomPane: document.getElementById('dest-custom-pane'),
-  destPopularCards: document.getElementById('dest-popular-cards'),
-  wizCascadingCitiesWrapper: document.getElementById('wiz-cascading-cities-wrapper'),
-  wizCascadingCities: document.getElementById('wiz-cascading-cities'),
-  wizCountryInput: document.getElementById('wiz-country-input'),
-  wizCityInput: document.getElementById('wiz-city-input'),
-  formWizardStep1: document.getElementById('form-wizard-step-1'),
-  wizCountry: document.getElementById('wiz-country'),
-  wizCity: document.getElementById('wiz-city'),
-  wizStartDate: document.getElementById('wiz-start-date'),
-  wizEndDate: document.getElementById('wiz-end-date'),
-  wizBudget: document.getElementById('wiz-budget'),
-  wizCurrency: document.getElementById('wiz-currency'),
-  wizardStep2: document.getElementById('wizard-step-2'),
-  btnWizBack1: document.getElementById('btn-wiz-back-1'),
-  wizContactName: document.getElementById('wiz-contact-name'),
-  wizContactRel: document.getElementById('wiz-contact-rel'),
-  wizContactCity: document.getElementById('wiz-contact-city'),
-  btnWizAddContact: document.getElementById('btn-wiz-add-contact'),
-  wizAddedContactsList: document.getElementById('wiz-added-contacts-list'),
-  wizNoContactsHint: document.getElementById('wiz-no-contacts-hint'),
-  btnWizFinish: document.getElementById('btn-wiz-finish'),
-
-  btnWizardDeleted: document.getElementById('btn-wizard-deleted'),
-
-  // 5. Voyage
   tabButtons: document.querySelectorAll('.c-tab[data-tab]'),
   tabPanes: document.querySelectorAll('.tab-pane'),
-  readonlyBanner: document.getElementById('readonly-banner'),
-
-  // 13. Modale Profil & Multi-Voyages V3
   dialogUserProfile: document.getElementById('dialog-user-profile'),
-  profileEmailDisplay: document.getElementById('profile-email-display'),
-  userTripsList: document.getElementById('user-trips-list'),
-  btnProfileNewTrip: document.getElementById('btn-profile-new-trip'),
-  btnProfileLogout: document.getElementById('btn-profile-logout'),
-  btnCloseProfile: document.getElementById('btn-close-profile'),
-  btnCloseProfileDialog: document.getElementById('btn-close-profile-dialog'),
-
-  // 14 ter. Mises à jour (ADR-009)
   updateBanner: document.getElementById('update-banner'),
-  btnUpdateNow: document.getElementById('btn-update-now'),
-  profileVersionLabel: document.getElementById('profile-version-label'),
-  btnProfileRefresh: document.getElementById('btn-profile-refresh'),
-
+  profileVersionLabel: document.getElementById('profile-version-label')
 };
+
+const store = () => (isAuthenticated() ? stores.account : stores.demo);
 
 // ==========================================================================
 // SYSTÈME DE TOASTS & ACCESSIBILITÉ DES DIALOGUES (WCAG CONFORME)
 // ==========================================================================
-const screens = {};           // { budget, prepare, plan, trip }
+const screens = {};           // { home, create, login, trip, prepare, plan, budget }
 let lastFocusedElement = null;
 
 export function showToast(message, options = {}) {
@@ -201,7 +138,7 @@ export function closeAccessibleDialog(dialogElement) {
 }
 
 // ==========================================================================
-// CYCLE DE VIE & NAVIGATION DES ÉCRANS (Landing / Wizard / App)
+// OUVERTURE
 // ==========================================================================
 
 /** Remplace chaque <span data-icon="nom"> du HTML statique par l'icône SVG correspondante. */
@@ -212,24 +149,23 @@ function hydrateIcons(root = document) {
 }
 
 async function initApp() {
+  state.reopen = sessionStorage.getItem(OPEN_TRIP_KEY);
   hydrateIcons();
   setupEventListeners();
   initSyncQueue();
   createScreens();
   startHistory();
   setInterval(renderClock, 60000);
+  document.getElementById('visitor-dial').outerHTML = dialHtml([4.05, 9.7]);
+  const appHeader = document.getElementById('trip-header');
+  addEventListener('scroll', () => appHeader.classList.toggle('is-stuck', scrollY > 4), { passive: true });
 
   // 1. Vérification de la session en cache local (Device-first)
-  const cachedSession = localStorage.getItem('capvoyage_session');
-  if (cachedSession) {
-    try {
-      const parsed = JSON.parse(cachedSession);
-      if (parsed && (parsed.isDemo || parsed.token || parsed.email)) {
-        state.session = parsed;
-      }
-    } catch (e) {
-      console.warn('Session locale non valide');
-    }
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SESSION_KEY));
+    if (parsed && (parsed.isDemo || parsed.token || parsed.email)) state.session = parsed;
+  } catch (e) {
+    console.warn('Session locale non valide');
   }
 
   // 2. Détection du mode Partage en Lecture Seule (?share=token)
@@ -238,10 +174,8 @@ async function initApp() {
   if (shareToken) {
     state.isReadOnly = true;
     document.body.classList.add('mode-readonly');
-    if (elements.readonlyBanner) {
-      elements.readonlyBanner.hidden = false;
-    }
-    await enterAppView();
+    document.getElementById('readonly-banner').hidden = false;
+    await openSharedTrip(shareToken);
     registerServiceWorker();
     return;
   }
@@ -254,12 +188,9 @@ async function initApp() {
     }
   } catch (e) { /* stockage indisponible */ }
 
-  // 3. Si aucune session, afficher la Landing Page
-  if (!state.session) {
-    showLandingView();
-  } else {
-    await enterAppView();
-  }
+  // 3. Les voyages, ou la page des visiteurs
+  if (state.session) enterHome();
+  else show('visitor');
 
   // 4. Enregistrement PWA (Service Worker)
   registerServiceWorker();
@@ -303,8 +234,8 @@ function registerServiceWorker() {
   setInterval(() => checkForUpdate(), UPDATE_CHECK_MS);
   checkForUpdate();
 
-  if (elements.btnUpdateNow) elements.btnUpdateNow.addEventListener('click', () => applyUpdate());
-  if (elements.btnProfileRefresh) elements.btnProfileRefresh.addEventListener('click', () => hardRefresh());
+  document.getElementById('btn-update-now').addEventListener('click', () => applyUpdate());
+  document.getElementById('btn-profile-refresh').addEventListener('click', () => hardRefresh());
 }
 
 function renderVersionLabels() {
@@ -345,7 +276,8 @@ function isIdleForReload() {
   const active = document.activeElement;
   const typing = active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
   const pending = state.syncQueue && state.syncQueue.getStatus() === SyncStatus.PENDING;
-  return !document.querySelector('dialog[open]') && !typing && !pending;
+  const asking = ['create', 'login'].includes(state.view);
+  return !document.querySelector('dialog[open]') && !typing && !pending && !asking;
 }
 
 // Termine la synchro en attente (3 s au plus) avant de recharger : aucune modification perdue
@@ -366,229 +298,73 @@ async function applyUpdate() {
 // du navigateur (Clear-Site-Data: "cache"), sans jamais toucher au localStorage (ADR-009)
 async function hardRefresh() {
   if (!navigator.onLine) {
-    showToast("Connectez-vous à Internet pour actualiser l'application.", { type: 'warning' });
+    showToast("Connecte-toi à Internet pour actualiser l'application.", { type: 'warning' });
     return;
   }
   await flushBeforeReload();
   window.location.assign('/reset');
 }
 
-function showLandingView() {
-  elements.viewLanding.classList.add('active');
-  elements.viewWizard.classList.remove('active');
-  elements.viewApp.classList.remove('active');
+// ==========================================================================
+// PASSER D'UN ÉCRAN À L'AUTRE
+// ==========================================================================
 
-  // Ajustement dynamique des boutons d'appel à l'action si déjà connecté
-  if (state.session) {
-    elements.btnLandingOpenLogin.textContent = 'Mon voyage';
-    elements.btnLandingOpenLogin.onclick = () => enterAppView();
-    elements.btnHeroStart.textContent = 'Reprendre mon voyage';
-    elements.btnHeroStart.onclick = () => enterAppView();
-  } else {
-    elements.btnLandingOpenLogin.textContent = 'Se Connecter';
-    elements.btnLandingOpenLogin.onclick = () => openLoginModal();
-    elements.btnHeroStart.textContent = 'Commencer mon voyage';
-    elements.btnHeroStart.onclick = () => openLoginModal();
-  }
+const VIEWS = ['visitor', 'home', 'year', 'create', 'login', 'app'];
+const renderers = { home: () => screens.home.render(), year: () => screens.home.renderYear(), app: () => renderAll() };
+
+function show(name) {
+  const changed = state.view !== name;
+  state.view = name;
+  VIEWS.forEach(v => document.getElementById(`view-${v}`).classList.toggle('active', v === name));
+  if (name !== 'app') sessionStorage.removeItem(OPEN_TRIP_KEY);
+  renderers[name]?.();
+  if (changed) scrollTo(0, 0);
+  paintStatusBar();
 }
 
-function showWizardView() {
-  elements.viewLanding.classList.remove('active');
-  elements.viewApp.classList.remove('active');
-  elements.viewWizard.classList.add('active');
-
-  // Réinitialisation du Wizard à l'Étape 1
-  setWizardStep(1);
-
-  // Initialisation de la sélection visuelle de destination
-  initDestinationSelector();
-
-  // Réinitialisation de la liste des contacts unitaires (Étape 2)
-  state.wizardContactsList = [];
-  renderWizardContactsList();
-
-  // Valeurs par défaut pratiques : jamais de dates déjà passées (départ dans 30 jours, 3 semaines)
-  const today = getLocalDateTime().date;
-  if (!state.wizardData.startDate || state.wizardData.startDate < today) {
-    state.wizardData.startDate = addDays(today, 30);
-    state.wizardData.endDate = addDays(today, 50);
-  }
-  elements.wizStartDate.value = state.wizardData.startDate;
-  elements.wizEndDate.value = state.wizardData.endDate;
-  elements.wizBudget.value = state.wizardData.totalBudget || 2500;
-  updateWizardCurrencies(state.wizardData.baseCurrency);
-
-  // Plus aucun voyage : le seul chemin vers ceux qu'on a supprimés passe par ici
-  elements.btnWizardDeleted.hidden = true;
-  if (isAuthenticated() && !state.trip) {
-    callApi('GET', '/api/user/trips').then(({ deleted }) => { elements.btnWizardDeleted.hidden = !deleted.length; }).catch(() => {});
-  }
+/** La barre d'état du téléphone prolonge la couleur du haut de l'écran. */
+function paintStatusBar() {
+  const top = document.querySelector('.view-screen.active :is(.c-cover, .c-visitor)');
+  const plain = getComputedStyle(document.body).backgroundColor;
+  document.querySelector('meta[name="theme-color"]').content = top && state.view !== 'home' ? getComputedStyle(top).backgroundColor : plain;
 }
 
-// Remplit un choix de devise ; le champ disparaît quand il n'y a rien à choisir (REQ-5.6)
-function fillCurrencySelect(select, currencies, selectedCode) {
-  select.innerHTML = currencies
-    .map(c => `<option value="${c.code}">${escapeHtml(c.name)} (${escapeHtml(c.symbol)})</option>`).join('');
-  select.value = currencies.some(c => c.code === selectedCode) ? selectedCode : 'EUR';
-  select.closest('.form-group').style.display = currencies.length > 1 ? '' : 'none';
-}
-
-// Assistant : l'euro et la devise du pays choisi
-function updateWizardCurrencies(selectedCode = elements.wizCurrency.value) {
-  const destination = { country: elements.wizCountry.value, baseCurrency: 'EUR' };
-  fillCurrencySelect(elements.wizCurrency, BudgetEngine.getSelectableCurrencies(destination), selectedCode);
-  updateWizardBudgetLabel();
-}
-
-// Le libellé du budget suit la devise choisie (le budget n'est plus implicitement en euros)
-function updateWizardBudgetLabel() {
-  const code = elements.wizCurrency.value || 'EUR';
-  const sym = BudgetEngine.findCurrency(code)?.symbol || code;
-  document.getElementById('wiz-budget-label').textContent = `Budget prévisionnel global (${sym}) *`;
-}
-
-// --------------------------------------------------------------------------
-// Destinations Populaires & Cascade Dynamique Pays -> Villes (V3)
-// --------------------------------------------------------------------------
-function initDestinationSelector() {
-  if (!elements.destPopularCards) return;
-  elements.destPopularCards.innerHTML = '';
-
-  COUNTRIES_CATALOG.forEach(country => {
-    const card = document.createElement('div');
-    card.className = 'dest-card';
-    card.dataset.country = country.name;
-    card.innerHTML = `
-      <span class="dest-card-flag">${country.code || country.name.slice(0, 2).toUpperCase()}</span>
-      <span class="dest-card-name">${country.name}</span>
-    `;
-
-    card.addEventListener('click', () => {
-      selectDestinationCountry(country);
-    });
-
-    elements.destPopularCards.appendChild(card);
-  });
-
-  // Sélection initiale par défaut (Cameroun ou existant)
-  const defaultCountry = COUNTRIES_CATALOG.find(c => c.name === (state.wizardData.country || 'Cameroun')) || COUNTRIES_CATALOG[0];
-  if (defaultCountry) {
-    selectDestinationCountry(defaultCountry);
-  }
-}
-
-function selectDestinationCountry(country) {
-  if (elements.destPopularCards) {
-    elements.destPopularCards.querySelectorAll('.dest-card').forEach(c => {
-      c.classList.toggle('selected', c.dataset.country === country.name);
-    });
-  }
-
-  // Synchronisation des champs
-  elements.wizCountry.value = country.name;
-  if (elements.wizCountryInput) elements.wizCountryInput.value = country.name;
-  updateWizardCurrencies();
-
-  // Cascade animée des villes
-  renderCascadingCities(country);
-}
-
-function renderCascadingCities(country) {
-  if (!elements.wizCascadingCitiesWrapper || !elements.wizCascadingCities) return;
-  elements.wizCascadingCities.innerHTML = '';
-  elements.wizCascadingCitiesWrapper.style.display = 'block';
-
-  const cities = country.cities || [];
-  cities.forEach((city, idx) => {
-    const chip = document.createElement('button');
-    chip.type = 'button';
-    chip.className = 'cascading-city-chip';
-    chip.style.animationDelay = `${idx * 30}ms`;
-    chip.textContent = city;
-    chip.dataset.city = city;
-
-    chip.addEventListener('click', () => {
-      selectCity(city);
-    });
-
-    elements.wizCascadingCities.appendChild(chip);
-  });
-
-  // Sélection par défaut de la première ville
-  const targetCity = (state.wizardData.mainCity && cities.includes(state.wizardData.mainCity)) ? state.wizardData.mainCity : cities[0];
-  if (targetCity) {
-    selectCity(targetCity);
-  }
-}
-
-function selectCity(cityName) {
-  if (elements.wizCascadingCities) {
-    elements.wizCascadingCities.querySelectorAll('.cascading-city-chip').forEach(c => {
-      c.classList.toggle('selected', c.dataset.city === cityName);
-    });
-  }
-  elements.wizCity.value = cityName;
-  if (elements.wizCityInput) elements.wizCityInput.value = cityName;
-  if (elements.wizContactCity) elements.wizContactCity.value = cityName;
-}
-
-// --------------------------------------------------------------------------
-// Contacts Multiples avec Validation Unitaire (Étape 2)
-// --------------------------------------------------------------------------
-function renderWizardContactsList() {
-  if (!elements.wizAddedContactsList) return;
-  elements.wizAddedContactsList.innerHTML = '';
-
-  const contacts = state.wizardContactsList || [];
-
-  if (contacts.length === 0) {
-    if (elements.wizNoContactsHint) elements.wizAddedContactsList.appendChild(elements.wizNoContactsHint);
-    return;
-  }
-
-  contacts.forEach((c, index) => {
-    const chip = document.createElement('div');
-    chip.className = 'wiz-contact-chip';
-    chip.innerHTML = `
-      <span>${escapeHtml(c.name)}</span>
-      <span class="chip-rel">${escapeHtml(c.relationship || 'Proche')}</span>
-      ${c.city ? `<span class="chip-rel">${escapeHtml(c.city)}</span>` : ''}
-      <button type="button" class="chip-del" title="Retirer ce contact">&times;</button>
-    `;
-
-    chip.querySelector('.chip-del').addEventListener('click', () => {
-      state.wizardContactsList.splice(index, 1);
-      renderWizardContactsList();
-    });
-
-    elements.wizAddedContactsList.appendChild(chip);
-  });
-}
-
-function setWizardStep(stepNumber) {
-  // Panes
-  elements.wizardStep1.classList.toggle('active', stepNumber === 1);
-  elements.wizardStep2.classList.toggle('active', stepNumber === 2);
-
-  // Indicateurs de progression
-  elements.dotStep1.classList.toggle('active', stepNumber >= 1);
-  elements.dotStep2.classList.toggle('active', stepNumber >= 2);
-}
-
-async function enterAppView() {
-  elements.viewLanding.classList.remove('active');
-  elements.viewWizard.classList.remove('active');
-  elements.viewApp.classList.add('active');
-
-  const demoBanner = document.getElementById('demo-exit-banner');
-  if (demoBanner) demoBanner.hidden = isAuthenticated() || state.isReadOnly;
-
-  await loadTripData();
-  if (state.trip && !state.isReadOnly) switchTab(homeTab());
-  renderAll();
-  // Lien qui ne partage que « Avec qui » : rien d'autre à montrer
-  if (state.trip && screens.trip.showsSharedPeople() && state.sharedSections.length === 1) screens.trip.openPeople();
+function enterHome() {
+  show('home');
+  const open = state.reopen;
+  state.reopen = null;
+  if (open && store().get(open)) openTrip(open);
+  refreshTrips();
   syncPassports();
+}
+
+/** Ouvre un voyage gardé sur l'appareil. Le retour ramène d'où l'on vient. */
+function openTrip(id, { card = null, tab = null } = {}) {
+  const trip = store().get(id);
+  if (!trip) return;
+  const from = state.view === 'year' ? 'year' : 'home';
+  if (state.view === 'create') clearPages();
+  if (state.view !== 'app') pushPage(() => show(from));
+  state.trip = trip;
+  morph(card, () => {
+    switchTab(tab || homeTab());
+    show('app');
+    enterAnimation(document.getElementById('view-app'), 'is-opening');
+  }, () => document.querySelector('.tab-pane.active .c-cover'));
+  sessionStorage.setItem(OPEN_TRIP_KEY, id);
+  openConflictDialog();
+}
+
+function enterAnimation(el, name) {
+  el.classList.add(name);
+  setTimeout(() => el.classList.remove(name), ENTER_MS);
+}
+
+/** Le voyage ouvert n'est plus là : retour à la liste. */
+function leaveTrip() {
+  state.trip = null;
+  clearPages();
+  show(state.session ? 'home' : 'visitor');
 }
 
 /** Avant le départ, on prépare ; ensuite, on dépense. */
@@ -680,6 +456,7 @@ function renderPassports() {
 class SessionExpiredError extends Error {}
 
 function initSyncQueue() {
+  const keep = trip => { state.writes++; stores.account.put(trip); if (state.trip?.id === trip.id) state.trip = trip; };
   state.syncQueue = new SyncQueue({
     storage: localStorage,
     transport: async (trip, baseVersion) => {
@@ -693,32 +470,29 @@ function initSyncQueue() {
       if (res.status === 409) return { status: 'conflict', trip: data.trip };
       if (res.status === 401) throw new SessionExpiredError(data.error);
       if (res.status === 410) return { status: 'gone' };
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      // Refus définitif (voyage d'une autre personne, contenu invalide) : ne pas bloquer les autres envois
+      if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { refused: res.status >= 400 && res.status < 500 && res.status !== 429 });
       return { status: 'ok', trip: data.trip };
     },
     onStatus: renderSyncIndicator,
     onError: (err) => {
       if (err instanceof SessionExpiredError) handleSessionExpired();
+      else if (err.refused) say(`Ce voyage reste sur ton téléphone, le compte l'a refusé : ${err.message}`, { type: 'warning', duration: 10000 });
     },
     onSaved: (serverTrip) => {
-      if (state.trip && state.trip.id === serverTrip.id) {
-        state.trip.version = serverTrip.version;
-        state.trip.sharing = serverTrip.sharing;
-        localStorage.setItem('capvoyage_trip_cache', JSON.stringify(state.trip));
-      }
+      const trip = stores.account.get(serverTrip.id);
+      if (trip) keep(Object.assign(trip, { version: serverTrip.version, sharing: serverTrip.sharing }));
     },
     onGone: (tripId) => {
-      say('Ce voyage a été supprimé sur un autre appareil. Tu le retrouves dans « Mes voyages ».', { duration: 10000 });
-      if (state.trip?.id !== tripId) return;
-      forgetTrip();
-      enterAppView();
+      say('Ce voyage a été supprimé sur un autre appareil. Tu peux le récupérer en bas de tes voyages.', { duration: 10000 });
+      state.writes++;
+      stores.account.remove(tripId);
+      if (state.trip?.id === tripId) leaveTrip();
+      refreshTrips();
     },
     onConflict: (serverTrip) => {
-      if (state.trip && state.trip.id === serverTrip.id) {
-        state.trip = serverTrip;
-        localStorage.setItem('capvoyage_trip_cache', JSON.stringify(serverTrip));
-        renderAll();
-      }
+      keep(serverTrip);
+      renderCurrent();
       openConflictDialog();
     }
   });
@@ -754,7 +528,8 @@ function describeVersion(summary) {
 }
 
 function openConflictDialog() {
-  const local = state.trip && state.syncQueue.getConflict(state.trip.id);
+  // Seulement dans le voyage concerné : l'accueil le signale sur sa carte
+  const local = state.view === 'app' && state.trip && state.syncQueue.getConflict(state.trip.id);
   const dialog = document.getElementById('dialog-sync-conflict');
   if (!local || dialog.open) return;
   const server = summarizeVersion(state.trip);
@@ -772,7 +547,8 @@ function keepLocalVersion() {
   const local = state.syncQueue.restoreConflict(id, version);
   if (!local) return;
   state.trip = { ...local, version };
-  localStorage.setItem('capvoyage_trip_cache', JSON.stringify(state.trip));
+  state.writes++;
+  stores.account.put(state.trip);
   renderAll();
   flushSync();
 }
@@ -795,7 +571,7 @@ async function openHistoryDialog() {
     card.className = 'version-card';
     card.innerHTML = `
       <h4>${v.kind === 'refusee' ? 'Copie non retenue' : 'Ancienne version'}</h4>
-      <p class="subtitle">${escapeHtml(describeVersion(v.summary))}</p>
+      <p class="subtitle">${esc(describeVersion(v.summary))}</p>
       <button type="button" class="btn btn-secondary">Restaurer</button>
     `;
     card.querySelector('button').addEventListener('click', () => restoreFromHistory(v.id));
@@ -819,7 +595,8 @@ async function restoreFromHistory(historyId) {
   const { trip } = await res.json();
   state.syncQueue.dismissConflict(trip.id);
   state.trip = trip;
-  localStorage.setItem('capvoyage_trip_cache', JSON.stringify(trip));
+  state.writes++;
+  stores.account.put(trip);
   closeAccessibleDialog(document.getElementById('dialog-history'));
   renderAll();
   showToast('Version restaurée.', { type: 'success' });
@@ -836,7 +613,6 @@ function setupVersionDialogs() {
     keepLocalVersion();
   });
   document.getElementById('btn-conflict-later').addEventListener('click', () => closeAccessibleDialog(conflict));
-  document.getElementById('btn-profile-history').addEventListener('click', openHistoryDialog);
   document.getElementById('btn-close-history').addEventListener('click', () => closeAccessibleDialog(document.getElementById('dialog-history')));
 }
 
@@ -858,112 +634,67 @@ function renderSyncIndicator(status) {
 }
 
 function handleSessionExpired() {
-  showToast('Votre session a expiré : reconnectez-vous pour synchroniser vos modifications.', { type: 'warning', duration: 8000 });
+  say('Ta session a expiré. Reconnecte-toi : tes modifications partiront ensuite.', { type: 'warning', duration: 8000 });
+  localStorage.setItem(LAST_EMAIL_KEY, state.session?.email || '');
   state.session = null;
-  localStorage.removeItem('capvoyage_session');
-  showLandingView();
+  localStorage.removeItem(SESSION_KEY);
+  if (state.view !== 'login') leaveTrip();
 }
 
-async function loadTripData() {
-  const urlParams = new URLSearchParams(window.location.search);
-  const shareParam = urlParams.get('share');
-
-  // 1. Consultation partagée : vue filtrée par le serveur, en lecture seule
-  if (shareParam) {
-    const res = await fetch(`/api/trip?share=${encodeURIComponent(shareParam)}`).catch(() => null);
-    const data = res ? await res.json().catch(() => ({})) : {};
-    if (!res || !res.ok) {
-      state.trip = null;
-      showShareUnavailable(data.error || "Ce lien de partage n'est plus actif");
-      return;
-    }
-    state.trip = {
-      days: [], todos: [], contacts: [], expenses: [],
-      currencies: JSON.parse(JSON.stringify(BudgetEngine.getSupportedCurrencies())),
-      totalBudget: 0, baseCurrency: 'EUR',
-      ...data
-    };
-    state.sharedSections = data.sharedSections || [];
-    applySharedSectionsVisibility();
+/** Lien de partage : vue filtrée par le serveur, en lecture seule. */
+async function openSharedTrip(token) {
+  const res = await fetch(`/api/trip?share=${encodeURIComponent(token)}`).catch(() => null);
+  const data = res ? await res.json().catch(() => ({})) : {};
+  if (!res || !res.ok) {
+    showShareUnavailable(data.error || "Ce lien de partage n'est plus actif");
     return;
   }
+  state.trip = {
+    days: [], todos: [], contacts: [], expenses: [],
+    currencies: JSON.parse(JSON.stringify(BudgetEngine.getSupportedCurrencies())),
+    totalBudget: 0, baseCurrency: 'EUR',
+    ...data
+  };
+  state.sharedSections = data.sharedSections || [];
+  applySharedSectionsVisibility();
+  show('app');
+  enterAnimation(document.getElementById('view-app'), 'is-opening');
+  // Lien qui ne partage que « Avec qui » : rien d'autre à montrer
+  if (screens.trip.showsSharedPeople() && state.sharedSections.length === 1) screens.trip.openPeople();
+}
 
-  // 2. Démo : copie locale propre à ce navigateur, jamais envoyée au serveur (REQ-SEC-3)
-  if (!isAuthenticated()) {
-    const localDemo = readJsonStorage(DEMO_TRIP_KEY);
-    if (localDemo) {
-      state.trip = localDemo;
-      return;
-    }
-    try {
-      const res = await fetch('/api/trip');
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      state.trip = await res.json();
-    } catch (err) {
-      state.trip = TripService.createTrip({ country: 'Cameroun', startDate: '2026-11-01', endDate: '2026-11-21', totalBudget: 2500 });
-      state.trip.todos = TodoService.createDefaultTodos('Cameroun');
-    }
-    localStorage.setItem(DEMO_TRIP_KEY, JSON.stringify(state.trip));
-    return;
-  }
-
-  // 3. Compte connecté : envoyer d'abord les modifications en attente, puis lire le serveur
+/** Envoie ce qui attend, puis relit tous les voyages du compte. L'écran montre déjà ceux de l'appareil. */
+async function refreshTrips() {
+  if (!isAuthenticated()) return;
+  state.loading = !stores.account.list().length;
+  if (state.loading) renderCurrent();
   await flushSync();
   if (!isAuthenticated()) return;
-  const cached = readJsonStorage('capvoyage_trip_cache');
-  if (cached && state.syncQueue.hasPending(cached.id)) {
-    // Toujours hors-ligne : la copie locale est la plus récente
-    state.trip = cached;
-    return;
+  const { writes } = state;
+  const res = await fetch('/api/user/trips', { headers: authHeaders() }).catch(() => null);
+  const data = res?.ok ? await res.json().catch(() => null) : null;
+  if (res?.status === 401) { state.loading = false; handleSessionExpired(); return; }
+  if (!isAuthenticated()) return;
+  if (data && writes !== state.writes) { refreshTrips(); return; } // une modification a eu lieu pendant la lecture
+  state.loading = false;
+  state.failed = !data;
+  if (data) {
+    stores.account.replace(data.trips.map(t => t.trip), id => state.syncQueue.hasPending(id));
+    state.deleted = data.deleted;
+    if (state.trip) state.trip = stores.account.get(state.trip.id);
+    if (!state.trip && state.view === 'app') { leaveTrip(); return; }
   }
-
-  try {
-    const res = await fetch('/api/trip', { headers: authHeaders() });
-    if (res.status === 401) {
-      handleSessionExpired();
-      return;
-    }
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-
-    // Si le compte authentifié n'a encore aucun voyage configuré, le guider vers le Wizard
-    if (data.hasTrip === false) {
-      state.trip = null;
-      localStorage.removeItem('capvoyage_trip_cache');
-      showWizardView();
-      return;
-    }
-
-    state.trip = data;
-    localStorage.setItem('capvoyage_trip_cache', JSON.stringify(data));
-    // Un conflit détecté au démarrage se tranche une fois le voyage chargé
-    openConflictDialog();
-  } catch (err) {
-    console.warn('Serveur distant non joignable, récupération depuis le stockage hors-ligne...', err);
-    if (cached) {
-      state.trip = cached;
-    } else {
-      // Utilisateur connecté sans aucun cache : ouvrir l'assistant
-      showWizardView();
-    }
-  }
+  renderCurrent();
+  openConflictDialog();
 }
 
-async function saveTripData() {
+function saveTripData() {
   if (!state.trip || state.isReadOnly) return;
-
-  // Démo : uniquement sur cet appareil
-  if (!isAuthenticated()) {
-    localStorage.setItem(DEMO_TRIP_KEY, JSON.stringify(state.trip));
-    return;
-  }
-
-  // 1. Sauvegarde instantanée dans le cache local (Offline-first)
-  localStorage.setItem('capvoyage_trip_cache', JSON.stringify(state.trip));
-
-  // 2. Mise en file puis synchronisation (rejouée automatiquement si hors-ligne)
-  state.syncQueue.enqueue(state.trip, state.trip.version || 1);
-  await flushSync();
+  state.writes++;
+  if (!store().put(state.trip)) say('Le stockage du téléphone est plein : garde l’application ouverte jusqu’à l’envoi.', { type: 'warning', duration: 10000 });
+  if (!isAuthenticated()) return; // démo : uniquement sur cet appareil (REQ-SEC-3)
+  state.syncQueue.enqueue(state.trip, state.trip.version ?? 1);
+  flushSync();
 }
 
 // ==========================================================================
@@ -972,19 +703,50 @@ async function saveTripData() {
 
 function createScreens() {
   const common = { getTrip: () => state.trip, isReadOnly: () => state.isReadOnly, change, undoable };
-  screens.budget = createBudgetScreen({ ...common, save: saveTripData, showBudgetTab: () => switchTab('tab-budget'), toast: say });
+  const colorOf = trip => YearView.colors(store().list()).get(trip.id) ?? TripDates.colorIndex(trip);
+  screens.budget = createBudgetScreen({ ...common, save: saveTripData, showBudgetTab, toast: say });
   screens.trip = createTripScreen({
     ...common,
+    colorOf,
     isAuthenticated,
     sharedSections: () => state.sharedSections,
-    go: { openTrips, openBudget: () => screens.budget.openBudget(), openShare: openShareDialog, deleteTrip: deleteCurrentTrip }
+    go: { leave: leaveByButton, openBudget: () => screens.budget.openBudget(), openShare: openShareDialog, openHistory: openHistoryDialog, deleteTrip: deleteCurrentTrip }
   });
+  screens.home = createHomeScreen({
+    getTrips: () => store().list(),
+    getDeleted: () => (isAuthenticated() ? state.deleted : []),
+    getState: () => ({ loading: state.loading, failed: state.failed, demo: !isAuthenticated() }),
+    hasConflict: id => isAuthenticated() && !!state.syncQueue.getConflict(id),
+    go: {
+      open: (id, card) => openTrip(id, { card }),
+      create: () => screens.create.open(),
+      expense: id => { state.trip = store().get(id); screens.budget.openEntry(); },
+      year: () => { pushPage(() => show('home')); show('year'); },
+      back: popPage,
+      account: openAccount,
+      signUp: () => screens.login.open(),
+      undelete: undeleteTrip,
+      retry: refreshTrips
+    }
+  });
+  const leaveQuestions = () => show(state.session ? 'home' : 'visitor');
+  screens.create = createCreateScreen({ getTrips: () => store().list(), show: () => show('create'), leave: leaveQuestions, onCreated: addTrip, toast: say });
+  screens.login = createLoginScreen({ show: () => show('login'), leave: leaveQuestions, onSignedIn: signIn });
   screens.prepare = createPrepareScreen({ ...common, getPassports, notePrice: named => screens.budget.openEntry(named) });
   screens.plan = createPlanScreen({ ...common, openContact: screens.trip.openContact });
 }
 
+const renderCurrent = () => renderers[state.view]?.();
+
+/** Une dépense notée depuis l'accueil ouvre le voyage sur son budget. */
+function showBudgetTab() {
+  if (state.view === 'app') switchTab('tab-budget');
+  else openTrip(state.trip.id, { tab: 'tab-budget' });
+}
+
 function renderAll() {
   if (!state.trip) return;
+  document.getElementById('demo-exit-banner').hidden = isAuthenticated() || state.isReadOnly;
   renderClock();
   screens.budget.render();
   if (state.syncQueue) renderSyncIndicator(state.syncQueue.getStatus());
@@ -992,7 +754,8 @@ function renderAll() {
 
 /** Ce qui dépend de l'heure : relu chaque minute, redessiné seulement si le texte a changé. */
 function renderClock() {
-  if (!state.trip) return;
+  if (state.view === 'home') screens.home.render();
+  if (!state.trip || state.view !== 'app') return;
   screens.trip.render();
   screens.prepare.render();
   screens.plan.render();
@@ -1003,7 +766,7 @@ function change(fn) {
   if (!state.trip || state.isReadOnly) return;
   fn(state.trip);
   saveTripData();
-  renderAll();
+  renderCurrent();
 }
 
 let message = null; // un seul message à la fois : « Annuler » vise toujours la dernière action
@@ -1060,290 +823,81 @@ function setupEventListeners() {
     });
   });
 
-  // 1. Navigation Landing & Authentification Passwordless
-  elements.btnLandingDemo.addEventListener('click', () => enterDemoMode());
-  elements.btnHeroDemo.addEventListener('click', () => enterDemoMode());
-
-  elements.btnCloseLoginDialog.addEventListener('click', () => elements.dialogLogin.close());
-  elements.btnCancelLogin.addEventListener('click', () => elements.dialogLogin.close());
-
-  // Demande de Code par Email
-  elements.formRequestCode.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = elements.loginEmailInput.value.trim();
-    if (!email) return;
-
-    try {
-      const res = await fetch('/api/auth/request-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erreur lors de la demande de code');
-
-      // Affichage de l'étape de validation du code
-      elements.loginStepEmail.style.display = 'none';
-      elements.loginStepCode.style.display = 'block';
-      elements.sentCodeTargetEmail.textContent = email;
-
-      if (data.devCode) {
-        elements.devCodeBanner.style.display = 'block';
-        elements.devCodeBanner.innerHTML = `<strong>Code de test : ${data.devCode}</strong> (pré-rempli automatiquement)`;
-        elements.loginCodeInput.value = data.devCode;
-      } else {
-        elements.devCodeBanner.style.display = 'none';
-        elements.loginCodeInput.value = '';
-      }
-    } catch (err) {
-      showToast(`Erreur : ${err.message}`, { type: 'danger' });
-    }
-  });
-
-  elements.btnBackToEmail.addEventListener('click', () => {
-    elements.loginStepCode.style.display = 'none';
-    elements.loginStepEmail.style.display = 'block';
-  });
-
-  // Validation du Code & Connexion
-  elements.formVerifyCode.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const email = elements.sentCodeTargetEmail.textContent.trim();
-    const code = elements.loginCodeInput.value.trim();
-
-    try {
-      const res = await fetch('/api/auth/verify-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Code incorrect');
-
-      state.session = {
-        token: data.token,
-        email: data.email || data.user?.email || email,
-        isDemo: false
-      };
-      localStorage.setItem('capvoyage_session', JSON.stringify(state.session));
-      // Nettoyer l'ancien cache local pour charger le vrai voyage de ce compte
-      localStorage.removeItem('capvoyage_trip_cache');
-      closeAccessibleDialog(elements.dialogLogin);
-
-      // Si nouvel utilisateur ou aucun voyage configuré pour ce compte : aller à la config (Wizard)
-      if (data.isNewUser || !data.hasTrip) {
-        showWizardView();
-      } else {
-        await enterAppView();
-      }
-    } catch (err) {
-      showToast(`Erreur : ${err.message}`, { type: 'danger' });
-    }
-  });
-
-  // 3. Parcours Onboarding Wizard (< 3 minutes)
-  elements.btnWizardCancel.addEventListener('click', () => {
-    if (state.trip) enterAppView();
-    else showLandingView();
-  });
-
-  elements.btnWizardDeleted.addEventListener('click', openTrips);
-
-  // Onglets Destinations Populaires / Saisie Libre
-  if (elements.tabBtnPopular && elements.tabBtnCustom) {
-    elements.tabBtnPopular.addEventListener('click', () => {
-      elements.tabBtnPopular.classList.add('active');
-      elements.tabBtnCustom.classList.remove('active');
-      elements.destPopularPane.style.display = 'block';
-      elements.destCustomPane.style.display = 'none';
-    });
-
-    elements.tabBtnCustom.addEventListener('click', () => {
-      elements.tabBtnCustom.classList.add('active');
-      elements.tabBtnPopular.classList.remove('active');
-      elements.destCustomPane.style.display = 'block';
-      elements.destPopularPane.style.display = 'none';
-      if (elements.wizCountryInput) elements.wizCountryInput.focus();
-    });
-  }
-
-  // Synchronisation saisie libre vers champs techniques masqués
-  if (elements.wizCountryInput) {
-    elements.wizCountryInput.addEventListener('input', () => {
-      elements.wizCountry.value = elements.wizCountryInput.value.trim();
-      updateWizardCurrencies();
-    });
-  }
-  if (elements.wizCityInput) {
-    elements.wizCityInput.addEventListener('input', () => {
-      elements.wizCity.value = elements.wizCityInput.value.trim();
-    });
-  }
-
-  elements.wizCurrency.addEventListener('change', updateWizardBudgetLabel);
-  elements.formWizardStep1.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const country = elements.wizCountry.value.trim();
-    const city = elements.wizCity.value.trim();
-
-    if (!country) {
-      showToast('Veuillez sélectionner un pays de destination.', { type: 'warning' });
-      return;
-    }
-    if (!city) {
-      showToast('Veuillez sélectionner ou renseigner une ville principale d\'arrivée.', { type: 'warning' });
-      return;
-    }
-
-    const startDate = elements.wizStartDate.value;
-    const endDate = elements.wizEndDate.value;
-
-    if (new Date(endDate) < new Date(startDate)) {
-      showToast('La date de retour doit être postérieure à la date de départ.', { type: 'warning' });
-      return;
-    }
-
-    state.wizardData = {
-      country,
-      mainCity: city,
-      startDate,
-      endDate,
-      totalBudget: parseFloat(elements.wizBudget.value),
-      baseCurrency: elements.wizCurrency.value
-    };
-
-    setWizardStep(2);
-  });
-
-  elements.btnWizBack1.addEventListener('click', () => setWizardStep(1));
-
-  // Étape 2 : contacts, facultatifs
-  if (elements.btnWizAddContact) {
-    if (elements.wizContactName) {
-      elements.wizContactName.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          elements.btnWizAddContact.click();
-        }
-      });
-    }
-
-    elements.btnWizAddContact.addEventListener('click', () => {
-      const name = elements.wizContactName.value.trim();
-      if (!name) {
-        showToast('Veuillez saisir le nom de la personne.', { type: 'warning' });
-        return;
-      }
-      const relationship = elements.wizContactRel.value || 'Famille';
-      const city = elements.wizContactCity.value.trim();
-      state.wizardContactsList.push({ name, relationship, city });
-      elements.wizContactName.value = '';
-      renderWizardContactsList();
-      elements.wizContactName.focus();
-    });
-  }
-
-  if (elements.btnWizFinish) {
-    elements.btnWizFinish.addEventListener('click', () => {
-      // Un nom tapé mais pas encore ajouté n'est pas perdu
-      if (elements.wizContactName.value.trim()) elements.btnWizAddContact.click();
-      finishWizardSubmission(state.wizardContactsList);
-    });
-  }
+  document.getElementById('btn-login').addEventListener('click', () => screens.login.open());
+  document.getElementById('btn-start').addEventListener('click', () => screens.create.open());
+  document.getElementById('btn-demo').addEventListener('click', openExample);
+  document.getElementById('btn-demo-create-account').addEventListener('click', () => { popPage(); screens.login.open(); });
 
   // 4. Onglets
   elements.tabButtons.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
 
-  // 5. Mes voyages et compte
-  elements.userTripsList.addEventListener('click', (e) => {
-    const { openTrip, undelete } = e.target.closest('button')?.dataset || {};
-    if (openTrip) switchUserTrip(openTrip);
-    if (undelete) undeleteTrip(undelete);
-  });
-
-  if (elements.btnProfileNewTrip) {
-    elements.btnProfileNewTrip.addEventListener('click', () => {
-      elements.dialogUserProfile.close();
-      showWizardView();
-    });
-  }
-
-  if (elements.btnProfileLogout) {
-    elements.btnProfileLogout.addEventListener('click', () => {
-      elements.dialogUserProfile.close();
-      logoutUser();
-    });
-  }
-
-  if (elements.btnCloseProfile) {
-    elements.btnCloseProfile.addEventListener('click', () => elements.dialogUserProfile.close());
-  }
-  if (elements.btnCloseProfileDialog) {
-    elements.btnCloseProfileDialog.addEventListener('click', () => elements.dialogUserProfile.close());
-  }
-
-  // Sortie du mode démo vers la création de compte (U6)
-  document.getElementById('btn-demo-create-account')?.addEventListener('click', () => {
-    state.session = null;
-    localStorage.removeItem('capvoyage_session');
-    showLandingView();
-    openLoginModal();
-  });
+  const closeProfile = () => elements.dialogUserProfile.close();
+  document.getElementById('btn-close-profile').addEventListener('click', closeProfile);
+  document.getElementById('btn-close-profile-dialog').addEventListener('click', closeProfile);
+  document.getElementById('btn-profile-logout').addEventListener('click', () => { closeProfile(); logoutUser(); });
 
   setupShareDialog();
   setupPassports();
 }
 
 // --------------------------------------------------------------------------
-// Fonctions d'Action du Wizard & Mode Démo
+// Créer, essayer, se connecter
 // --------------------------------------------------------------------------
-async function finishWizardSubmission(initialContacts = []) {
-  const payload = {
-    ...state.wizardData,
-    initialContacts
-  };
-
-  try {
-    // Démo : le voyage est créé uniquement sur cet appareil (REQ-SEC-3)
-    if (!isAuthenticated()) {
-      const localTrip = TripService.createTripFromWizard(payload);
-      localTrip.todos = PrepareView.withDueDates(TodoService.createDefaultTodos(localTrip.country, { days: localTrip.days.length, passports: getPassports() }), localTrip.startDate);
-      localStorage.setItem(DEMO_TRIP_KEY, JSON.stringify(localTrip));
-      await enterAppView();
-      return;
-    }
-
-    await syncPassports(); // les tâches créées par le serveur suivent le passeport du compte
-    const res = await fetch('/api/wizard/trip', {
-      method: 'POST',
-      headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Erreur lors de la création du voyage');
-
-    state.trip = data.trip;
-    localStorage.setItem('capvoyage_trip_cache', JSON.stringify(data.trip));
-    await enterAppView();
-  } catch (err) {
-    showToast(`Erreur : ${err.message}`, { type: 'danger' });
-  }
-}
-
-function enterDemoMode() {
+function startDemoSession() {
+  if (state.session) return;
   state.session = AuthService.createDemoSession();
-  localStorage.setItem('capvoyage_session', JSON.stringify(state.session));
-  localStorage.removeItem('capvoyage_trip_cache');
-  enterAppView();
+  localStorage.setItem(SESSION_KEY, JSON.stringify(state.session));
 }
 
-function openLoginModal() {
-  elements.loginStepEmail.style.display = 'block';
-  elements.loginStepCode.style.display = 'none';
-  elements.devCodeBanner.style.display = 'none';
-  elements.loginEmailInput.value = '';
-  elements.loginCodeInput.value = '';
-  openAccessibleDialog(elements.dialogLogin);
+/** Range le voyage sur l'appareil, l'ouvre, puis l'envoie dès que possible. */
+function addTrip(trip) {
+  startDemoSession();
+  trip.todos = PrepareView.withDueDates(TodoService.createDefaultTodos(trip.country, { days: trip.days.length, passports: getPassports(), type: trip.type }), trip.startDate);
+  trip.version = 0; // jamais enregistré par le serveur
+  store().put(trip);
+  openTrip(trip.id, { tab: 'tab-todos' });
+  saveTripData();
+}
+
+/** Le voyage d'exemple, comme s'il avait commencé la semaine dernière. */
+async function openExample() {
+  if (!stores.demo.get(DEMO_TRIP_ID)) {
+    const button = document.getElementById('btn-demo');
+    button.disabled = true;
+    const trip = await callApi('GET', '/api/trip').catch(err => { say(err.message, { type: 'warning' }); return null; });
+    button.disabled = false;
+    if (!trip) return;
+    const start = TripDates.addDays(getLocalDateTime().date, -8);
+    const { shift } = TripDates.change(trip, start, TripDates.addDays(start, TripDates.length(trip) - 1));
+    trip.expenses.forEach(e => { if (e.date) e.date = TripDates.addDays(e.date, shift); });
+    stores.demo.put(trip);
+  }
+  startDemoSession();
+  show('home');
+  openTrip(DEMO_TRIP_ID);
+}
+
+async function signIn(data, typedEmail) {
+  const email = data.email || data.user?.email || typedEmail;
+  // Une autre personne sur ce téléphone ne reprend ni les voyages ni les envois de la précédente
+  const last = localStorage.getItem(LAST_EMAIL_KEY);
+  if (last && last !== email) { stores.account.clear(); state.syncQueue.clear(); }
+  localStorage.removeItem(LAST_EMAIL_KEY);
+
+  state.session = { token: data.token, email, isDemo: false };
+  localStorage.setItem(SESSION_KEY, JSON.stringify(state.session));
+  // Les voyages créés avant le compte le suivent. L'exemple, non.
+  const mine = stores.demo.list().filter(t => t.id !== DEMO_TRIP_ID);
+  mine.forEach(trip => {
+    trip.version = 0;
+    stores.account.put(trip);
+    state.syncQueue.enqueue(trip, 0);
+  });
+  stores.demo.clear();
+  state.trip = null;
+  clearPages();
+  enterHome();
+  if (mine.length) say(`${plural(mine.length, 'voyage')} de ce téléphone ${mine.length > 1 ? 'sont' : 'est'} maintenant dans ton compte`, { duration: UNDO_MS });
 }
 
 // --------------------------------------------------------------------------
@@ -1386,7 +940,8 @@ async function updateSharing(changes) {
   }
   if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
   state.trip.sharing = data.sharing;
-  localStorage.setItem('capvoyage_trip_cache', JSON.stringify(state.trip));
+  state.writes++;
+  stores.account.put(state.trip);
   renderShareDialog(data.sharing);
   return data.sharing;
 }
@@ -1468,21 +1023,22 @@ function showShareUnavailable(message) {
 function switchTab(targetTabId) {
   elements.tabButtons.forEach(btn => btn.setAttribute('aria-selected', String(btn.dataset.tab === targetTabId)));
   elements.tabPanes.forEach(pane => pane.classList.toggle('active', pane.id === targetTabId));
-  if (state.activeTab !== targetTabId) window.scrollTo(0, 0);
+  if (state.activeTab !== targetTabId) {
+    window.scrollTo(0, 0);
+    const pane = document.getElementById(targetTabId);
+    if (pane) enterAnimation(pane, 'is-entering');
+  }
   state.activeTab = targetTabId;
   // Le jour a pu changer depuis le dernier affichage, et un montant ne s'ajuste qu'une fois visible
-  if (targetTabId === 'tab-budget' && state.trip) screens.budget.render();
+  if (state.view === 'app' && state.trip) {
+    if (targetTabId === 'tab-budget') screens.budget.render();
+    if (targetTabId === 'tab-planning') screens.plan.render();
+  }
 }
 
 // --------------------------------------------------------------------------
 // Utilitaires de Formatage
 // --------------------------------------------------------------------------
-function addDays(isoDate, count) {
-  const d = new Date(`${isoDate}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + count);
-  return d.toISOString().slice(0, 10);
-}
-
 function formatDateFr(isoDate) {
   if (!isoDate) return '';
   const parts = isoDate.split('-');
@@ -1490,111 +1046,55 @@ function formatDateFr(isoDate) {
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
-function escapeHtml(str) {
-  if (str === null || str === undefined) return '';
-  return String(str)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 // --------------------------------------------------------------------------
-// Profil Utilisateur & Gestion Multi-Voyages (V3)
+// Compte, suppression, récupération
 // --------------------------------------------------------------------------
-async function openTrips() {
-  // Lien de partage : le visiteur quitte le voyage partagé pour l'accueil de CapVoyage
-  if (state.isReadOnly) {
-    window.location.assign(window.location.pathname);
-    return;
-  }
-  const signedIn = isAuthenticated();
-  elements.profileEmailDisplay.textContent = signedIn ? state.session.email : 'Démo, sur cet appareil';
-  document.getElementById('btn-profile-history').hidden = !signedIn || !state.trip;
+function openAccount() {
+  document.getElementById('profile-email-display').textContent = isAuthenticated() ? state.session.email : 'Sans compte, sur cet appareil';
+  document.getElementById('btn-profile-logout').hidden = !isAuthenticated();
   renderPassports();
   openAccessibleDialog(elements.dialogUserProfile);
-
-  if (!signedIn) {
-    elements.userTripsList.innerHTML = `${tripItemHtml({ ...state.trip, name: TripDates.nameOf(state.trip), isActive: true })}
-      <p class="empty-hint">Avec un compte, tu gardes plusieurs voyages et tu les retrouves sur tous tes appareils.</p>`;
-    return;
-  }
-
-  elements.userTripsList.innerHTML = '<p class="empty-hint">Chargement…</p>';
-  try {
-    const { trips, deleted } = await callApi('GET', '/api/user/trips');
-    elements.userTripsList.innerHTML = `${trips.map(t => tripItemHtml(t)).join('') || '<p class="empty-hint">Aucun voyage pour le moment.</p>'}
-      ${deleted.length ? `<h4 class="trips-deleted">Voyages supprimés</h4>${deleted.map(t => tripItemHtml(t, true)).join('')}` : ''}`;
-  } catch (err) {
-    elements.userTripsList.innerHTML = `<p class="empty-hint">${escapeHtml(err.message)}</p>`;
-  }
 }
 
-function tripItemHtml(t, deleted = false) {
-  const today = getLocalDateTime().date;
-  const button = deleted ? `<button type="button" class="btn btn-secondary btn-sm" data-undelete="${escapeHtml(t.id)}">Récupérer</button>`
-    : t.isActive ? '<span class="badge">Affiché</span>' : `<button type="button" class="btn btn-secondary btn-sm" data-open-trip="${escapeHtml(t.id)}">Ouvrir</button>`;
-  return `<div class="trip-history-item ${t.isActive && !deleted ? 'active' : ''}">
-    <div class="trip-item-info"><h5>${escapeHtml(t.name || t.title)}</h5>
-      <p class="trip-item-meta">${TripDates.span(t.startDate, t.endDate, today)}${deleted ? `, encore ${t.daysLeft} jour${t.daysLeft > 1 ? 's' : ''} pour le récupérer` : ''}</p></div>
-    <div class="trip-item-action">${button}</div></div>`;
-}
-
-/** Le voyage affiché n'est plus là : l'oublier sur cet appareil, sans toucher aux autres. */
-function forgetTrip() {
-  state.syncQueue.forget(state.trip.id);
-  state.trip = null;
-  localStorage.removeItem('capvoyage_trip_cache');
+/** Bouton retour d'un voyage. Un visiteur invité par un lien quitte le voyage partagé pour CapVoyage. */
+function leaveByButton() {
+  if (state.isReadOnly) window.location.assign(window.location.pathname);
+  else popPage();
 }
 
 async function deleteCurrentTrip() {
-  const { id } = state.trip;
-  const name = TripDates.nameOf(state.trip);
-  try {
-    await flushSync(); // les dernières modifications partent avec lui
-    await callApi('DELETE', '/api/trip', { tripId: id });
-  } catch (err) {
-    say(err.message, { type: 'warning' });
-    return;
+  const { trip } = state;
+  const { id } = trip;
+  const name = TripDates.nameOf(trip);
+  if (isAuthenticated()) {
+    try {
+      await flushSync(); // les dernières modifications partent avec lui
+      await callApi('DELETE', '/api/trip', { tripId: id });
+    } catch (err) {
+      say(err.message, { type: 'warning' });
+      return;
+    }
+    state.syncQueue.forget(id);
   }
-  if (state.trip?.id === id) forgetTrip();
-  await enterAppView();
-  say(`${name} est supprimé`, { duration: UNDO_MS, actions: [{ label: 'Annuler', run: () => undeleteTrip(id) }] });
+  state.writes++;
+  store().remove(id);
+  leaveTrip();
+  refreshTrips();
+  const undo = isAuthenticated() ? () => undeleteTrip(id) : () => { stores.demo.put(trip); openTrip(id); };
+  say(`${name} est supprimé`, { duration: UNDO_MS, actions: [{ label: 'Annuler', run: undo }] });
 }
 
 async function undeleteTrip(tripId) {
   try {
     await flushSync();
     const { trip } = await callApi('POST', '/api/trip/undelete', { tripId });
-    state.trip = trip;
-    localStorage.setItem('capvoyage_trip_cache', JSON.stringify(trip));
-    if (elements.dialogUserProfile.open) elements.dialogUserProfile.close();
-    await enterAppView();
+    state.writes++;
+    stores.account.put(trip);
+    state.deleted = state.deleted.filter(t => t.id !== tripId);
+    openTrip(tripId);
     say(`${TripDates.nameOf(trip)} est de retour`);
   } catch (err) {
     say(err.message, { type: 'warning' });
-  }
-}
-
-async function switchUserTrip(tripId) {
-  try {
-    await flushSync();
-    const res = await fetch('/api/user/trips/switch', {
-      method: 'POST',
-      headers: authHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ tripId })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Erreur lors du changement de voyage');
-
-    state.trip = data.trip;
-    localStorage.setItem('capvoyage_trip_cache', JSON.stringify(data.trip));
-    closeAccessibleDialog(elements.dialogUserProfile);
-    switchTab(homeTab());
-    renderAll();
-  } catch (err) {
-    showToast(`Erreur : ${err.message}`, { type: 'danger' });
   }
 }
 
@@ -1603,7 +1103,9 @@ function logoutUser() {
     const confirmed = window.confirm('Des modifications ne sont pas encore synchronisées avec le serveur et seront perdues. Se déconnecter quand même ?');
     if (!confirmed) return false;
   }
-  if (state.syncQueue) state.syncQueue.clear();
+  state.syncQueue.clear();
+  stores.account.clear();
+  state.deleted = [];
   if (isAuthenticated()) {
     fetch('/api/auth/logout', {
       method: 'POST',
@@ -1611,11 +1113,9 @@ function logoutUser() {
     }).catch(() => {});
   }
   state.session = null;
-  state.trip = null;
-  localStorage.removeItem('capvoyage_session');
-  localStorage.removeItem('capvoyage_trip_cache');
+  localStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(PASSPORTS_KEY);
-  showLandingView();
+  leaveTrip();
   return true;
 }
 

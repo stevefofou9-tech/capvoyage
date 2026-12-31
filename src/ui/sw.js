@@ -12,7 +12,7 @@
 //   pour gérer la mise à jour elles-mêmes sont rechargées une fois.
 
 const CACHE_PREFIX = 'capvoyage-cache-';
-const CACHE_NAME = CACHE_PREFIX + 'v13';
+const CACHE_NAME = CACHE_PREFIX + 'v14';
 const PING_TIMEOUT_MS = 1500;
 const ASSETS_TO_CACHE = [
   '/',
@@ -20,6 +20,10 @@ const ASSETS_TO_CACHE = [
   '/style.css',
   '/app.js',
   '/icons.js',
+  '/dial.js',
+  '/home.js',
+  '/create.js',
+  '/account.js',
   '/budget.js',
   '/sheet.js',
   '/trip.js',
@@ -45,7 +49,10 @@ const ASSETS_TO_CACHE = [
   '/domain/TripDates.js',
   '/domain/PlanView.js',
   '/domain/PrepareView.js',
-  '/domain/HourInput.js'
+  '/domain/HourInput.js',
+  '/domain/Places.js',
+  '/domain/TripStore.js',
+  '/domain/YearView.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -109,7 +116,8 @@ self.addEventListener('fetch', (event) => {
   // Ignorer les requêtes non-GET, externes ou d'API
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
+  // /reset : la page de dépannage vide ce cache, elle ne doit pas y passer
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith('/reset')) {
     return;
   }
 

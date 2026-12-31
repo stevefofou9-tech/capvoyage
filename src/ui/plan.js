@@ -7,6 +7,8 @@ import { ActivityService } from '../domain/ActivityService.js';
 import { BudgetView } from '../domain/BudgetView.js';
 import { NowService } from '../domain/NowService.js';
 import { PlanView } from '../domain/PlanView.js';
+import { Places } from '../domain/Places.js';
+import { coverHtml } from './dial.js';
 import { icon } from './icons.js';
 import { askDate, askHour, askText, chevron, createSheet, esc, plainDisc, repaint, rowHtml } from './sheet.js';
 
@@ -32,51 +34,77 @@ export function createPlanScreen({ getTrip, isReadOnly, change, undoable, openCo
     if (!trip) return;
     const { todayStr, minutes, phase } = now();
     const v = PlanView.overview(trip, todayStr, minutes);
-    if (filter && (filter.tripId !== trip.id || !v.days.some(d => d.date === filter.date))) filter = null;
+    if (filter && (filter.tripId !== trip.id || !dayOf(trip, filter.date))) filter = null;
     const mine = !isReadOnly();
-    const shown = PlanView.withCities(trip, v.days
-      .filter(d => !filter || d.date === filter.date)
-      .map(d => ({ ...d, items: d.items.filter(i => filter || i.id !== v.next?.id) }))
-      .filter(d => d.items.length));
-    const chips = view.querySelector('.c-chips')?.scrollLeft || 0;
+    const only = filter && dayOf(trip, filter.date);
+    const shown = only ? [{ date: only.date, city: only.city, items: PlanView.dayItems(trip, only) }] : PlanView.withCities(trip, v.days);
+    const isPast = item => item.done || item.date < todayStr || (item.date === todayStr && item.at !== null && item.at < minutes);
+    const group = d => groupHtml(d, isPast);
+    const known = view.dataset.trip === trip.id;
+    const scroll = view.querySelector('.c-days')?.scrollLeft || 0;
 
     repaint(view, `
-      ${filter ? '' : headHtml(v, phase)}
-      ${v.days.length > 1 ? `<div class="c-chips c-days" role="group" aria-label="Filtrer par jour">
-        <button type="button" class="c-chip" data-act="filter" data-v="" aria-pressed="${!filter}">Tout le séjour</button>
-        ${v.days.map(d => `<button type="button" class="c-chip" data-act="filter" data-v="${d.date}" aria-pressed="${filter?.date === d.date}">${esc(day(d.date, false))}</button>`).join('')}</div>` : ''}
-      ${shown.length ? `<h2 class="c-h2" id="plan-set">Calé</h2>${shown.map(groupHtml).join('')}` : ''}
+      ${coverHtml(Places.of(trip), headHtml(v, phase))}
+      <div class="c-paper">
+      ${daysHtml(trip, todayStr)}
+      ${shown.length ? `<h2 class="sr-only" id="plan-set">Calé</h2>${shown.map(group).join('')}` : ''}
       ${filter ? `<ul class="c-list">${mine ? rowHtml({ act: 'add', v: filter.date, lead: plainDisc('plus'), title: 'Ajouter ce jour-là' }) : ''}</ul>` : `
         ${mine || v.wishes.length ? '<h2 class="c-h2">Envies</h2>' : ''}
-        <ul class="c-list">${v.wishes.map(itemHtml).join('')}${mine ? rowHtml({ act: 'add', lead: plainDisc('plus'), title: 'Ajouter une envie' }) : ''}</ul>
-        ${v.past.length ? `<details class="c-fold" id="plan-past" ${shown.length || v.wishes.length ? '' : 'open'}><summary>Déjà fait<small>${v.past.reduce((n, d) => n + d.items.length, 0)}</small></summary>${PlanView.withCities(trip, [...v.past].reverse()).map(groupHtml).join('')}</details>` : ''}`}`);
-    const row = view.querySelector('.c-chips');
-    if (row) row.scrollLeft = chips;
+        ${wishesHtml(v.wishes, mine)}
+        ${v.past.length ? `<details class="c-fold" id="plan-past" ${shown.length || v.wishes.length ? '' : 'open'}><summary>Déjà fait<small>${v.past.reduce((n, d) => n + d.items.length, 0)}</small></summary>${PlanView.withCities(trip, [...v.past].reverse()).map(group).join('')}</details>` : ''}`}</div>`);
+    const strip = view.querySelector('.c-days');
+    if (strip) strip.scrollLeft = scroll;
+    if (strip && !known && strip.clientWidth) { view.dataset.trip = trip.id; showToday(strip, todayStr); }
     if (sheet.isOpen) drawSheet();
+  }
+
+  /** Tout le séjour en une ligne. Un point : quelque chose est prévu. */
+  function daysHtml(trip, today) {
+    if (trip.days.length < 2) return '';
+    const weekday = iso => new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'short' }).format(new Date(`${iso}T12:00:00Z`));
+    return `<div class="c-days" role="group" aria-label="Filtrer par jour">
+      <button type="button" data-act="filter" data-v="" aria-pressed="${!filter}"><b>Tout</b></button>
+      ${trip.days.map(d => `<button type="button" data-act="filter" data-v="${d.date}" aria-pressed="${filter?.date === d.date}" aria-label="${esc(day(d.date))}"
+        class="${PlanView.dayItems(trip, d).length ? 'has-items' : ''} ${d.date === today ? 'is-now' : ''}">${weekday(d.date)}<b>${Number(d.date.slice(8))}</b><i></i></button>`).join('')}</div>`;
+  }
+
+  function showToday(strip, today) {
+    const el = strip.querySelector(`[data-v="${today}"]`);
+    if (el) strip.scrollLeft = el.offsetLeft - strip.offsetLeft - strip.clientWidth / 3;
+  }
+
+  function wishesHtml(wishes, mine) {
+    // En lecture seule, rien ne s'ouvre : le lieu et la note s'écrivent donc ici
+    if (!mine) return `<ul class="c-list">${wishes.map(w => rowHtml({ lead: plainDisc('bulb'), title: w.title, small: [esc(w.location), esc(w.notes)] })).join('')}</ul>`;
+    return `<div class="c-chips is-wrap c-wishes">${wishes.map(w => `<button type="button" class="c-chip" data-act="open" data-v="${esc(w.id)}">${esc(w.title)}</button>`).join('')}
+      <button type="button" class="c-chip is-add" data-act="add" data-v="">${icon('plus', 20)}Ajouter une envie</button></div>`;
   }
 
   function headHtml(v, phase) {
     if (!v.next) {
       const [title, text] = phase === 'after' ? ['Voyage terminé', 'Tout ce que tu as fait est plus bas.'] : ['Rien de calé', 'Note tes envies, tu verras sur place.'];
-      return `<section class="c-next"><h2 class="c-h1" id="next-plan">${title}</h2>${isReadOnly() ? '' : `<p class="c-sub">${text}</p>`}</section>`;
+      return `<section class="c-next"><h2 class="c-big" id="next-plan">${title}</h2>${isReadOnly() ? '' : `<p class="c-sub">${text}</p>`}</section>`;
     }
     const n = v.next;
-    const soon = v.inMinutes !== null ? `, ${v.inMinutes <= 0 ? 'maintenant' : `dans ${NowService.formatDuration(v.inMinutes)}`}` : '';
+    const soon = v.inMinutes !== null ? `, ${v.inMinutes <= 0 ? 'maintenant' : `dans ${NowService.formatDuration(v.inMinutes)}`.replaceAll(' ', '\u00a0')}` : '';
     const details = [n.location, n.people.length ? `avec ${n.people.join(', ')}` : ''].filter(Boolean).join(', ');
-    const body = `<span class="c-main"><span class="c-sub">${esc(when(n))}<b>${soon}</b></span><span class="c-h1" id="next-plan">${esc(n.title)}</span>
+    const body = `<span class="c-main"><span class="c-sub">${esc(when(n))}<b>${soon}</b></span><span class="c-big" id="next-plan">${esc(n.title)}</span>
       ${details ? `<span class="c-sub">${esc(details)}</span>` : ''}</span>`;
     return `<section class="c-next"><h2 class="sr-only">Prochain rendez-vous</h2>${isReadOnly() ? `<div class="c-row">${body}</div>`
       : `<button type="button" class="c-row" data-act="open" data-v="${esc(n.id)}">${body}${chevron()}</button>`}</section>`;
   }
 
-  const groupHtml = d => `<h3 class="c-h2 c-day">${esc(day(d.date))}${d.city ? `<small>${esc(d.city)}</small>` : ''}</h3><ul class="c-list">${d.items.map(itemHtml).join('')}</ul>`;
+  const groupHtml = (d, isPast) => `<h3 class="c-h2 c-day">${esc(day(d.date))}${d.city ? `<small>${esc(d.city)}</small>` : ''}</h3>
+    ${d.items.length ? `<ul class="c-line">${d.items.map(i => itemHtml(i, isPast(i))).join('')}</ul>` : '<p class="c-sub">Rien de prévu.</p>'}`;
 
-  function itemHtml(item) {
-    const line = [item.time, item.location, item.people.length ? `avec ${item.people.join(', ')}` : ''].filter(Boolean).join(', ');
-    return rowHtml({
-      act: isReadOnly() ? null : 'open', v: item.id, lead: plainDisc(item.date ? 'pin' : 'bulb'), title: item.title,
-      small: [esc(line || (item.date ? '' : 'Quand tu veux')), esc(item.notes)], end: isReadOnly() ? '' : chevron()
-    });
+  /** Le fil de la journée : l'heure, le point, ce qu'on fait. */
+  function itemHtml(item, past) {
+    const line = [item.location, item.people.length ? `avec ${item.people.join(', ')}` : ''].filter(Boolean).join(', ');
+    const body = `<span class="c-time">${esc(item.time)}</span><span class="c-dot"></span>
+      <span class="c-main"><b>${esc(item.title)}</b>${[line, item.notes].filter(Boolean).map(s => `<small>${esc(s)}</small>`).join('')}</span>`;
+    const cls = `c-stop ${past ? 'is-past' : ''}`;
+    return isReadOnly() ? `<li><div class="${cls}">${body}</div></li>`
+      : `<li><button type="button" class="${cls}" data-act="open" data-v="${esc(item.id)}">${body}</button></li>`;
   }
 
   // ---------- Feuille d'une activité ----------
@@ -183,7 +211,7 @@ export function createPlanScreen({ getTrip, isReadOnly, change, undoable, openCo
   const ACTIONS = {
     open,
     filter: date => {
-      filter = date ? { tripId: getTrip().id, date } : null;
+      filter = date && date !== filter?.date ? { tripId: getTrip().id, date } : null;
       render();
     },
     add: date => askText({ title: date ? 'Quoi, ce jour-là ?' : 'Une envie ?', placeholder: 'Ex. voir le coucher du soleil', ideas: IDEAS, submit: 'Ajouter', onDone: title => add(title, date) })

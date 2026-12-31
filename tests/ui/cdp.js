@@ -176,3 +176,10 @@ export async function launchBrowser(chromePath) {
 
   return { newPage, close };
 }
+
+/** Depuis « Mes voyages », ouvre le premier voyage. */
+export async function openFirstTrip(page) {
+  await page.waitFor(`document.querySelector('#view-app.active') || document.querySelector('#home-view [data-act="open"]')?.offsetParent`);
+  await page.evaluate(`document.querySelector('#view-home.active [data-act="open"]')?.click(); true`);
+  await page.waitFor(`document.querySelector('#view-app.active') && document.querySelector('#plan-view .c-cover')`);
+}

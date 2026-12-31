@@ -1,5 +1,5 @@
 # 📖 Guide Utilisateur - CapVoyage
-*Version 2.5 — 31/12/2026*
+*Version 2.6 — 31/12/2026*
 ## Application de Planification de Séjour & Carnet de Bord Intelligent
 *Cas concret illustré : Préparation et déroulement d'un voyage au Cameroun (2 à 3 semaines)*
 
@@ -13,6 +13,10 @@ Cette application a été pensée pour s'adapter à votre rythme réel : **aucun
 ---
 
 ## 2. L'Application en un Coup d'Œil
+
+L'application s'ouvre sur **vos voyages** : celui en cours, ou le prochain, en grand ; puis les suivants, le bilan de votre année et les voyages passés. **« Noter une dépense »**, en bas, va droit à la saisie.
+
+**« Nouveau »** crée un voyage en quatre questions : où, quel genre, quand, avec qui. Si la ville n'est pas dans la liste, tapez son nom : l'application demande son pays. Vous pouvez commencer sans compte : vos voyages restent alors sur l'appareil, et vous suivent si vous créez un compte.
 
 Un voyage a **trois onglets** : **Préparer**, **Programme** et **Budget**. Le bouton **« + »**, toujours visible, note une dépense. Touchez le **nom du voyage**, en haut, pour ouvrir ses réglages ; touchez la **flèche** pour retrouver vos autres voyages.
 
@@ -44,13 +48,13 @@ Touchez le nom du voyage :
 - **Dates** : déplacer le départ décale tout le programme ; ce qui sort du séjour devient une envie. Les dépenses gardent leur date.
 - **Étapes** : les villes et leurs jours.
 - **Avec qui** : les personnes du voyage. Touchez un nom pour l'**appeler** ou lui écrire sur **WhatsApp** (le numéro doit porter son indicatif, par exemple +237).
-- **Budget**, **Partager**, **Supprimer le voyage** : un voyage supprimé se récupère pendant 30 jours dans « Mes voyages ».
+- **Budget**, **Partager**, **Supprimer le voyage** : un voyage supprimé se récupère pendant 30 jours, en bas de vos voyages. **Versions précédentes** permet de revenir à une copie enregistrée.
 
 ---
 
 ### Étape 4 : Construire son programme
-L'onglet **Programme** affiche d'abord votre **prochain rendez-vous**, puis deux listes :
-- **Calé** : ce qui a un jour, et une heure si vous la connaissez ;
+L'onglet **Programme** affiche d'abord votre **prochain rendez-vous**, puis les jours du séjour (touchez-en un pour ne voir que lui) et deux listes :
+- **le programme**, jour par jour : ce qui a un jour, et une heure si vous la connaissez ;
 - **Envies** : ce que vous aimeriez faire, sans date.
 
 Touchez **« Ajouter une envie »** et écrivez « Voir la famille à Bonapriso ». **« Choisir un jour »** la cale, **« Ajouter l'heure »** la précise. Touchez une ligne pour changer son jour, son heure, son lieu ou sa note, ou pour la retirer.
@@ -91,7 +95,7 @@ Dans les réglages du voyage, **Partager** :
 *R :* Absolument ! Il suffit de créer un voyage avec le pays de votre choix (ex: Japon, Italie, Canada, Sénégal...), puis d'ajuster vos tâches. L'application ne propose que les devises utiles : l'euro seul dans la zone euro, l'euro et la monnaie du pays ailleurs.
 
 **Q : Pourquoi l'application me rappelle-t-elle un visa ?**  
-*R :* En France et dans l'espace Schengen, elle n'en parle pas. Ailleurs, elle prévoit un visa par défaut. Indiquez votre passeport (français ou camerounais, facultatif) dans **Mes voyages** : le rappel disparaît quand aucun visa n'est nécessaire. Vérifiez toujours les conditions d'entrée sur diplomatie.gouv.fr avant de partir.
+*R :* En France et dans l'espace Schengen, elle n'en parle pas. Ailleurs, elle prévoit un visa par défaut. Indiquez votre passeport (français ou camerounais, facultatif) dans **Mon compte**, en haut à droite de vos voyages : le rappel disparaît quand aucun visa n'est nécessaire. Vérifiez toujours les conditions d'entrée sur diplomatie.gouv.fr avant de partir.
 
 **Q : Est-ce que mes données sont privées ?**  
 *R :* Vos voyages sont enregistrés sur votre appareil et sur votre compte CapVoyage, accessibles uniquement après connexion avec votre adresse e-mail. Personne d'autre ne peut les lire ni les modifier ; un lien de partage ne montre que les sections que vous avez choisies, en lecture seule, et vous pouvez le couper à tout moment. En mode démo, rien n'est envoyé au serveur.

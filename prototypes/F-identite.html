@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CapVoyage, deux directions pour les écrans d'un voyage</title>
+<meta name="claude:search" content="Maquette cliquable d'une application de voyage sur téléphone : accueil, budget, préparation et programme. On passe d'une direction visuelle à l'autre avec les deux boutons du haut. Fond vert profond et boussole.">
+<link rel="stylesheet" href="e/cap.css">
+<style>
+/* Commun : la couleur du voyage porte l'écran, la boussole passe derrière le chiffre */
+html,body{height:100%}
+.pick{position:fixed;z-index:50;top:0;left:0;right:0;display:flex;gap:4px;justify-content:center;padding:6px;background:var(--ink)}
+.pick button{color:var(--bg);min-height:44px;padding:0 16px;border-radius:var(--r-pill);font-weight:600;font-size:var(--t-small)}
+.pick button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+.phone{position:absolute;inset:56px 0 0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg)}
+.bare .pick{display:none}.bare .phone{inset:0}
+.scroll{flex:1;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}
+.head{position:relative;overflow:hidden;background:var(--trip);color:var(--on-trip);padding:0 var(--s5) calc(var(--r-sheet) + var(--s6))}
+.head>*{position:relative;max-width:var(--col);margin-inline:auto}
+.head .dial{position:absolute;right:-34%;top:-9%;width:98%;max-width:430px;height:auto;opacity:.85;margin:0;-webkit-mask:linear-gradient(90deg,transparent 34%,#000 50%);mask:linear-gradient(90deg,transparent 34%,#000 50%)}
+.head .dial .n path:first-child{opacity:.45}.head .dial .n path+path{opacity:.16}
+.bar1{display:flex;align-items:center;min-height:var(--h-top);gap:var(--s1)}
+.bar1 .ib{margin-inline-start:calc(-1*var(--s3))}.bar1 .ib+.t,.bar1 .t{flex:1;font-weight:700;font-size:var(--t-lead);line-height:1.2}
+.bar1 small{display:block;font-weight:400;font-size:var(--t-small)}
+.head .sub,.head .amount i{color:inherit}.head .sub{font-size:var(--t-body)}.head .sub b{color:inherit}
+.head .amount{font-size:var(--t-hero);margin:var(--s1) 0 var(--s3)}
+.head .big{font-size:2.125rem;line-height:1.08;letter-spacing:-.035em;font-weight:700;text-wrap:balance;margin:var(--s2) 0}
+.lead0{padding-top:var(--s6)}
+.wbtn{display:flex;align-items:center;justify-content:center;gap:var(--s2);width:100%;min-height:var(--h-lg);margin-top:var(--s5);border-radius:var(--r-md);background:#fff;color:#0e1118;font-weight:700;font-size:var(--t-lead)}
+.wbtn:active{transform:scale(.98)}
+.body{position:relative;margin-top:calc(-1*var(--r-sheet));padding:var(--s6) var(--s5) var(--s8);border-radius:var(--r-sheet) var(--r-sheet) 0 0;background:var(--bg)}
+.body>:not(.row,.chips,.days){max-width:var(--col);margin-inline:auto}
+.body .h2:first-child{margin-top:0}.body .stack{margin-top:0;height:20px}
+/* Bande des jours */
+.days{display:flex;gap:var(--s1);overflow-x:auto;scrollbar-width:none;margin-inline:calc(-1*var(--s5));padding:0 var(--s5) var(--s2)}
+.days button{flex:none;display:grid;justify-items:center;align-content:center;gap:2px;width:50px;height:70px;border-radius:var(--r-md);font-size:var(--t-caption);color:var(--ink-2)}
+.days b{font-size:var(--t-title);line-height:1.1;color:var(--ink)}.days i{width:5px;height:5px;border-radius:50%}
+.days .has i{background:var(--trip)}.days [aria-pressed=true]{background:var(--trip);color:#fff}.days [aria-pressed=true] b{color:#fff}.days [aria-pressed=true] i{background:#fff}
+/* Fil de la journée : l'heure à gauche, le trait au milieu */
+.line{display:grid;grid-template-columns:3.4rem 18px 1fr;gap:0 var(--s3);width:100%;text-align:start;min-height:var(--h-row)}
+.line time{font-weight:600;padding-top:2px}.line .r{position:relative;display:grid;justify-items:center}
+.line .r::before{content:'';position:absolute;top:10px;bottom:-10px;width:2px;background:var(--line)}.line:last-of-type .r::before{display:none}
+.line .r::after{content:'';position:relative;width:14px;height:14px;margin-top:5px;border-radius:50%;background:var(--bg);border:3px solid var(--trip)}
+.line.past{color:var(--ink-2)}.line.past .r::after{background:var(--trip)}
+.line b{display:block;font-weight:600;line-height:1.3}.line small{display:block;font-size:var(--t-small);color:var(--ink-2);padding-bottom:var(--s4)}
+.meter{display:flex;gap:4px;margin-top:var(--s5)}.meter i{flex:1;height:6px;border-radius:9px;background:rgb(255 255 255/.28)}.meter i.on{background:#fff}
+.meter+p{margin-top:var(--s2);font-size:var(--t-small)!important}
+.nav .t[aria-current]{color:var(--trip)}
+.foot{padding-block:var(--s3)}
+/* Direction 2 : la couleur occupe tout l'écran */
+.d2 .phone{background:var(--trip);color:#fff;--ink:#fff;--ink-2:rgb(255 255 255/.86);--surface:rgb(255 255 255/.13);--line:rgb(255 255 255/.22);--bg:var(--trip);--edge:rgb(255 255 255/.7);--ok:#fff}
+.d2 .body{background:none;margin-top:0;padding-top:0}.d2 .head{padding-bottom:var(--s8);overflow:visible}.d2 .scroll{overflow-x:hidden}
+.d2 .nav{background:var(--trip);border-color:var(--line)}.d2 .nav .t[aria-current]{color:#fff}.d2 .plus{background:#fff;color:#0e1118}
+.d2 .days [aria-pressed=true]{background:#fff;color:#0e1118}.d2 .days [aria-pressed=true] b{color:#0e1118}.d2 .days .has i{background:#fff}.d2 .days [aria-pressed=true] i{background:#0e1118}
+.d2 .line .r::after{border-color:#fff}.d2 .line.past .r::after{background:#fff}
+.d2 .stack{background:rgb(255 255 255/.22)}.d2 .phone{--c-food:#ff9468;--c-train:#f0bd3f;--c-home:#4fd0ab;--c-ticket:#c39bff;--c-bag:#ff8dbf;--c-heart:#5cc9ec;--c-wifi:#c0d24a;--c-more:#aab3c2;--on-cat:#0c0e13}
+</style>
+</head>
+<body>
+<div class="pick" role="group" aria-label="Direction"></div>
+<div class="phone tc1" id="phone"></div>
+<script src="e/kit.js"></script>
+<script>
+const {ic,dial,mini,disc,stack,split,eur,euT,fcfa,CAT,NB}=CAP,LL=[4.05,9.7],q=new URLSearchParams(location.search);
+let d=q.get('d')||'1',v=q.get('v')||'money';if(q.has('bare'))document.body.classList.add('bare');
+const head=h=>`<section class="head">${dial(LL)}<div class="bar1"><button class="ib" data-v="home" aria-label="Mes voyages">${ic('left')}</button><span class="t">Douala<small>Jour 9 sur 21, en famille</small></span>${ic('cloud')}</div><div class="lead0">${h}</div></section>`;
+const nav=()=>`<nav class="nav">${[['prep','list','Préparer'],['plan','cal','Programme'],['money','wallet','Budget']].map(b=>`<button class="t" data-v="${b[0]}" ${v===b[0]?'aria-current="page"':''}>${ic(b[1])}${b[2]}</button>`).join('')}<button class="plus" aria-label="Noter une dépense">${ic('plus')}</button></nav>`;
+const cats=[['home',1906],['train',841],['more',100],['bag',68.6],['food',46.5],['heart',32],['ticket',22.9],['wifi',15.2]];
+const row=(c,t,s,val,sv='')=>`<button class="row">${disc(c)}<span class="g"><b>${t}</b>${s?`<small>${s}</small>`:''}</span><span class="v">${val}${sv?`<small>${sv}</small>`:''}</span></button>`;
+const V={
+ home:()=>`<div class="scroll" style="padding:0 20px 24px"><header class="top">${CAP.logo}<h1 class="g">CapVoyage</h1><button class="link" style="color:inherit">${ic('newtrip')}Nouveau</button></header>
+  <button class="trip tc1" data-v="money" style="${d==='2'?'background:rgb(255 255 255/.1)':''}">${dial(LL)}<span class="day">Jour 9 sur 21</span><span><span class="city">Douala</span><span>23 déc. au 12 janv., en famille</span><span class="s"><span>Il te reste<b>1${NB}168${NB}€</b></span><span>90${NB}€ par jour</span></span></span></button>
+  <h2 class="h2">Ensuite</h2><button class="row"><span class="thumb tc3">${mini([37.98,23.73])}</span><span class="g"><b>Athènes</b><small>18 au 22 février, dans 49 jours</small></span></button>
+  <h2 class="h2">Mon année 2026</h2><span class="amount sm">${split('3'+NB+'601','','€')}</span>${stack(cats)}<p class="leg"><span>3 voyages, 17 jours, 212${NB}€ par jour</span>${ic('right')}</p></div><div class="foot" style="background:none"><button class="${d==='2'?'wbtn':'btn'}" style="margin:0">${ic('plus')}Noter une dépense</button></div>`,
+ money:()=>`<div class="scroll">${head(`<p class="sub">Il te reste</p><p class="amount">${split('1'+NB+'168','','€')}</p><p class="sub"><b>90${NB}€ par jour</b> jusqu'au 12 janvier</p><p class="sub">soit 766${NB}287${NB}FCFA</p>`)}
+  <div class="body">${stack(cats,4200)}<p class="leg" style="min-height:40px"><span>3${NB}032${NB}€ dépensés</span><span style="display:flex;align-items:center">sur 4${NB}200${NB}€${ic('right')}</span></p>
+  ${cats.slice(0,4).map(([c,n])=>row(c,CAT[c],'',euT(n))).join('')}<h2 class="h2">Aujourd'hui<small>46,49 €</small></h2>${row('food','Poisson braisé','Manger',`22${NB}000${NB}FCFA`,'33,54 €')}${row('food','Petit déjeuner','Manger',`8${NB}500${NB}FCFA`,'12,96 €')}</div></div>${nav()}`,
+ prep:()=>`<div class="scroll">${head(`<p class="sub">Avant le 8 janvier</p><p class="big">Confirmer le train pour Yaoundé</p><button class="wbtn">${ic('check')}C'est fait</button><div class="meter">${'<i class="on"></i>'.repeat(9)}${'<i></i>'.repeat(4)}</div><p class="sub">9 choses prêtes, encore 4</p>`)}
+  <div class="body"><h2 class="h2">Ensuite</h2>${[['Traitement antipaludique','Tous les jours, au repas'],['Retirer des espèces pour Kribi','Avant le 6 janvier'],['Valise et chargeurs','Avant le 11 janvier']].map(([t,s])=>`<button class="row"><span class="check">${ic('check')}</span><span class="g"><b>${t}</b><small>${s}</small></span></button>`).join('')}<button class="row"><span class="disc plain">${ic('plus')}</span><span class="g"><b>Ajouter une tâche</b></span></button></div></div>${nav()}`,
+ plan:()=>`<div class="scroll">${head(`<p class="sub">Dans 40 min, à 13:00</p><p class="big">Déjeuner chez Tante Rose</p><p class="sub">Bonapriso, avec Oncle Paul</p>`)}
+  <div class="body"><div class="days">${[['jeu.',31,1],['ven.',1,0],['sam.',2,1],['dim.',3,0],['lun.',4,1],['mar.',5,0],['mer.',6,1],['jeu.',7,0]].map(([w,n,h],i)=>`<button class="${h?'has':''}" aria-pressed="${!i}">${w}<b>${n}</b><i></i></button>`).join('')}</div>
+  <h2 class="h2" style="margin:16px 0 12px">Aujourd'hui<small>Douala</small></h2>
+  ${[['09:30','Marché de Mboppi','Tissus pour la famille','past'],['13:00','Déjeuner chez Tante Rose','Apporter le gâteau',''],['20:00','Dîner au bord de l’eau','Youpwé, avec Sophie','']].map(([h,t,s,c])=>`<button class="line ${c}"><time>${h}</time><span class="r"></span><span><b>${t}</b><small>${s}</small></span></button>`).join('')}
+  <h2 class="h2" style="margin-top:20px">Envies</h2><div class="chips wrap">${['Chutes de la Lobé','Marché des fleurs','Plage de Limbé'].map(t=>`<button class="chip">${t}</button>`).join('')}<button class="chip">${ic('plus')}Ajouter</button></div></div></div>${nav()}`};
+const draw=()=>{document.body.classList.toggle('d2',d==='2');phone.innerHTML=V[v]();document.querySelector('.pick').innerHTML=[['1','Direction 1'],['2','Direction 2']].map(([k,l])=>`<button data-d="${k}" aria-pressed="${d===k}">${l}</button>`).join('')};
+addEventListener('click',e=>{const b=e.target.closest('[data-v],[data-d]');if(!b)return;if(b.dataset.d)d=b.dataset.d;else v=b.dataset.v;draw()});draw();
+</script>
+</body>
+</html>

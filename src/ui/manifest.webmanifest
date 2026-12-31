@@ -1,7 +1,7 @@
 {
-  "name": "CapVoyage - Planification Jour par Jour & Préparation de Séjours",
+  "name": "CapVoyage",
   "short_name": "CapVoyage",
-  "description": "Planification jour par jour, carnet de contacts et budget multi-devises pour vos séjours à l'étranger.",
+  "description": "Le budget, les préparatifs et le programme de tes voyages, même sans réseau.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

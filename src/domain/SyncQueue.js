@@ -16,7 +16,7 @@ export class SyncQueue {
    * @param {Object} deps
    * @param {{ getItem: Function, setItem: Function }} deps.storage - ex : localStorage
    * @param {(trip: Object, baseVersion: number) => Promise<{ status: 'ok'|'conflict'|'gone', trip?: Object }>} deps.transport
-   *        Rejette en cas d'erreur réseau (l'instantané reste en file).
+   *        Rejette en cas d'erreur réseau (l'instantané reste en file), avec `refused: true` si le serveur ne veut pas de ce voyage.
    * @param {(status: string) => void} [deps.onStatus]
    * @param {(serverTrip: Object) => void} [deps.onSaved] - version enregistrée par le serveur
    * @param {(serverTrip: Object, localTrip: Object) => void} [deps.onConflict]
@@ -97,8 +97,9 @@ export class SyncQueue {
   }
 
   async _drain() {
+    const refused = new Set(); // un voyage refusé reste en attente, sans bloquer l'envoi des autres
     for (;;) {
-      const tripId = Object.keys(this.state.pending)[0];
+      const tripId = Object.keys(this.state.pending).find(id => !refused.has(id));
       if (!tripId) break;
       const entry = this.state.pending[tripId];
 
@@ -108,7 +109,9 @@ export class SyncQueue {
       } catch (err) {
         this.onStatus(this.getStatus());
         this.onError(err);
-        return false;
+        if (!err.refused) return false;
+        refused.add(tripId);
+        continue;
       }
 
       if (result.status === 'gone') {
@@ -135,7 +138,7 @@ export class SyncQueue {
       this._persist();
       this.onSaved(result.trip);
     }
-    return true;
+    return refused.size === 0;
   }
 
   /**

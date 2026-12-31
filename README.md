@@ -12,7 +12,7 @@
 
 ## 🌟 Fonctionnalités
 
-1. **Assistant de création** en 2 étapes : catalogue de 11 pays avec villes et devise, dates et budget, contacts initiaux.
+1. **Mes voyages** : le voyage en cours ou le prochain, les suivants, les passés, et le bilan de l'année. **Création** en quatre questions (où, quel genre, quand, avec qui), même sans réseau.
 2. **Programme** : le prochain rendez-vous en grand, puis ce qui est calé, jour par jour, et les envies sans date.
 3. **Réglages du voyage** : dates, étapes, « Avec qui » (appel ou WhatsApp), budget, partage, suppression récupérable 30 jours.
 4. **Budget multi-devises** : conversion instantanée, solde, taux modifiable, actualisation des cours via le serveur (FCFA à parité fixe 655,957).
@@ -20,7 +20,7 @@
 6. **Comptes sans mot de passe** (code par e-mail), plusieurs appareils connectés, plusieurs voyages par compte.
 7. **Partage paramétrable** : lien activable ou désactivable, choix des sections partagées (Programme, Préparer, Budget, Avec qui ; Programme seul par défaut), régénération du lien.
 8. **Hors-ligne sans perte** : PWA, file de synchronisation versionnée, indicateur « Enregistré / En attente de synchro / Conflit » et « Restaurer ma version » en cas de conflit.
-9. **Mode démo** isolé : chaque visiteur manipule sa propre copie, sans rien écrire sur le serveur.
+9. **Sans compte** : un visiteur crée ses voyages ou essaie un exemple sur son appareil, sans rien écrire sur le serveur ; ses voyages le suivent s'il crée un compte.
 
 **Hors périmètre** (décision du 23/10/2026, [PRD §7](docs/PRD.md)) : export/import JSON, impression/PDF, réordonnancement manuel des activités, export calendrier.
 
@@ -31,7 +31,7 @@
 | Document | Rôle |
 |---|---|
 | [`docs/sdd/01_discovery.md`](docs/sdd/01_discovery.md) | Discovery du chantier « recommandations de l'audit » |
-| [`docs/PRD.md`](docs/PRD.md) | Exigences (v2.5), critères Gherkin, hors périmètre |
+| [`docs/PRD.md`](docs/PRD.md) | Exigences (v2.6), critères Gherkin, hors périmètre |
 | [`docs/user_stories.md`](docs/user_stories.md) | Backlog des user stories (EPIC 1 à 8) |
 | [`docs/architecture_technique.md`](docs/architecture_technique.md) | Architecture, modèle de données, API |
 | [`docs/adr/`](docs/adr/) | Décisions d'architecture (ADR-001 à 006) |

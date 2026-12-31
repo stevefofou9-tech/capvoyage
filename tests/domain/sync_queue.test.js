@@ -137,3 +137,19 @@ describe('Suite Synchronisation Hors-Ligne (TC-SYNC)', () => {
     assert.equal(q2.getStatus(), SyncStatus.PENDING);
   });
 });
+
+test('TC-CAP-010 : un voyage refusé par le serveur n’empêche pas les autres de partir', async () => {
+  const sent = [];
+  const queue = new SyncQueue({
+    storage: memoryStorage(),
+    transport: async trip => {
+      if (trip.id === 'refuse') throw Object.assign(new Error('403'), { refused: true });
+      sent.push(trip.id);
+      return { status: 'ok', trip: { ...trip, version: 2 } };
+    }
+  });
+  queue.enqueue({ id: 'refuse' }, 0);
+  queue.enqueue({ id: 'bon' }, 1);
+  assert.equal(await queue.flush(), false);
+  assert.deepEqual([sent, queue.hasPending('refuse'), queue.hasPending('bon')], [['bon'], true, false]);
+});

@@ -97,7 +97,7 @@ export async function historySettled() {
 
 /** Une fenêtre ouverte rend le reste de la page inerte : un message doit vivre dans celle du dessus pour être touché. */
 export function bringToFront(el) {
-  const host = screens.findLast(d => d.open) || document.body;
+  const host = screens.findLast(d => d.open) || document.body; // une page n'a pas de « open »
   if (el.parentElement !== host) host.append(el);
 }
 
@@ -118,7 +118,28 @@ export function openDialog(dialog) {
   if (planned === null) followScreens();
 }
 
-export const closeSheets = () => [...screens].reverse().forEach(d => d.close());
+// ---------- Pages : un voyage, une année, une question de la création ----------
+
+/** Un écran de plus dans l'historique. `leave` réaffiche le précédent, au geste retour comme au bouton. */
+export function pushPage(leave) {
+  screens.push({ close: leave });
+  if (planned === null) followScreens();
+}
+
+/** Bouton retour d'une page. */
+export function popPage() {
+  const i = screens.findLastIndex(s => !s.showModal);
+  if (i === -1) return;
+  const [page] = screens.splice(i, 1);
+  page.close();
+  plan();
+}
+
+/** Retour à l'accueil d'un coup, sans repasser par les écrans intermédiaires. */
+export function clearPages() {
+  for (let i = screens.length - 1; i >= 0; i--) if (!screens[i].showModal) screens.splice(i, 1);
+  plan();
+}
 
 let ignoreTapsUntil = 0;
 /** Après un enregistrement qui ferme la feuille : le second appui d'un double appui ne compte pas. */

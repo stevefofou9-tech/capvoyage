@@ -1,6 +1,6 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { findChrome, launchBrowser } from './cdp.js';
+import { findChrome, launchBrowser, openFirstTrip } from './cdp.js';
 import { startTestServer } from '../api/helpers.js';
 
 const chromePath = findChrome();
@@ -26,12 +26,30 @@ describe('Suite Parcours Navigateur (TC-UI, Chrome headless via CDP)', { skip: c
     await page.evaluate(`document.querySelector('#plan-view [data-act="add"]').click(); document.getElementById('ask-input').value = ${JSON.stringify(title)}; document.getElementById('ask-submit').click(); true`);
   }
 
-  test('TC-UI-004 : landing → clic « Commencer » ouvre la connexion, sans erreur JS', async () => {
+  test('TC-UI-004 : page des visiteurs → « Se connecter » → adresse, code, « Mes voyages » ; retour à l’adresse remplie', async () => {
     const page = await browser.newPage();
+    await page.setViewport(390, 844, true);
     await page.goto(server.base + '/');
-    await page.waitFor(`document.getElementById('btn-hero-start')?.onclick`);
-    await page.evaluate(`document.getElementById('btn-hero-start').click()`);
-    await page.waitFor(`document.getElementById('dialog-login').open`);
+    await page.tap('#btn-login');
+    await page.waitFor(`document.activeElement.id === 'login-email'`);
+    await page.send('Input.insertText', { text: 'pas une adresse' });
+    await page.tap('#form-email .c-btn');
+    await page.waitFor(`!document.querySelector('#login-view .c-error').hidden`);
+    await page.evaluate(`document.getElementById('login-email').select(); true`);
+    await page.send('Input.insertText', { text: 'visiteur@example.com' });
+    await page.tap('#form-email .c-btn');
+    await page.waitFor(`document.getElementById('login-code')`);
+    await sleep(300);
+    await page.evaluate(`history.back(); true`);
+    await page.waitFor(`document.getElementById('login-email')?.value === 'visiteur@example.com'`);
+    await sleep(300);
+    await page.tap('#form-email .c-btn');
+    await page.waitFor(`document.getElementById('login-code')`);
+    const code = await page.evaluate(`document.getElementById('login-code').value`);
+    await page.evaluate(`document.getElementById('login-code').value = ''; document.getElementById('login-code').focus(); true`);
+    await page.send('Input.insertText', { text: code }); // le sixième chiffre valide seul
+    await page.waitFor(`document.querySelector('#view-home.active #btn-home-create')`);
+    assert.equal(await page.evaluate(`history.state?.depth || 0`), 0);
     assert.deepEqual(page.errors, []);
   });
 
@@ -47,12 +65,12 @@ describe('Suite Parcours Navigateur (TC-UI, Chrome headless via CDP)', { skip: c
         if ((opts.method || 'GET') !== 'GET') window.__writes.push(String(url));
         return original(url, opts);
       };
-      document.getElementById('btn-hero-demo').click();
+      document.getElementById('btn-demo').click();
       return true;
     })()`);
     await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('#plan-view .c-next')`);
     await addWish(page, 'Marché de Mboppi');
-    await page.waitFor(`(localStorage.getItem('capvoyage_demo_trip') || '').includes('Marché de Mboppi')`);
+    await page.waitFor(`(localStorage.getItem('capvoyage_demo_trips_v1') || '').includes('Marché de Mboppi')`);
     assert.deepEqual(await page.evaluate(`window.__writes`), []);
     assert.equal((await server.api('GET', '/api/trip')).data.days.some(d => d.activities.some(a => a.title === 'Marché de Mboppi')), false);
     assert.deepEqual(page.errors, []);
@@ -62,7 +80,7 @@ describe('Suite Parcours Navigateur (TC-UI, Chrome headless via CDP)', { skip: c
     const page = await browser.newPage();
     await page.setViewport(375, 812, true);
     await page.goto(server.base + '/');
-    await page.evaluate(`document.getElementById('btn-hero-demo').click(); true`);
+    await page.evaluate(`document.getElementById('btn-demo').click(); true`);
     await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('#plan-view .c-next')`);
     await sleep(300);
 
@@ -106,7 +124,7 @@ describe('Suite Parcours Navigateur (TC-UI, Chrome headless via CDP)', { skip: c
       banner: getComputedStyle(document.getElementById('readonly-banner')).display,
       tabs: [...document.querySelectorAll('.c-tab')].filter(b => !b.hidden).map(b => b.dataset.tab),
       active: document.querySelector('.tab-pane.active')?.id,
-      actions: [...document.querySelectorAll('#view-app [data-act]')].filter(b => b.offsetParent).map(b => b.dataset.act),
+      actions: [...document.querySelectorAll('#view-app [data-act]:not([data-act="filter"])')].filter(b => b.offsetParent).map(b => b.dataset.act),
       plus: getComputedStyle(document.getElementById('btn-add-expense')).display
     }))()`);
     assert.equal(view.banner, 'flex');
@@ -118,8 +136,8 @@ describe('Suite Parcours Navigateur (TC-UI, Chrome headless via CDP)', { skip: c
     const page = await browser.newPage();
     await page.setViewport(1280, 800);
     await page.goto(server.base + '/');
-    await page.waitFor(`document.getElementById('btn-hero-demo')`);
-    await page.evaluate(`document.getElementById('btn-hero-demo').click(); true`);
+    await page.waitFor(`document.getElementById('btn-demo')`);
+    await page.evaluate(`document.getElementById('btn-demo').click(); true`);
     await page.waitFor(`document.querySelector('#plan-view .c-next')`);
     const m = await page.evaluate(`(() => { const nav = document.querySelector('.c-nav').getBoundingClientRect(); const main = document.querySelector('.app-content').getBoundingClientRect(); return { left: nav.left, width: nav.width, height: nav.height, main: main.left, label: document.querySelector('.c-plus-label').offsetWidth }; })()`);
     assert.deepEqual([m.left, m.width, m.height], [0, 264, 800]);
@@ -136,7 +154,8 @@ describe('Suite Parcours Navigateur (TC-UI, Chrome headless via CDP)', { skip: c
     await page.goto(server.base + '/');
     await page.evaluate(`localStorage.clear(); localStorage.setItem('capvoyage_session', JSON.stringify({ token: ${JSON.stringify(token)}, email: 'nomade.ui@example.com', isDemo: false })); true`);
     await page.goto(server.base + '/');
-    await page.waitFor(`document.getElementById('sync-indicator') && !document.getElementById('sync-indicator').hidden`);
+    await openFirstTrip(page);
+    await page.waitFor(`!document.getElementById('sync-indicator').hidden`);
 
     await page.evaluate(`(() => {
       window.__realFetch = window.fetch;

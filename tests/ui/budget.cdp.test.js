@@ -5,7 +5,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findChrome, launchBrowser } from './cdp.js';
+import { findChrome, launchBrowser, openFirstTrip } from './cdp.js';
 import { startTestServer } from '../api/helpers.js';
 
 const chromePath = findChrome();
@@ -60,14 +60,14 @@ describe('Budget dans le navigateur (TC-DEP, Chrome headless via CDP)', { skip: 
     await page.goto(web.base + '/');
     await page.evaluate(`localStorage.clear(); localStorage.setItem('capvoyage_session', JSON.stringify({ token: ${JSON.stringify(token)}, email: '${email}', user: { email: '${email}' } })); true`);
     await page.goto(web.base + '/');
-    await page.waitFor(`document.querySelector('#plan-view .c-next')`);
+    await openFirstTrip(page);
     await sleep(300);
     return { page, trip, token, server, web };
   }
 
   const text = async (page, sel) => plain(await page.evaluate(`document.querySelector(${JSON.stringify(sel)})?.innerText ?? ''`)).trim();
   const isOpen = (page, id) => page.evaluate(`document.getElementById('${id}').open`);
-  const localTrip = page => page.evaluate(`JSON.parse(localStorage.getItem('capvoyage_trip_cache'))`);
+  const localTrip = page => page.evaluate(`Object.values(JSON.parse(localStorage.getItem('capvoyage_trips_v1')))[0]`);
   const typeKeys = async (page, keys) => { for (const k of keys) await page.tap(`#dialog-entry [data-act="key"][data-v="${k}"]`); };
   const openEntry = async page => { await page.tap('#btn-add-expense'); await page.waitFor(`document.getElementById('dialog-entry').open`); await sleep(400); };
   const category = (page, key) => page.tap(`#dialog-entry [data-act="category"][data-v="${key}"]`);
@@ -141,7 +141,7 @@ describe('Budget dans le navigateur (TC-DEP, Chrome headless via CDP)', { skip: 
     await category(page, 'bag');
     await settle();
     await page.goto(web.base + '/');
-    await page.waitFor(`document.querySelector('#plan-view .c-next')`);
+    await openFirstTrip(page);
     assert.equal((await localTrip(page)).expenses.length, 1);
     await goBudget(page);
     assert.equal(await text(page, '#budget-figure'), '877 €');
@@ -282,7 +282,7 @@ describe('Budget dans le navigateur (TC-DEP, Chrome headless via CDP)', { skip: 
     const page = await browser.newPage();
     await page.setViewport(390, 844, true);
     await page.goto(`${server.base}/?share=${data.sharing.token}`);
-    await page.waitFor(`document.querySelector('#plan-view .c-next')`);
+    await openFirstTrip(page);
     await goBudget(page);
     assert.equal(await text(page, '#budget-title'), 'Il reste');
     assert.equal(await text(page, '#budget-figure'), '900 €');

@@ -4,6 +4,9 @@ import { BudgetEngine } from './BudgetEngine.js';
 
 const generateId = () => globalThis.crypto.randomUUID();
 
+export const TRIP_TYPES = ['city', 'sun', 'hill', 'family', 'route'];
+export const TRIP_PARTIES = ['seul', 'deux', 'amis', 'famille'];
+
 export class TripService {
   /**
    * Crée un nouveau voyage et génère automatiquement le calendrier des journées
@@ -136,7 +139,10 @@ export class TripService {
     endDate,
     totalBudget,
     baseCurrency = 'EUR',
-    initialContacts = []
+    initialContacts = [],
+    type,
+    party,
+    place
   }) {
     if (!country || !country.trim()) {
       throw new Error('Le pays de destination est obligatoire');
@@ -147,9 +153,10 @@ export class TripService {
     if (!startDate || !endDate) {
       throw new Error('Les dates de séjour sont obligatoires');
     }
-    const numBudget = Number(totalBudget);
-    if (isNaN(numBudget) || numBudget <= 0) {
-      throw new Error('Le budget prévisionnel est obligatoire et doit être strictement positif');
+    // Facultatif depuis la v2.6 : il se fixe plus tard, dans Budget (REQ-8.7)
+    const numBudget = Number(totalBudget || 0);
+    if (!Number.isFinite(numBudget) || numBudget < 0) {
+      throw new Error('Le budget ne peut pas être négatif');
     }
 
     const trip = TripService.createTrip({
@@ -160,6 +167,10 @@ export class TripService {
       baseCurrency,
       totalBudget: numBudget
     });
+
+    if (TRIP_TYPES.includes(type)) trip.type = type;
+    if (TRIP_PARTIES.includes(party)) trip.party = party;
+    if (Array.isArray(place) && place.length === 2 && place.every(Number.isFinite)) trip.place = place;
 
     // Assigner la ville principale à toutes les journées par défaut
     trip.days.forEach(d => {

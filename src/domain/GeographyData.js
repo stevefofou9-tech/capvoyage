@@ -44,7 +44,7 @@ export const COUNTRIES_CATALOG = [
     code: 'FR',
     name: 'France',
     defaultCurrency: 'EUR',
-    cities: ['Paris', 'Lyon', 'Marseille', 'Nice', 'Bordeaux', 'Toulouse', 'Strasbourg', 'Nantes']
+    cities: ['Paris', 'Lyon', 'Marseille', 'Nice', 'Bordeaux', 'Toulouse', 'Strasbourg', 'Nantes', 'Annecy', 'Biarritz', 'Saint-Jean-Pied-de-Port', 'Lille', 'Montpellier', 'Ajaccio']
   },
   {
     code: 'IT',
@@ -56,7 +56,7 @@ export const COUNTRIES_CATALOG = [
     code: 'ES',
     name: 'Espagne',
     defaultCurrency: 'EUR',
-    cities: ['Barcelone', 'Madrid', 'Séville', 'Valence', 'Malaga', 'Grenade']
+    cities: ['Barcelone', 'Madrid', 'Séville', 'Valence', 'Malaga', 'Grenade', 'Majorque', 'Bilbao']
   },
   {
     code: 'US',
@@ -69,7 +69,14 @@ export const COUNTRIES_CATALOG = [
     name: 'Maroc',
     defaultCurrency: 'MAD',
     cities: ['Marrakech', 'Casablanca', 'Rabat', 'Fès', 'Tanger', 'Agadir', 'Chefchaouen']
-  }
+  },
+  { code: 'GR', name: 'Grèce', defaultCurrency: 'EUR', cities: ['Athènes', 'Santorin', 'Thessalonique', 'Héraklion', 'Corfou'] },
+  { code: 'PT', name: 'Portugal', defaultCurrency: 'EUR', cities: ['Lisbonne', 'Porto', 'Faro', 'Funchal'] },
+  { code: 'BE', name: 'Belgique', defaultCurrency: 'EUR', cities: ['Bruxelles', 'Bruges'] },
+  { code: 'NL', name: 'Pays-Bas', defaultCurrency: 'EUR', cities: ['Amsterdam', 'Rotterdam'] },
+  { code: 'DE', name: 'Allemagne', defaultCurrency: 'EUR', cities: ['Berlin', 'Munich', 'Hambourg'] },
+  { code: 'AT', name: 'Autriche', defaultCurrency: 'EUR', cities: ['Vienne', 'Salzbourg'] },
+  { code: 'HR', name: 'Croatie', defaultCurrency: 'EUR', cities: ['Dubrovnik', 'Split'] }
 ];
 
 /**
@@ -85,13 +92,6 @@ const ALIASES = { cameroon: 'cameroun', usa: 'etats unis' };
 
 export class GeographyData {
   /**
-   * Retourne la liste complète des pays du catalogue
-   */
-  static getAllCountries() {
-    return COUNTRIES_CATALOG;
-  }
-
-  /**
    * Recherche un pays par nom ou code. Correspondance exacte après normalisation :
    * un nom partiel n'est jamais pris pour un autre pays (REQ-1.4).
    */
@@ -101,14 +101,6 @@ export class GeographyData {
     if (!typed) return null;
     const clean = ALIASES[typed] || typed;
     return COUNTRIES_CATALOG.find(c => normalizeCountryName(c.name) === clean || c.code.toLowerCase() === clean) || null;
-  }
-
-  /**
-   * Retourne la liste des villes pour un pays donné
-   */
-  static getCitiesForCountry(countryName) {
-    const found = GeographyData.findCountry(countryName);
-    return found ? [...found.cities] : [];
   }
 
   /**
@@ -131,5 +123,7 @@ export class GeographyData {
 const TIME_ZONES_BY_CODE = {
   CM: 'Africa/Douala', SN: 'Africa/Dakar', CI: 'Africa/Abidjan', CA: 'America/Toronto',
   CN: 'Asia/Shanghai', JP: 'Asia/Tokyo', FR: 'Europe/Paris', IT: 'Europe/Rome',
-  ES: 'Europe/Madrid', US: 'America/New_York', MA: 'Africa/Casablanca'
+  ES: 'Europe/Madrid', US: 'America/New_York', MA: 'Africa/Casablanca',
+  GR: 'Europe/Athens', PT: 'Europe/Lisbon', BE: 'Europe/Brussels', NL: 'Europe/Amsterdam',
+  DE: 'Europe/Berlin', AT: 'Europe/Vienna', HR: 'Europe/Zagreb'
 };

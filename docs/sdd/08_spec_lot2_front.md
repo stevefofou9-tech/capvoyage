@@ -1,6 +1,6 @@
 # Spécification du lot 2 : tout le front en « Cap » (v3.0)
 
-**Date :** 31/12/2026 · **Statut :** validé le 31/12/2026 ; publication A construite, pas encore en ligne
+**Date :** 31/12/2026 · **Statut :** validé le 31/12/2026 ; publication A en ligne (v2.5) ; publication B construite et testée (v2.6), pas encore en ligne, avec la Direction 1 (§12)
 **Exigences :** module 10 du [PRD](../PRD.md) (REQ-8.1 à 8.9) · **Tests :** [cahier, module 29](../cahier_de_test.md) · **Apparence :** [`DESIGN.md`](../../DESIGN.md) · **Parcours de référence :** [`prototypes/E-premium.html`](../../prototypes/E-premium.html)
 
 ## 1. But
@@ -126,6 +126,9 @@ Aucune migration forcée : l'application lit l'ancien format et n'ajoute que des
 | F9 | Suppression par erreur | Forte | Annuler, puis 30 jours de conservation | TC-CAP-007 |
 | F10 | Ancien lien de partage cassé, ou qui montre plus qu'avant | Forte | Même filtre côté serveur, inchangé ; numéros jamais dans un partage sans « Contacts » | TC-CAP-012 |
 | F11 | Thème sombre illisible sur un écran oublié | Faible | Activé seulement en C, contrastes mesurés dans les deux thèmes | TC-UX-009 étendu |
+| F13 | Texte blanc peu lisible sur la couleur du voyage | Moyenne | Sept couleurs mesurées à 7:1 au moins ; aucun texte blanc atténué sous 4,5:1 | TC-UX-009 étendu |
+| F14 | Le haut coloré pousse la liste hors de l'écran | Moyenne | Un seul élément dominant ; première ligne de liste visible à 360 × 640 | TC-LAY étendu |
+| F15 | Le compte refuse un voyage créé hors ligne (identifiant déjà pris par un autre) | Faible | Création refusée sans rien écraser, le voyage reste sur le téléphone et l'application le dit | TC-CAP-011 |
 | F12 | Tout le front change : une fonction oubliée | Moyenne | Tableau du §3 relu à chaque publication ; aucun retrait hors du §9 | Revue |
 
 **Retour arrière :** possible après chaque publication. La v2.4 ignore les nouveaux champs. Un voyage supprimé réapparaîtrait dans sa liste ; aucun ne serait perdu.
@@ -161,4 +164,39 @@ Déjà décidé le 31/12/2026 (discovery, Q3 et §3) : onglet Contacts, export `
 - **Rien n'est effacé après 30 jours** : un voyage supprimé n'est plus récupérable, mais reste dans la base. Un effacement automatique est à décider.
 - **WhatsApp demande l'indicatif du pays.** Un numéro noté « 06… » propose l'appel, pas WhatsApp, qui ouvrirait une page d'erreur.
 - **Mise à jour de l'application** : fermer une fenêtre juste avant annulait le rechargement. Corrigé, `TC-PWA-002` le vérifie.
-- L'accueil, « Mes voyages » et l'assistant gardent leur ancienne allure jusqu'à la publication B.
+
+## 12. Direction 1, choisie le 31/12/2026
+
+Après la publication A, ton retour : « ça fait toujours très bricolage ». Causes relevées sur les écrans : tout est posé sur blanc au même niveau, la destination ne se voit que dans une vignette, le programme est une liste sans fil, et chaque écran commence différemment. Deux directions ont été maquettées ([`prototypes/F-identite.html`](../../prototypes/F-identite.html)). Tu as retenu la première.
+
+**La règle.** La couleur du voyage remplit le haut de chacun de ses écrans, avec la boussole derrière. Un seul élément y domine. Les listes sont sur une feuille blanche arrondie, qui remonte sur la couleur.
+
+| Écran | Dans la couleur | Sur la feuille |
+|---|---|---|
+| Préparer | La prochaine chose à faire, son échéance, « C'est fait » en blanc, l'avancement | Les tâches |
+| Programme | Le prochain rendez-vous, dans combien de temps, où, avec qui | Les jours en bande, la journée en fil horaire, les envies en puces |
+| Budget | Ce qu'il te reste, par jour, l'équivalent en devise | La jauge et les catégories |
+| Mes voyages | La carte du voyage en cours ou du prochain | Les suivants, l'année, les passés |
+| Créer | La boussole, qui tourne vers la ville touchée | Une question à la fois |
+
+- **Le bleu reste réservé à l'action.** Dans la couleur, l'action principale est un bouton blanc. L'onglet actif et le jour choisi prennent la couleur du voyage.
+- **Mouvement :** l'aiguille tourne une fois vers la destination à l'ouverture du voyage. La carte devient l'en-tête. Rien d'autre ne bouge sans un geste. Tout s'éteint si le téléphone réduit les animations.
+- **Lecture seule, démo :** même apparence, sans bouton.
+- **À vérifier :** 320 px, texte à 200 %, titres longs, montants extrêmes, voyage sans position connue (boussole sans aiguille).
+
+**Précisions pour la publication B**
+
+- **Où sont rangés les voyages :** `capvoyage_trips_v1`, un voyage par identifiant. L'ancien cache (`capvoyage_trip_cache`) est repris une fois, puis retiré. S'il est illisible, il est ignoré : le serveur a la référence.
+- **Démo :** un visiteur peut créer plusieurs voyages, tous sur son appareil. L'ancienne démo est reprise.
+- **`GET /api/user/trips`** renvoie les voyages entiers, avec leur version, pour qu'ils s'ouvrent sans réseau.
+- **Créer sans réseau :** le téléphone choisit l'identifiant. Le même envoi répété rend le voyage déjà créé. L'identifiant d'un voyage d'une autre personne est refusé.
+- **Une modification en attente l'emporte sur la version du serveur** à l'affichage de la liste. Rien n'est écrasé : le conflit suit les règles de l'ADR-003.
+
+## 13. Constaté en construisant la publication B
+
+- **Un visiteur garde ses voyages en créant son compte.** Ceux qu'il a créés sur l'appareil sont ajoutés au compte ; l'exemple du Cameroun, non.
+- **Changer de personne sur le même téléphone** efface les voyages et les envois en attente de la précédente.
+- **Un envoi refusé pour de bon** (contenu invalide, voyage d'une autre personne) ne bloque plus les autres voyages. L'application le dit, et le voyage reste sur le téléphone.
+- **« Versions précédentes »** est passé du compte aux réglages du voyage.
+- **Le compte, le partage, les versions et le conflit** gardent leur ancienne allure jusqu'à la publication C.
+- **`/reset` ne passe plus par le cache qu'il vide.** Le cache pouvait se recréer juste après.
