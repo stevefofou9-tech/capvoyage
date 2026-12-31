@@ -39,7 +39,9 @@ export async function launchBrowser(chromePath) {
 
   const wsUrl = await new Promise((resolve, reject) => {
     let buffer = '';
-    const timer = setTimeout(() => reject(new Error('Chrome ne répond pas (DevTools)')), 20000);
+    // Un Chrome resté ouvert retiendrait le processus : la suite ne finirait jamais
+    const fail = error => { proc.kill(); reject(error); };
+    const timer = setTimeout(() => fail(new Error('Chrome ne répond pas (DevTools)')), 45000);
     proc.stderr.on('data', chunk => {
       buffer += chunk.toString();
       const match = buffer.match(/DevTools listening on (ws:\/\/\S+)/);
@@ -48,7 +50,7 @@ export async function launchBrowser(chromePath) {
         resolve(match[1]);
       }
     });
-    proc.on('exit', code => reject(new Error(`Chrome s'est arrêté (code ${code})`)));
+    proc.on('exit', code => { clearTimeout(timer); reject(new Error(`Chrome s'est arrêté (code ${code})`)); });
   });
 
   const ws = new WebSocket(wsUrl);
