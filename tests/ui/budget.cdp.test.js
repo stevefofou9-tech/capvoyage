@@ -60,7 +60,7 @@ describe('Budget dans le navigateur (TC-DEP, Chrome headless via CDP)', { skip: 
     await page.goto(web.base + '/');
     await page.evaluate(`localStorage.clear(); localStorage.setItem('capvoyage_session', JSON.stringify({ token: ${JSON.stringify(token)}, email: '${email}', user: { email: '${email}' } })); true`);
     await page.goto(web.base + '/');
-    await page.waitFor(`document.querySelector('.day-pill')`);
+    await page.waitFor(`document.querySelector('#plan-view .c-next')`);
     await sleep(300);
     return { page, trip, token, server, web };
   }
@@ -71,7 +71,7 @@ describe('Budget dans le navigateur (TC-DEP, Chrome headless via CDP)', { skip: 
   const typeKeys = async (page, keys) => { for (const k of keys) await page.tap(`#dialog-entry [data-act="key"][data-v="${k}"]`); };
   const openEntry = async page => { await page.tap('#btn-add-expense'); await page.waitFor(`document.getElementById('dialog-entry').open`); await sleep(400); };
   const category = (page, key) => page.tap(`#dialog-entry [data-act="category"][data-v="${key}"]`);
-  const goBudget = async page => { await page.tap('.mobile-nav-btn[data-tab="tab-budget"]'); await sleep(100); };
+  const goBudget = async page => { await page.tap('.c-tab[data-tab="tab-budget"]'); await sleep(100); };
   const settle = () => sleep(500); // fermeture animée, puis fin de la garde contre le double appui
   const toastButton = (page, label) => page.evaluate(`(() => { const b = [...document.querySelectorAll('.toast-undo-btn')].find(x => x.textContent === '${label}'); if (!b) return false; b.click(); return true; })()`);
   const expense = (id, amount, extra = {}) => ({ id, label: '', amount, currency: 'EUR', category: 'Autre', convertedBaseAmount: amount, date: iso(0), createdAt: new Date().toISOString(), ...extra });
@@ -141,7 +141,7 @@ describe('Budget dans le navigateur (TC-DEP, Chrome headless via CDP)', { skip: 
     await category(page, 'bag');
     await settle();
     await page.goto(web.base + '/');
-    await page.waitFor(`document.querySelector('.day-pill')`);
+    await page.waitFor(`document.querySelector('#plan-view .c-next')`);
     assert.equal((await localTrip(page)).expenses.length, 1);
     await goBudget(page);
     assert.equal(await text(page, '#budget-figure'), '877 €');
@@ -282,7 +282,7 @@ describe('Budget dans le navigateur (TC-DEP, Chrome headless via CDP)', { skip: 
     const page = await browser.newPage();
     await page.setViewport(390, 844, true);
     await page.goto(`${server.base}/?share=${data.sharing.token}`);
-    await page.waitFor(`document.querySelector('.day-pill')`);
+    await page.waitFor(`document.querySelector('#plan-view .c-next')`);
     await goBudget(page);
     assert.equal(await text(page, '#budget-title'), 'Il reste');
     assert.equal(await text(page, '#budget-figure'), '900 €');

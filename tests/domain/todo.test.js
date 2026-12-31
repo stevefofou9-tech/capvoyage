@@ -49,31 +49,6 @@ describe('Suite 1 : To-Do Pré-Voyage & Formalités (TC-TODO)', () => {
     }, /Statut invalide/);
   });
 
-  test('TC-TODO-003 : Calcul dynamique du taux de complétion des préparatifs', () => {
-    const todos = [
-      { id: '1', title: 'T1', status: 'À faire' },
-      { id: '2', title: 'T2', status: 'À faire' },
-      { id: '3', title: 'T3', status: 'À faire' },
-      { id: '4', title: 'T4', status: 'Fait' }
-    ];
-
-    let progress = TodoService.calculateProgress(todos);
-    assert.equal(progress.total, 4);
-    assert.equal(progress.completed, 1);
-    assert.equal(progress.percentage, 25);
-
-    // Passer une seconde tâche à Fait
-    todos[1].status = 'Fait';
-    progress = TodoService.calculateProgress(todos);
-    assert.equal(progress.percentage, 50);
-
-    // Passer tout à Fait
-    todos[0].status = 'Fait';
-    todos[2].status = 'Fait';
-    progress = TodoService.calculateProgress(todos);
-    assert.equal(progress.percentage, 100);
-  });
-
   test('TC-TODO-004 : Ajout d\'une tâche personnalisée avec deadline', () => {
     const todos = [];
     const added = TodoService.addTodo(todos, {
@@ -100,21 +75,6 @@ describe('Suite 1 : To-Do Pré-Voyage & Formalités (TC-TODO)', () => {
     assert.equal(deleted.id, 't1');
     assert.equal(todos.length, 1);
     assert.equal(todos[0].id, 't2');
-  });
-
-  test('TC-TODO-006 : Filtrage des tâches par catégorie', () => {
-    const todos = [
-      { id: '1', title: 'Passeport', category: 'Formalités' },
-      { id: '2', title: 'Visa', category: 'Formalités' },
-      { id: '3', title: 'Vaccin', category: 'Santé' }
-    ];
-
-    const sante = TodoService.filterByCategory(todos, 'Santé');
-    assert.equal(sante.length, 1);
-    assert.equal(sante[0].title, 'Vaccin');
-
-    const form = TodoService.filterByCategory(todos, 'Formalités');
-    assert.equal(form.length, 2);
   });
 });
 

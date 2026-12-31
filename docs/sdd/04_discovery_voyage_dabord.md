@@ -97,6 +97,8 @@ Décision proposée : ne le construire qu'après un voyage fait avec la nouvelle
 
 ## 6. Axes de travail
 
+> **Regroupement proposé le 31/12/2026, à valider.** Les écrans des lots 2, 3 et 4 forment un seul lot, « tout le front », en trois mises en ligne ([spécification](08_spec_lot2_front.md)). Les nouvelles monnaies et le taux figé deviennent le lot 3 ; les lots 5, 6 et 7 deviennent 4, 5 et 6. Le tableau ci-dessous garde le découpage d'origine.
+
 | Lot | Contenu | Taille | Terminé quand |
 |---|---|---|---|
 | **0. Corriger** ([spécification](06_spec_lot0_corrections.md)) | Tâches et alertes selon la destination, plus de FCFA hors zone, bouton de l'assistant, étape 2 inutile retirée. Commiter et déployer d'abord la phase 18, encore en attente | S | Un voyage à Barcelone ne montre ni vaccin, ni visa, ni FCFA (test) |

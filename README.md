@@ -5,7 +5,7 @@
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A5%2022-green.svg)](https://nodejs.org)
 
 > **Planification jour par jour & préparation sereine de vos séjours à l'étranger.**
-> CapVoyage structure vos séjours avec l'**enregistrement progressif d'activités**, un **carnet de contacts relationnel**, un **budget multi-devises** (EUR, FCFA XAF/XOF, CAD, CNY, USD), les **formalités pré-voyage**, le **multi-voyages**, le **partage paramétrable en lecture seule** et la **synchronisation hors-ligne sans perte**.
+> CapVoyage structure vos séjours avec l'**enregistrement progressif d'activités**, un **budget multi-devises** (EUR, FCFA XAF/XOF, CAD, CNY, USD), les **formalités pré-voyage**, le **multi-voyages**, le **partage paramétrable en lecture seule** et la **synchronisation hors-ligne sans perte**.
 > *Cas de référence : voyage de 21 jours au Cameroun (Douala, Yaoundé, Kribi).*
 
 ---
@@ -13,17 +13,16 @@
 ## 🌟 Fonctionnalités
 
 1. **Assistant de création** en 2 étapes : catalogue de 11 pays avec villes et devise, dates et budget, contacts initiaux.
-2. **Programme jour par jour** en 4 blocs (À caler aujourd'hui, Matin, Après-midi, Soirée), ajout d'une idée en 2 secondes, modèles d'activités, mention `@Contact`, déplacement d'une activité vers un autre jour depuis sa fiche.
-3. **Carnet de contacts** avec lien WhatsApp direct et vue des activités par personne.
+2. **Programme** : le prochain rendez-vous en grand, puis ce qui est calé, jour par jour, et les envies sans date.
+3. **Réglages du voyage** : dates, étapes, « Avec qui » (appel ou WhatsApp), budget, partage, suppression récupérable 30 jours.
 4. **Budget multi-devises** : conversion instantanée, solde, taux modifiable, actualisation des cours via le serveur (FCFA à parité fixe 655,957).
-5. **À faire** : formalités, santé, valise, finances, avec rappels d'échéance.
+5. **Préparer** : la prochaine chose à faire, puis la liste, avec échéances. Une touche coche.
 6. **Comptes sans mot de passe** (code par e-mail), plusieurs appareils connectés, plusieurs voyages par compte.
-7. **Partage paramétrable** : lien activable ou désactivable, choix des sections partagées (Programme, À faire, Budget, Contacts ; Programme seul par défaut), régénération du lien.
+7. **Partage paramétrable** : lien activable ou désactivable, choix des sections partagées (Programme, Préparer, Budget, Avec qui ; Programme seul par défaut), régénération du lien.
 8. **Hors-ligne sans perte** : PWA, file de synchronisation versionnée, indicateur « Enregistré / En attente de synchro / Conflit » et « Restaurer ma version » en cas de conflit.
 9. **Mode démo** isolé : chaque visiteur manipule sa propre copie, sans rien écrire sur le serveur.
-10. **Export calendrier** `.ics` (Google / Apple Calendar).
 
-**Hors périmètre** (décision du 23/10/2026, [PRD §7](docs/PRD.md)) : export/import JSON, impression/PDF, réordonnancement manuel des activités, suppression de voyage.
+**Hors périmètre** (décision du 23/10/2026, [PRD §7](docs/PRD.md)) : export/import JSON, impression/PDF, réordonnancement manuel des activités, export calendrier.
 
 ---
 
@@ -32,7 +31,7 @@
 | Document | Rôle |
 |---|---|
 | [`docs/sdd/01_discovery.md`](docs/sdd/01_discovery.md) | Discovery du chantier « recommandations de l'audit » |
-| [`docs/PRD.md`](docs/PRD.md) | Exigences (v2.0), critères Gherkin, hors périmètre |
+| [`docs/PRD.md`](docs/PRD.md) | Exigences (v2.5), critères Gherkin, hors périmètre |
 | [`docs/user_stories.md`](docs/user_stories.md) | Backlog des user stories (EPIC 1 à 8) |
 | [`docs/architecture_technique.md`](docs/architecture_technique.md) | Architecture, modèle de données, API |
 | [`docs/adr/`](docs/adr/) | Décisions d'architecture (ADR-001 à 006) |

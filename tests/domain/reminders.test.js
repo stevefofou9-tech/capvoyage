@@ -52,26 +52,5 @@ describe('Suite Rappels & Échéances (ReminderService)', () => {
     assert.equal(alerts.find(a => a.id === 'rem-vaccin'), undefined);
     assert.equal(alerts.find(a => a.id === 'rem-visa'), undefined);
   });
-
-  test('REM-04 : Rappel des activités du jour avec horaire', () => {
-    const trip = TripService.createTrip({
-      country: 'Cameroun',
-      startDate: '2026-11-01',
-      endDate: '2026-11-21'
-    });
-
-    const act1 = ActivityService.addActivity(trip, {
-      dayId: 'day-1',
-      title: 'Transfert aéroport et hôtel',
-      time: '18:30',
-      location: 'Douala Bonapriso'
-    });
-    ActivityService.updateActivity(trip, act1.id, { status: 'Confirmé' });
-
-    const reminders = ReminderService.getDailyActivityReminders(trip, '2026-11-01');
-    assert.equal(reminders.length, 1);
-    assert.equal(reminders[0].title, 'À 18:30 : Transfert aéroport et hôtel');
-    assert.equal(reminders[0].location, 'Douala Bonapriso');
-  });
 });
 

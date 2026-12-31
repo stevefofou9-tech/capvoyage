@@ -1,6 +1,6 @@
 # Spécification du lot 1 : budget (v2.4)
 
-**Date :** 31/12/2026 · **Statut :** validée, construite et testée le 31/12/2026 ; à essayer sur Android, pas encore en ligne
+**Date :** 31/12/2026 · **Statut :** validée, construite et testée le 31/12/2026 ; en ligne depuis le 31/12/2026, à essayer sur Android
 **Exigences :** REQ-5.2, 5.3, 5.4 révisées, REQ-5.7 à 5.10, REQ-UX-1 révisée, REQ-UX-7 ([PRD v2.4](../PRD.md)) · **Tests :** [cahier, module 28](../cahier_de_test.md) · **Origine :** [discovery §6](04_discovery_voyage_dabord.md) · **Apparence :** [ADR-011 « Cap »](../adr/ADR-011-design-system-v3.md)
 
 ## 1. But

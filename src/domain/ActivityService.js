@@ -200,19 +200,6 @@ export class ActivityService {
   }
 
   /**
-   * Place une idée sur un jour (ADR-007). Tous les champs et le statut sont conservés.
-   */
-  static placeIdea(trip, activityId, dayId, { time } = {}) {
-    const result = ActivityService.findActivity(trip, activityId);
-    if (!result || result.day) {
-      throw new Error(`Idée introuvable avec l'id : ${activityId}`);
-    }
-    const activity = ActivityService.moveActivity(trip, activityId, dayId);
-    if (time !== undefined) activity.time = time ? String(time).trim() : '';
-    return activity;
-  }
-
-  /**
    * Remet une activité datée dans le bac à idées (ADR-007).
    */
   static unplaceActivity(trip, activityId) {
@@ -228,93 +215,5 @@ export class ActivityService {
     trip.ideas.push(activity);
     trip.updatedAt = new Date().toISOString();
     return activity;
-  }
-
-  /**
-   * Un bouton ✓ n'est proposé que pour une activité datée, du jour courant ou passée,
-   * ni déjà effectuée ni annulée (REQ-2.5). `todayStr` : date locale AAAA-MM-JJ.
-   */
-  static isCheckable(activity, day, todayStr) {
-    if (!activity || !day || !day.date || !todayStr) return false;
-    if (activity.status === 'Effectué' || activity.status === 'Annulé') return false;
-    return day.date <= todayStr;
-  }
-
-  /**
-   * Détermine le bloc temporel d'une activité
-   * Blocs : 'À caler aujourd\'hui' | 'Matin' | 'Après-midi' | 'Soirée'
-   */
-  static determineTemporalBlock(activity) {
-    const time = (activity.time || '').toLowerCase().trim();
-
-    if (!time) {
-      return "À caler aujourd'hui";
-    }
-
-    if (time.includes('matin')) {
-      return 'Matin';
-    }
-    if (time.includes('après-midi') || time.includes('apres-midi') || time.includes('midi')) {
-      return 'Après-midi';
-    }
-    if (time.includes('soir')) {
-      return 'Soirée';
-    }
-
-    // Format horaire standard (ex: 09:30, 14:00, 20h)
-    const match = time.match(/(\d{1,2})[:hH](\d{0,2})/);
-    if (match) {
-      const hour = parseInt(match[1], 10);
-      if (hour >= 6 && hour < 12) {
-        return 'Matin';
-      } else if (hour >= 12 && hour < 18) {
-        return 'Après-midi';
-      } else {
-        return 'Soirée';
-      }
-    }
-
-    return "À caler aujourd'hui";
-  }
-
-  /**
-   * Regroupe les activités d'une journée dans les 4 blocs temporels
-   */
-  static groupActivitiesByTemporalBlocks(activities = []) {
-    const groups = {
-      unassigned: [], // À caler aujourd'hui
-      morning: [],    // Matin
-      afternoon: [],  // Après-midi
-      evening: []     // Soirée
-    };
-
-    activities.forEach(act => {
-      const block = ActivityService.determineTemporalBlock(act);
-      switch (block) {
-        case 'Matin':
-          groups.morning.push(act);
-          break;
-        case 'Après-midi':
-          groups.afternoon.push(act);
-          break;
-        case 'Soirée':
-          groups.evening.push(act);
-          break;
-        case "À caler aujourd'hui":
-        default:
-          groups.unassigned.push(act);
-          break;
-      }
-    });
-
-    return groups;
-  }
-
-  /**
-   * Filtre une liste d'activités selon la catégorie
-   */
-  static filterActivitiesByCategory(activities = [], category = 'Tous') {
-    if (!category || category === 'Tous') return [...activities];
-    return activities.filter(a => (a.category || 'Autre').toLowerCase() === category.toLowerCase());
   }
 }

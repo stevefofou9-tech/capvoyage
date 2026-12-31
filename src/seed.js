@@ -129,7 +129,7 @@ export function createInitialSeedTrip() {
   // Jour 8 : Train Camrail vers Yaoundé
   const aJ8 = ActivityService.addActivity(trip, {
     dayId: 'day-8',
-    title: 'Départ en train Camrail Douala -> Yaoundé'
+    title: 'Train Camrail pour Yaoundé'
   });
   ActivityService.updateActivity(trip, aJ8.id, {
     time: '08:30',

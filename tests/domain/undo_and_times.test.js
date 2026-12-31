@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import { TripService } from '../../src/domain/TripService.js';
 import { ActivityService } from '../../src/domain/ActivityService.js';
 import { ContactService } from '../../src/domain/ContactService.js';
-import { IcsService } from '../../src/domain/IcsService.js';
-import { NowService } from '../../src/domain/NowService.js';
 
 const newTrip = () => TripService.createTrip({ startDate: '2027-03-01', endDate: '2027-03-03' });
 
@@ -28,13 +26,3 @@ test('un contact lié à une idée est archivé, pas supprimé', () => {
   assert.equal(trip.contacts.length, 1);
 });
 
-test('les heures écrites « 9h30 » ou « 20h » sont horodatées dans le calendrier et « Prochaine »', () => {
-  const trip = newTrip();
-  ActivityService.addActivity(trip, { dayId: 'day-1', title: 'Matinée', time: '9h30' });
-  ActivityService.addActivity(trip, { dayId: 'day-2', title: 'Dîner', time: '20h' });
-  const ics = IcsService.generateIcs(trip);
-  assert.match(ics, /DTSTART:20270301T093000/);
-  assert.match(ics, /DTSTART:20270302T200000/);
-  const next = NowService.getNextActivity(trip, new Date('2027-03-02T12:00:00Z'));
-  assert.equal(next.activity.title, 'Dîner');
-});

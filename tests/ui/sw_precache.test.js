@@ -20,9 +20,10 @@ test('TC-UI-010 : le Service Worker précharge tous les modules de domaine impor
       }
     }
   };
-  visit('app.js', ui);
+  for (const file of readdirSync(ui).filter(f => f.endsWith('.js') && !['sw.js', 'reset.js'].includes(f))) visit(file, ui);
 
   const missing = [...needed].filter(f => !cached.has(f));
+  for (const file of readdirSync(ui).filter(f => f.endsWith('.js') && !['sw.js', 'reset.js'].includes(f))) assert.ok(sw.includes(`'/${file}'`), `${file} absent du cache hors-ligne`);
   assert.deepEqual(missing, [], `modules absents du cache hors-ligne : ${missing.join(', ')}`);
-  assert.ok(needed.has('NowService.js') && needed.has('ContactImport.js'));
+  assert.ok(needed.has('NowService.js') && needed.has('TripDates.js'));
 });

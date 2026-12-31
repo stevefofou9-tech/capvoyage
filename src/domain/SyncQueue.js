@@ -15,19 +15,21 @@ export class SyncQueue {
   /**
    * @param {Object} deps
    * @param {{ getItem: Function, setItem: Function }} deps.storage - ex : localStorage
-   * @param {(trip: Object, baseVersion: number) => Promise<{ status: 'ok'|'conflict', trip: Object }>} deps.transport
+   * @param {(trip: Object, baseVersion: number) => Promise<{ status: 'ok'|'conflict'|'gone', trip?: Object }>} deps.transport
    *        Rejette en cas d'erreur réseau (l'instantané reste en file).
    * @param {(status: string) => void} [deps.onStatus]
    * @param {(serverTrip: Object) => void} [deps.onSaved] - version enregistrée par le serveur
    * @param {(serverTrip: Object, localTrip: Object) => void} [deps.onConflict]
+   * @param {(tripId: string) => void} [deps.onGone] - voyage supprimé ailleurs : le serveur a gardé la copie envoyée
    * @param {(error: Error) => void} [deps.onError] - échec du transport (réseau, session expirée...)
    */
-  constructor({ storage, transport, onStatus = () => {}, onSaved = () => {}, onConflict = () => {}, onError = () => {}, storageKey = SYNC_STORAGE_KEY }) {
+  constructor({ storage, transport, onStatus = () => {}, onSaved = () => {}, onConflict = () => {}, onGone = () => {}, onError = () => {}, storageKey = SYNC_STORAGE_KEY }) {
     this.storage = storage;
     this.transport = transport;
     this.onStatus = onStatus;
     this.onSaved = onSaved;
     this.onConflict = onConflict;
+    this.onGone = onGone;
     this.onError = onError;
     this.storageKey = storageKey;
     this.inFlight = null;
@@ -109,6 +111,12 @@ export class SyncQueue {
         return false;
       }
 
+      if (result.status === 'gone') {
+        this.forget(tripId);
+        this.onGone(tripId);
+        continue;
+      }
+
       const latest = this.state.pending[tripId];
       if (result.status === 'conflict') {
         this.state.conflicts[tripId] = (latest || entry).trip;
@@ -143,6 +151,13 @@ export class SyncQueue {
   }
 
   dismissConflict(tripId) {
+    delete this.state.conflicts[tripId];
+    this._persist();
+  }
+
+  /** Le voyage n'existe plus ici : ne plus rien envoyer pour lui. */
+  forget(tripId) {
+    delete this.state.pending[tripId];
     delete this.state.conflicts[tripId];
     this._persist();
   }

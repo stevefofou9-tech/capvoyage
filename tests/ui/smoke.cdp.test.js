@@ -22,6 +22,10 @@ describe('Suite Parcours Navigateur (TC-UI, Chrome headless via CDP)', { skip: c
     await server?.stop();
   });
 
+  async function addWish(page, title) {
+    await page.evaluate(`document.querySelector('#plan-view [data-act="add"]').click(); document.getElementById('ask-input').value = ${JSON.stringify(title)}; document.getElementById('ask-submit').click(); true`);
+  }
+
   test('TC-UI-004 : landing → clic « Commencer » ouvre la connexion, sans erreur JS', async () => {
     const page = await browser.newPage();
     await page.goto(server.base + '/');
@@ -46,42 +50,38 @@ describe('Suite Parcours Navigateur (TC-UI, Chrome headless via CDP)', { skip: c
       document.getElementById('btn-hero-demo').click();
       return true;
     })()`);
-    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('.day-pill')`);
-    await page.evaluate(`(() => {
-      document.getElementById('input-quick-activity-title').value = 'Marché de Mboppi';
-      document.getElementById('form-quick-add-activity').requestSubmit();
-      return true;
-    })()`);
+    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('#plan-view .c-next')`);
+    await addWish(page, 'Marché de Mboppi');
     await page.waitFor(`(localStorage.getItem('capvoyage_demo_trip') || '').includes('Marché de Mboppi')`);
     assert.deepEqual(await page.evaluate(`window.__writes`), []);
     assert.equal((await server.api('GET', '/api/trip')).data.days.some(d => d.activities.some(a => a.title === 'Marché de Mboppi')), false);
     assert.deepEqual(page.errors, []);
   });
 
-  test('TC-UI-006 & 007 : 375 px → pas de débordement, en-tête ≤ 25 %, cibles ≥ 44 px', async () => {
+  test('TC-UI-006 & 007 : 375 px → pas de débordement, en-tête ≤ 15 %, cibles ≥ 48 px', async () => {
     const page = await browser.newPage();
     await page.setViewport(375, 812, true);
     await page.goto(server.base + '/');
     await page.evaluate(`document.getElementById('btn-hero-demo').click(); true`);
-    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('.activity-card')`);
+    await page.waitFor(`document.getElementById('view-app').classList.contains('active') && document.querySelector('#plan-view .c-next')`);
     await sleep(300);
 
     const metrics = await page.evaluate(`(() => {
       const de = document.documentElement;
       const widths = {};
-      for (const tab of ['tab-planning', 'tab-todos', 'tab-budget', 'tab-contacts']) {
-        document.querySelector('.mobile-nav-btn[data-tab="' + tab + '"]').click();
+      for (const tab of ['tab-planning', 'tab-todos', 'tab-budget']) {
+        document.querySelector('.c-tab[data-tab="' + tab + '"]').click();
         widths[tab] = de.scrollWidth;
       }
-      document.querySelector('.mobile-nav-btn[data-tab="tab-planning"]').click();
+      document.querySelector('.c-tab[data-tab="tab-planning"]').click();
       const small = [...document.querySelectorAll('#view-app button, #view-app a[href], #view-app input, #view-app select')]
-        .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 44 && !el.closest('dialog'); })
+        .filter(el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.height < 47.5 && !el.closest('dialog'); })
         .map(el => (el.id || el.className || el.tagName) + ':' + Math.round(el.getBoundingClientRect().height));
       return {
         clientWidth: de.clientWidth,
         widths,
-        headerRatio: document.querySelector('.app-header').getBoundingClientRect().height / window.innerHeight,
-        bottomNav: getComputedStyle(document.querySelector('.mobile-bottom-nav')).display,
+        headerRatio: document.querySelector('.c-header').getBoundingClientRect().height / window.innerHeight,
+        bottomNav: getComputedStyle(document.querySelector('.c-nav')).display,
         small
       };
     })()`);
@@ -89,7 +89,7 @@ describe('Suite Parcours Navigateur (TC-UI, Chrome headless via CDP)', { skip: c
     for (const [tab, width] of Object.entries(metrics.widths)) {
       assert.ok(width <= metrics.clientWidth, `${tab} déborde : ${width}px > ${metrics.clientWidth}px`);
     }
-    assert.ok(metrics.headerRatio <= 0.25, `en-tête trop haut : ${Math.round(metrics.headerRatio * 100)} %`);
+    assert.ok(metrics.headerRatio <= 0.15, `en-tête trop haut : ${Math.round(metrics.headerRatio * 100)} %`);
     assert.equal(metrics.bottomNav, 'flex');
     assert.deepEqual(metrics.small, []);
   });
@@ -101,15 +101,31 @@ describe('Suite Parcours Navigateur (TC-UI, Chrome headless via CDP)', { skip: c
 
     const page = await browser.newPage();
     await page.goto(`${server.base}/?share=${data.sharing.token}`);
-    await page.waitFor(`document.querySelector('.day-pill')`);
+    await page.waitFor(`document.querySelector('#plan-view .c-next')`);
     const view = await page.evaluate(`(() => ({
       banner: getComputedStyle(document.getElementById('readonly-banner')).display,
-      tabs: [...document.querySelectorAll('.tab-btn')].filter(b => !b.hidden).map(b => b.dataset.tab),
-      quickAdd: getComputedStyle(document.querySelector('.quick-add-bar-wrapper')).display
+      tabs: [...document.querySelectorAll('.c-tab')].filter(b => !b.hidden).map(b => b.dataset.tab),
+      active: document.querySelector('.tab-pane.active')?.id,
+      actions: [...document.querySelectorAll('#view-app [data-act]')].filter(b => b.offsetParent).map(b => b.dataset.act),
+      plus: getComputedStyle(document.getElementById('btn-add-expense')).display
     }))()`);
     assert.equal(view.banner, 'flex');
     assert.deepEqual(view.tabs, ['tab-planning']);
-    assert.equal(view.quickAdd, 'none');
+    assert.deepEqual([view.active, view.actions, view.plus], ['tab-planning', [], 'none']);
+  });
+
+  test('TC-UX-004 : 1280 px → barre latérale à gauche, « Noter une dépense » en toutes lettres', async () => {
+    const page = await browser.newPage();
+    await page.setViewport(1280, 800);
+    await page.goto(server.base + '/');
+    await page.waitFor(`document.getElementById('btn-hero-demo')`);
+    await page.evaluate(`document.getElementById('btn-hero-demo').click(); true`);
+    await page.waitFor(`document.querySelector('#plan-view .c-next')`);
+    const m = await page.evaluate(`(() => { const nav = document.querySelector('.c-nav').getBoundingClientRect(); const main = document.querySelector('.app-content').getBoundingClientRect(); return { left: nav.left, width: nav.width, height: nav.height, main: main.left, label: document.querySelector('.c-plus-label').offsetWidth }; })()`);
+    assert.deepEqual([m.left, m.width, m.height], [0, 264, 800]);
+    assert.ok(m.main >= 264 && m.label > 0);
+    // Un formulaire = un écran : au plus un bouton principal (TC-UX-007)
+    assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('dialog, dialog form')].filter(el => [...el.querySelectorAll('.btn-primary')].filter(b => (b.closest('form') || b.closest('dialog')) === el).length > 1).map(el => el.id)`), []);
   });
 
   test('TC-UI-009 : hors-ligne → « En attente de synchro » puis « Enregistré » au retour du réseau', async () => {
@@ -127,10 +143,9 @@ describe('Suite Parcours Navigateur (TC-UI, Chrome headless via CDP)', { skip: c
       window.fetch = (url, opts = {}) => (String(url).startsWith('/api/trip') && opts.method === 'POST')
         ? Promise.reject(new TypeError('Failed to fetch'))
         : window.__realFetch(url, opts);
-      document.getElementById('input-quick-activity-title').value = 'Taxi-moto hors-ligne';
-      document.getElementById('form-quick-add-activity').requestSubmit();
       return true;
     })()`);
+    await addWish(page, 'Taxi-moto hors-ligne');
     await page.waitFor(`document.getElementById('sync-indicator').dataset.status === 'pending'`);
 
     await page.evaluate(`window.fetch = window.__realFetch; window.dispatchEvent(new Event('online')); true`);

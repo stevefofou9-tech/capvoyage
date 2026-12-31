@@ -42,6 +42,7 @@ export const ICONS = {
   home: '<path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/>',
   briefcase: '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/>',
   train: '<rect x="5" y="3.5" width="14" height="14" rx="3"/><path d="M5 11.5h14M9 21l1.5-3.5M15 21l-1.5-3.5M9 14.5h.01M15 14.5h.01"/>',
+  route: '<circle cx="6" cy="18.5" r="2.5"/><circle cx="18" cy="5.5" r="2.5"/><path d="M8.5 18.5H16a3.5 3.5 0 0 0 0-7H8a3 3 0 0 1 0-6h7.5"/>',
   undo: '<path d="M9 8h6a4.5 4.5 0 0 1 0 9H8M9 4 5 8l4 4"/>',
   pencil: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',

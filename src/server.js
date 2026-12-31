@@ -8,6 +8,8 @@ import { TripService } from './domain/TripService.js';
 import { DestinationRules } from './domain/DestinationRules.js';
 import { summarizeVersion } from './domain/VersionSummary.js';
 import { TodoService } from './domain/TodoService.js';
+import { TripDates } from './domain/TripDates.js';
+import { PrepareView } from './domain/PrepareView.js';
 import { StorageService } from './domain/StorageService.js';
 import { createInitialSeedTrip, DEMO_TRIP_ID } from './seed.js';
 import { DbService } from './services/DbService.js';
@@ -27,6 +29,9 @@ const RATES_CACHE_MS = 6 * 60 * 60 * 1000;
 // À incrémenter seulement en cas de nouvel incident de cache. « cache » ne touche ni localStorage ni cookies.
 const CACHE_EPOCH = '2026-10-23';
 const CACHE_EPOCH_COOKIE = 'cv_cache';
+// Un voyage supprimé se récupère pendant 30 jours (REQ-8.4)
+const TRASH_MS = 30 * 24 * 60 * 60 * 1000;
+const TRIP_DELETED_MESSAGE = 'Ce voyage a été supprimé';
 const SHARE_INACTIVE_MESSAGE = "Ce lien de partage n'est plus actif";
 
 // Types MIME supportés
@@ -206,10 +211,11 @@ export function createServer({
   }
 
   // Charge un voyage depuis la base et vérifie qu'il appartient à l'utilisateur (ADR-002)
-  function loadOwnedTrip(user, tripId) {
+  function loadOwnedTrip(user, tripId, { deleted = false } = {}) {
     const trip = tripId ? dbService.getTripById(tripId) : null;
     if (!trip) throw new HttpError(404, 'Voyage introuvable');
     if (trip.userId !== user.id) throw new HttpError(403, 'Accès refusé à ce voyage');
+    if (trip.deletedAt && !deleted) throw new HttpError(410, TRIP_DELETED_MESSAGE);
     trip.version = trip.version || 1;
     TripService.normalizeSharing(trip);
     return trip;
@@ -219,6 +225,7 @@ export function createServer({
     return {
       id: t.id,
       title: t.title,
+      name: TripDates.nameOf(t),
       country: t.country,
       startDate: t.startDate,
       endDate: t.endDate,
@@ -228,6 +235,19 @@ export function createServer({
       activitiesCount: (t.days || []).reduce((acc, d) => acc + (d.activities || []).length, 0),
       isActive: t.id === user.currentTripId
     };
+  }
+
+  const ownedTrips = user => (user.trips || []).map(id => dbService.getTripById(id)).filter(t => t && t.userId === user.id);
+  const isRecoverable = trip => now() - Date.parse(trip.deletedAt) < TRASH_MS;
+
+  // Supprimer et récupérer passent par l'historique et par une nouvelle version, comme toute modification
+  function saveDeletion(user, trip, deletedAt) {
+    const saved = { ...trip, version: trip.version + 1, updatedAt: new Date(now()).toISOString() };
+    if (deletedAt) saved.deletedAt = deletedAt;
+    else delete saved.deletedAt;
+    dbService.archiveTrip(trip, 'remplacee');
+    dbService.saveTrip(saved, user.id);
+    return saved;
   }
 
   async function handleApi(req, res, url) {
@@ -309,11 +329,14 @@ export function createServer({
     // --- MULTI-VOYAGES & CONTACTS ---
     if (pathname === '/api/user/trips' && req.method === 'GET') {
       const user = requireUser(req);
-      const trips = (user.trips || [])
-        .map(tid => dbService.getTripById(tid))
-        .filter(t => t && t.userId === user.id)
-        .map(t => summarizeTrip(t, user));
-      return sendJson(res, 200, { success: true, trips, currentTripId: user.currentTripId, userEmail: user.email });
+      const owned = ownedTrips(user);
+      const trips = owned.filter(t => !t.deletedAt).map(t => summarizeTrip(t, user));
+      const deleted = owned.filter(t => t.deletedAt && isRecoverable(t)).map(t => ({
+        ...summarizeTrip(t, user),
+        deletedAt: t.deletedAt,
+        daysLeft: Math.ceil((TRASH_MS - (now() - Date.parse(t.deletedAt))) / 86400000)
+      }));
+      return sendJson(res, 200, { success: true, trips, deleted, currentTripId: user.currentTripId, userEmail: user.email });
     }
 
     if (pathname === '/api/user/trips/switch' && req.method === 'POST') {
@@ -366,7 +389,8 @@ export function createServer({
       } catch (err) {
         throw new HttpError(400, err.message);
       }
-      newTrip.todos = TodoService.createDefaultTodos(newTrip.country, { days: newTrip.days.length, passports: user.passports });
+      newTrip.todos = PrepareView.withDueDates(
+        TodoService.createDefaultTodos(newTrip.country, { days: newTrip.days.length, passports: user.passports }), newTrip.startDate);
       newTrip.userId = user.id;
       newTrip.version = 1;
       TripService.normalizeSharing(newTrip);
@@ -397,7 +421,7 @@ export function createServer({
       if (shareToken) {
         const trip = dbService.getTripByShareToken(shareToken);
         const sharing = trip ? TripService.normalizeSharing(trip) : null;
-        if (!sharing || !sharing.enabled || sharing.token !== shareToken) {
+        if (!sharing || trip.deletedAt || !sharing.enabled || sharing.token !== shareToken) {
           throw new HttpError(404, SHARE_INACTIVE_MESSAGE);
         }
         return sendJson(res, 200, TripService.buildSharedView(trip));
@@ -407,7 +431,7 @@ export function createServer({
       if (getBearerToken(req)) {
         const user = requireUser(req);
         const trip = user.currentTripId ? dbService.getTripById(user.currentTripId) : null;
-        if (!trip || trip.userId !== user.id) {
+        if (!trip || trip.userId !== user.id || trip.deletedAt) {
           return sendJson(res, 200, { hasTrip: false, message: 'Aucun voyage configuré pour ce compte' });
         }
         trip.version = trip.version || 1;
@@ -422,6 +446,33 @@ export function createServer({
       return sendJson(res, 200, { ...demo, isDemo: true });
     }
 
+    // --- SUPPRESSION, RÉCUPÉRABLE PENDANT 30 JOURS (REQ-8.4) ---
+    if (pathname === '/api/trip' && req.method === 'DELETE') {
+      const user = requireUser(req);
+      const { tripId } = (await parseRequestBody(req)) || {};
+      const trip = loadOwnedTrip(user, tripId);
+      saveDeletion(user, trip, new Date(now()).toISOString());
+      if (user.currentTripId === trip.id) {
+        const next = ownedTrips(user).filter(t => !t.deletedAt).sort((a, b) => (a.startDate < b.startDate ? 1 : -1))[0];
+        user.currentTripId = next ? next.id : null;
+        dbService.saveUser(user);
+      }
+      return sendJson(res, 200, { success: true, currentTripId: user.currentTripId });
+    }
+
+    if (pathname === '/api/trip/undelete' && req.method === 'POST') {
+      const user = requireUser(req);
+      const { tripId } = (await parseRequestBody(req)) || {};
+      let trip = loadOwnedTrip(user, tripId, { deleted: true });
+      if (trip.deletedAt) {
+        if (!isRecoverable(trip)) throw new HttpError(410, 'Ce voyage a été supprimé il y a plus de 30 jours');
+        trip = saveDeletion(user, trip, null);
+      }
+      user.currentTripId = trip.id;
+      dbService.saveUser(user);
+      return sendJson(res, 200, { success: true, trip });
+    }
+
     if (pathname === '/api/trip' && req.method === 'POST') {
       const user = requireUser(req);
       const body = await parseRequestBody(req);
@@ -433,7 +484,12 @@ export function createServer({
         throw new HttpError(400, err.message);
       }
 
-      const current = loadOwnedTrip(user, incoming.id);
+      const current = loadOwnedTrip(user, incoming.id, { deleted: true });
+      if (current.deletedAt) {
+        // Un autre appareil modifiait encore ce voyage : sa copie est gardée avec les versions précédentes
+        dbService.archiveTrip({ ...incoming, id: current.id, userId: user.id }, 'refusee');
+        throw new HttpError(410, TRIP_DELETED_MESSAGE);
+      }
       if (body.baseVersion !== current.version) {
         // La copie refusée est conservée : un mauvais choix sur l'appareil ne la détruit pas
         dbService.archiveTrip({ ...incoming, id: current.id, userId: user.id }, 'refusee');
@@ -450,6 +506,7 @@ export function createServer({
         version: current.version + 1,
         updatedAt: new Date(now()).toISOString()
       };
+      delete saved.deletedAt; // seule la route de suppression supprime
       delete saved.shareToken;
       delete saved.isReadOnly;
       delete saved.isDemo;
@@ -473,8 +530,9 @@ export function createServer({
       const current = loadOwnedTrip(user, tripId);
       const old = dbService.getTripHistoryEntry(current.id, Number(historyId));
       if (!old) throw new HttpError(404, 'Version introuvable');
+      const { deletedAt, ...content } = old;
       const restored = {
-        ...old,
+        ...content,
         id: current.id,
         userId: user.id,
         sharing: current.sharing,

@@ -38,8 +38,7 @@ describe('Suite Intégration : Cycle de Vie Complet d\'un Voyage au Cameroun', (
     const visa = trip.todos.find(t => t.title.includes('Visa'));
     TodoService.updateTodoStatus(trip.todos, visa.id, 'Fait');
 
-    const progress = TodoService.calculateProgress(trip.todos);
-    assert.ok(progress.percentage > 0);
+    assert.equal(trip.todos.filter(t => t.status === 'Fait').length, 2);
 
     // 4. Carnet de contacts
     const paul = ContactService.addContact(trip, {
