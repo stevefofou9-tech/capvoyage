@@ -15,12 +15,13 @@ import { COUNTRIES_CATALOG, GeographyData } from '../domain/GeographyData.js';
 import { ACTIVITY_TEMPLATES, searchTemplates, resolveTemplateTitle } from '../domain/ActivityTemplates.js';
 import { IcsService } from '../domain/IcsService.js';
 import { SyncQueue, SyncStatus } from '../domain/SyncQueue.js';
+import { summarizeVersion } from '../domain/VersionSummary.js';
 import { NowService } from '../domain/NowService.js';
 import { icon } from './icons.js';
 import { parseVCard, parseBulk, buildSortRows, toContacts, filterContacts, IMPORT_RELATIONSHIPS } from '../domain/ContactImport.js';
 
 const DEMO_TRIP_KEY = 'capvoyage_demo_trip';
-const APP_VERSION = '2.2';
+const APP_VERSION = '2.2.1';
 const UPDATE_CHECK_MS = 30 * 60 * 1000;
 const SYNC_RETRY_MS = 30000;
 
@@ -859,12 +860,7 @@ function initSyncQueue() {
         localStorage.setItem('capvoyage_trip_cache', JSON.stringify(serverTrip));
         renderAll();
       }
-      showToast('Ce voyage a été modifié sur un autre appareil : la version la plus récente est affichée.', {
-        type: 'warning',
-        duration: 15000,
-        actionLabel: 'Restaurer ma version',
-        undoCallback: () => restoreLocalVersion(serverTrip)
-      });
+      openConflictDialog();
     }
   });
 
@@ -875,18 +871,10 @@ function initSyncQueue() {
   // En cas de conflit, l'indicateur permet de trancher à tout moment
   document.getElementById('sync-indicator')?.addEventListener('click', () => {
     const status = state.syncQueue.getStatus();
-    if (status === SyncStatus.PENDING) {
-      flushSync();
-      return;
-    }
-    if (status !== SyncStatus.CONFLICT || !state.trip) return;
-    const restore = window.confirm('Ce voyage a été modifié sur un autre appareil.\n\nOK : restaurer votre version (elle remplacera l\'autre)\nAnnuler : garder la version affichée');
-    if (restore) {
-      restoreLocalVersion(state.trip);
-    } else {
-      state.syncQueue.dismissConflict(state.trip.id);
-    }
+    if (status === SyncStatus.PENDING) flushSync();
+    else if (status === SyncStatus.CONFLICT) openConflictDialog();
   });
+  setupVersionDialogs();
   renderSyncIndicator(state.syncQueue.getStatus());
 }
 
@@ -895,13 +883,102 @@ async function flushSync() {
   await state.syncQueue.flush();
 }
 
-function restoreLocalVersion(serverTrip) {
-  const local = state.syncQueue.restoreConflict(serverTrip.id, serverTrip.version);
+// --------------------------------------------------------------------------
+// Conflit de synchronisation & versions précédentes
+// --------------------------------------------------------------------------
+function describeVersion(summary) {
+  const when = summary.updatedAt
+    ? new Date(summary.updatedAt).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
+    : 'date inconnue';
+  const last = summary.lastExpenseDate ? ` (dernière le ${formatDateFr(summary.lastExpenseDate)})` : '';
+  return `Modifiée le ${when} · ${summary.expenses} dépense(s)${last} · ${summary.activities} activité(s) · ${summary.todos} tâche(s)`;
+}
+
+function openConflictDialog() {
+  const local = state.trip && state.syncQueue.getConflict(state.trip.id);
+  const dialog = document.getElementById('dialog-sync-conflict');
+  if (!local || dialog.open) return;
+  const server = summarizeVersion(state.trip);
+  const mine = summarizeVersion(local);
+  document.getElementById('conflict-server-summary').textContent = describeVersion(server);
+  document.getElementById('conflict-local-summary').textContent = describeVersion(mine);
+  const localIsNewer = (mine.updatedAt || '') > (server.updatedAt || '');
+  document.getElementById('conflict-local-tag').hidden = !localIsNewer;
+  document.getElementById('conflict-server-tag').hidden = localIsNewer;
+  openAccessibleDialog(dialog);
+}
+
+function keepLocalVersion() {
+  const { id, version } = state.trip;
+  const local = state.syncQueue.restoreConflict(id, version);
   if (!local) return;
-  state.trip = { ...local, version: serverTrip.version };
+  state.trip = { ...local, version };
   localStorage.setItem('capvoyage_trip_cache', JSON.stringify(state.trip));
   renderAll();
   flushSync();
+}
+
+async function openHistoryDialog() {
+  if (!state.trip || !isAuthenticated()) {
+    showToast('Les versions précédentes sont disponibles sur un compte connecté.', { type: 'info' });
+    return;
+  }
+  const res = await fetch(`/api/trip/history?tripId=${encodeURIComponent(state.trip.id)}`, { headers: authHeaders() }).catch(() => null);
+  if (!res || !res.ok) {
+    showToast('Historique indisponible : vérifiez votre connexion.', { type: 'warning' });
+    return;
+  }
+  const { versions } = await res.json();
+  const list = document.getElementById('history-list');
+  list.innerHTML = versions.length ? '' : '<p class="empty-hint">Aucune version précédente pour l\'instant.</p>';
+  versions.forEach(v => {
+    const card = document.createElement('div');
+    card.className = 'version-card';
+    card.innerHTML = `
+      <h4>${v.kind === 'refusee' ? 'Copie non retenue' : 'Ancienne version'}</h4>
+      <p class="subtitle">${escapeHtml(describeVersion(v.summary))}</p>
+      <button type="button" class="btn btn-secondary">Restaurer</button>
+    `;
+    card.querySelector('button').addEventListener('click', () => restoreFromHistory(v.id));
+    list.appendChild(card);
+  });
+  openAccessibleDialog(document.getElementById('dialog-history'));
+}
+
+async function restoreFromHistory(historyId) {
+  // Les changements en attente partent d'abord : ils seront archivés, pas perdus
+  await flushSync();
+  const res = await fetch('/api/trip/restore', {
+    method: 'POST',
+    headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ tripId: state.trip.id, historyId })
+  }).catch(() => null);
+  if (!res || !res.ok) {
+    showToast('La restauration a échoué : vérifiez votre connexion.', { type: 'error' });
+    return;
+  }
+  const { trip } = await res.json();
+  state.syncQueue.dismissConflict(trip.id);
+  state.trip = trip;
+  localStorage.setItem('capvoyage_trip_cache', JSON.stringify(trip));
+  closeAccessibleDialog(document.getElementById('dialog-history'));
+  renderAll();
+  showToast('Version restaurée.', { type: 'success' });
+}
+
+function setupVersionDialogs() {
+  const conflict = document.getElementById('dialog-sync-conflict');
+  document.getElementById('btn-keep-server').addEventListener('click', () => {
+    state.syncQueue.dismissConflict(state.trip.id);
+    closeAccessibleDialog(conflict);
+  });
+  document.getElementById('btn-keep-local').addEventListener('click', () => {
+    closeAccessibleDialog(conflict);
+    keepLocalVersion();
+  });
+  document.getElementById('btn-conflict-later').addEventListener('click', () => closeAccessibleDialog(conflict));
+  document.getElementById('btn-profile-history').addEventListener('click', openHistoryDialog);
+  document.getElementById('btn-close-history').addEventListener('click', () => closeAccessibleDialog(document.getElementById('dialog-history')));
 }
 
 function renderSyncIndicator(status) {
@@ -1000,6 +1077,8 @@ async function loadTripData() {
 
     state.trip = data;
     localStorage.setItem('capvoyage_trip_cache', JSON.stringify(data));
+    // Un conflit détecté au démarrage se tranche une fois le voyage chargé
+    openConflictDialog();
   } catch (err) {
     console.warn('Serveur distant non joignable, récupération depuis le stockage hors-ligne...', err);
     if (cached) {

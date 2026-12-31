@@ -65,6 +65,16 @@ export class DbService {
       CREATE INDEX IF NOT EXISTS idx_trips_user_id ON trips(user_id);
       CREATE INDEX IF NOT EXISTS idx_trips_share_token ON trips(share_token);
 
+      CREATE TABLE IF NOT EXISTS trip_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        trip_id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        data TEXT NOT NULL,
+        saved_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_trip_history_trip ON trip_history(trip_id, id);
+
       CREATE TABLE IF NOT EXISTS sessions (
         token TEXT PRIMARY KEY,
         user_id TEXT NOT NULL,
@@ -200,6 +210,25 @@ export class DbService {
     const stmt = this.db.prepare('SELECT data FROM trips WHERE user_id = ? ORDER BY created_at DESC');
     const rows = stmt.all(userId);
     return rows.map(r => JSON.parse(r.data));
+  }
+
+  // Historique : toute copie remplacée ou refusée reste récupérable (200 dernières par voyage)
+  archiveTrip(trip, kind) {
+    this.db.prepare('INSERT INTO trip_history (trip_id, kind, data, saved_at) VALUES (?, ?, ?, ?)')
+      .run(trip.id, kind, JSON.stringify(trip), new Date().toISOString());
+    this.db.prepare(`DELETE FROM trip_history WHERE trip_id = ? AND id NOT IN
+      (SELECT id FROM trip_history WHERE trip_id = ? ORDER BY id DESC LIMIT 200)`).run(trip.id, trip.id);
+  }
+
+  listTripHistory(tripId) {
+    return this.db.prepare('SELECT id, kind, data, saved_at FROM trip_history WHERE trip_id = ? ORDER BY id DESC')
+      .all(tripId)
+      .map(r => ({ id: r.id, kind: r.kind, savedAt: r.saved_at, trip: JSON.parse(r.data) }));
+  }
+
+  getTripHistoryEntry(tripId, historyId) {
+    const row = this.db.prepare('SELECT data FROM trip_history WHERE trip_id = ? AND id = ?').get(tripId, historyId);
+    return row ? JSON.parse(row.data) : null;
   }
 
   saveTrip(trip, userId = null) {

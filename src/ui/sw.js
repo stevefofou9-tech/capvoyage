@@ -37,6 +37,7 @@ const ASSETS_TO_CACHE = [
   '/domain/GeographyData.js',
   '/domain/IcsService.js',
   '/domain/SyncQueue.js',
+  '/domain/VersionSummary.js',
   '/domain/NowService.js',
   '/domain/ContactImport.js'
 ];

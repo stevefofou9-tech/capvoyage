@@ -1181,6 +1181,10 @@
       </div>
 
       <div class="profile-version-row">
+        <button type="button" class="btn-link" id="btn-profile-history">Versions précédentes du voyage</button>
+      </div>
+
+      <div class="profile-version-row">
         <small id="profile-version-label"></small>
         <button type="button" class="btn-link" id="btn-profile-refresh"><span class="ic-slot" data-icon="swap" aria-hidden="true"></span> Actualiser l'app</button>
       </div>
@@ -1309,6 +1313,40 @@
   <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
   <!-- Script applicatif modulaire -->
+  <!-- Conflit de synchronisation : deux copies, un choix explicite -->
+  <dialog id="dialog-sync-conflict" class="app-dialog" aria-labelledby="conflict-title">
+    <div class="dialog-content">
+      <div class="dialog-header">
+        <h3 id="conflict-title">Deux versions de votre voyage</h3>
+      </div>
+      <p class="subtitle">Il a été modifié ailleurs alors que ce téléphone avait des changements pas encore envoyés. Laquelle garder ? L'autre reste dans « Versions précédentes » (Profil).</p>
+      <div class="version-card">
+        <h4>En ligne <span id="conflict-server-tag" class="version-tag" hidden>La plus récente</span></h4>
+        <p class="subtitle" id="conflict-server-summary"></p>
+        <button type="button" class="btn btn-secondary" id="btn-keep-server">Garder la version en ligne</button>
+      </div>
+      <div class="version-card">
+        <h4>Sur ce téléphone <span id="conflict-local-tag" class="version-tag" hidden>La plus récente</span></h4>
+        <p class="subtitle" id="conflict-local-summary"></p>
+        <button type="button" class="btn btn-secondary" id="btn-keep-local">Garder celle de ce téléphone</button>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn-link" id="btn-conflict-later">Décider plus tard</button>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="dialog-history" class="app-dialog" aria-labelledby="history-title">
+    <div class="dialog-content">
+      <div class="dialog-header">
+        <h3 id="history-title">Versions précédentes</h3>
+        <button class="dialog-close" id="btn-close-history" aria-label="Fermer la boîte de dialogue">&times;</button>
+      </div>
+      <p class="subtitle">Restaurer une version ne supprime rien : l'actuelle est ajoutée à cette liste.</p>
+      <div id="history-list"></div>
+    </div>
+  </dialog>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>
