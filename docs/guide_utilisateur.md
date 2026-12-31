@@ -16,7 +16,7 @@ Cette application a été pensée pour s'adapter à votre rythme réel : **aucun
 
 L'application s'ouvre sur **vos voyages** : celui en cours, ou le prochain, en grand ; puis les suivants, le bilan de votre année et les voyages passés. **« Noter une dépense »**, en bas, va droit à la saisie.
 
-**« Nouveau »** crée un voyage en quatre questions : où, quel genre, quand, avec qui. Si la ville n'est pas dans la liste, tapez son nom : l'application demande son pays. Vous pouvez commencer sans compte : vos voyages restent alors sur l'appareil, et vous suivent si vous créez un compte.
+**« Nouveau »** crée un voyage en quatre questions : où, quel genre, quand, avec qui. Vous pouvez choisir **plusieurs genres** (ville et plage), puis **« Continuer »**. Si la ville n'est pas dans la liste, tapez son nom : l'application demande son pays. Vous pouvez commencer sans compte : vos voyages restent alors sur l'appareil, et vous suivent si vous créez un compte.
 
 Un voyage a **trois onglets** : **Préparer**, **Programme** et **Budget**. Le bouton **« + »**, toujours visible, note une dépense. Touchez le **nom du voyage**, en haut, pour ouvrir ses réglages ; touchez la **flèche** pour retrouver vos autres voyages.
 
@@ -29,7 +29,7 @@ Sur Android, le geste retour ferme un écran à la fois. Chaque modification s'a
 ### Étape 1 : Préparer avant le départ
 L'onglet **Préparer** montre d'abord **la prochaine chose à faire**. Touchez **« C'est fait »** : la suivante prend sa place. Pour un transport ou un logement, **« Noter le prix »** crée la dépense.
 
-Dessous, la liste complète : touchez une ligne pour la cocher ou la décocher, **« Ajouter une tâche »** pour en créer une. Les tâches dépendent de la destination. Pour le Cameroun :
+Dessous, la liste complète : touchez le **rond** pour cocher ou décocher, le **texte** pour ouvrir la tâche (échéance, note, nom, **« Retirer »**), et **« Ajouter une tâche »** pour en créer une. Les tâches dépendent de la destination. Pour le Cameroun :
 - 💉 **Vaccin Fièvre Jaune obligatoire** : carnet jaune international à présenter à l'arrivée ;
 - visa et passeport valable plus de 6 mois ;
 - 💊 traitement antipaludique, sur ordonnance, et répulsif.
@@ -57,6 +57,8 @@ L'onglet **Programme** affiche d'abord votre **prochain rendez-vous**, puis les 
 - **le programme**, jour par jour : ce qui a un jour, et une heure si vous la connaissez ;
 - **Envies** : ce que vous aimeriez faire, sans date.
 
+En choisissant un jour, **« Ajouter ce jour-là »** propose d'abord vos envies : touchez-en une pour l'y placer.
+
 Touchez **« Ajouter une envie »** et écrivez « Voir la famille à Bonapriso ». **« Choisir un jour »** la cale, **« Ajouter l'heure »** la précise. Touchez une ligne pour changer son jour, son heure, son lieu ou sa note, ou pour la retirer.
 
 ---
@@ -64,7 +66,8 @@ Touchez **« Ajouter une envie »** et écrivez « Voir la famille à Bonapriso 
 ### Étape 5 : Suivre ses Dépenses en Direct
 1. Touchez **« + »**, présent sur les trois onglets.
 2. Tapez le montant. Sur place, la monnaie du pays est déjà choisie, et l'équivalent s'affiche (`5 000 FCFA`, « soit 7,62 € »).
-3. Touchez une catégorie : la dépense est enregistrée. **« Préciser »** ajoute un libellé, **« Annuler »** la retire.
+3. Pour vous souvenir de quoi il s'agit, touchez **« Note »** et écrivez quelques mots (facultatif).
+4. Touchez une catégorie : la dépense est enregistrée, note comprise. **« Modifier »** la corrige, **« Annuler »** la retire.
 
 L'écran Budget montre ce qu'il vous reste et combien par jour. Touchez une catégorie pour voir ses dépenses, et une dépense pour la modifier ou la supprimer.
 

@@ -208,13 +208,32 @@ export function createPlanScreen({ getTrip, isReadOnly, change, undoable, openCo
       [date ? { label: "Ajouter l'heure", run: () => askTime(id) } : { label: 'Choisir un jour', run: () => askDay(id) }]);
   }
 
+  /** Une envie touchée dans « Ajouter ce jour-là » prend ce jour. */
+  function place(id, date) {
+    const item = PlanView.find(getTrip(), id);
+    if (!item) return;
+    update(id, `Ajouté, ${lowerFirst(day(date))}`, t => ActivityService.moveActivity(t, id, dayOf(t, date).id),
+      item.time ? [] : [{ label: "Ajouter l'heure", run: () => askTime(id) }]);
+  }
+
+  function askNew(date) {
+    const trip = getTrip();
+    const { todayStr, minutes } = now();
+    const wishes = date ? PlanView.overview(trip, todayStr, minutes).wishes : [];
+    askText({
+      title: date ? 'Quoi, ce jour-là ?' : 'Une envie ?', submit: 'Ajouter', onDone: title => add(title, date),
+      picks: wishes.map(w => ({ v: w.id, label: w.title })), onPick: id => place(id, date),
+      placeholder: wishes.length ? 'Autre chose' : 'Ex. voir le coucher du soleil', ideas: wishes.length ? [] : IDEAS
+    });
+  }
+
   const ACTIONS = {
     open,
     filter: date => {
       filter = date && date !== filter?.date ? { tripId: getTrip().id, date } : null;
       render();
     },
-    add: date => askText({ title: date ? 'Quoi, ce jour-là ?' : 'Une envie ?', placeholder: 'Ex. voir le coucher du soleil', ideas: IDEAS, submit: 'Ajouter', onDone: title => add(title, date) })
+    add: askNew
   };
   view.addEventListener('click', event => {
     const el = event.target.closest('[data-act]');

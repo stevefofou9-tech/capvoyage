@@ -14,7 +14,7 @@ test('TC-CAP-011 : créé sur le téléphone, envoyé deux fois, un seul voyage'
 
     const first = await send(trip);
     assert.equal(first.status, 200);
-    assert.deepEqual([first.data.trip.version, first.data.trip.type, first.data.trip.party], [1, 'city', 'deux']);
+    assert.deepEqual([first.data.trip.version, first.data.trip.types, first.data.trip.party], [1, ['city'], 'deux']);
     assert.notEqual(first.data.trip.sharing.token, 'choisi-par-le-client');
     assert.equal(first.data.trip.sharing.enabled, false);
     assert.deepEqual([first.data.trip.deletedAt, first.data.trip.isDemo], [undefined, undefined]);

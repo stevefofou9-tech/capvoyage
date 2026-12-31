@@ -189,6 +189,15 @@ Ces règles sont inscrites dans `DESIGN.md` et vérifiées par des tests.
 - **REQ-8.8 (thème, v3.0) :** clair ou sombre, selon le réglage du téléphone.
 - **REQ-8.9 (retraits, v2.5) :** onglet Contacts, export `.ics` et alarmes (REQ-7.4, 7.7), blocs horaires, modèles d'activité, filtres par catégorie, import du répertoire. Aucune donnée existante n'est effacée.
 
+### Module 11 : Retours sur la v2.6 (v2.7)
+[Spécification](sdd/09_spec_retours_v2.7.md).
+
+- **REQ-8.11 (genres) :** un voyage a un ou plusieurs genres ; leurs tâches s'ajoutent sans doublon. *Révise REQ-8.7 : la création prend un toucher de plus.*
+- **REQ-8.12 (note de dépense) :** une note facultative se saisit avec la dépense, sans bouton de validation de plus : la catégorie enregistre.
+- **REQ-8.13 (messages) :** les messages suivent la direction visuelle du voyage ; une erreur ne ressemble jamais à une réussite ; « Annuler » reste disponible.
+- **REQ-8.14 (tâche) :** le rond coche, le texte ouvre la tâche : échéance, note, nom, retrait, tous annulables. *Révise REQ-8.2 (« toucher une tâche la coche »).*
+- **REQ-8.15 (envies sur un jour) :** ajouter à un jour propose d'abord les envies ; en toucher une la place.
+
 ### Module 8 : Sécurité & Confidentialité (nouveau, v2.0)
 - **REQ-SEC-1 (propriété) :** un voyage n'est lisible et modifiable que par son propriétaire authentifié. L'identifiant de voyage et de propriétaire envoyés par le client ne sont jamais utilisés pour décider de l'accès.
 - **REQ-SEC-2 (lecture seule réelle) :** un lien de partage ne permet aucune écriture, quel que soit le contenu de la requête.
@@ -493,6 +502,27 @@ Fonctionnalité: Voyager avec trois onglets
     Étant donné deux voyages déjà ouverts une fois sur ce téléphone
     Quand je coupe le réseau et note une dépense dans chacun
     Alors les deux dépenses sont enregistrées, chacune dans son voyage, au retour du réseau
+```
+
+### Scénario 17 : Retours sur la v2.6 (REQ-8.11 à 8.15)
+```gherkin
+Fonctionnalité: Corriger ce qui gênait à l'essai
+  Scénario: Ville et plage
+    Quand je crée Barcelone avec « Ville » et « Plage »
+    Alors j'ai « Réserver les visites » et « Crème solaire et maillot », une fois chacune
+
+  Scénario: Dépense avec une note
+    Quand je tape 24, ajoute la note « Tapas » et touche « Repas »
+    Alors la dépense « Tapas » est enregistrée en Repas, sans autre bouton
+
+  Scénario: Tâche qui ne me convient pas
+    Quand je touche son texte puis « Retirer »
+    Alors elle disparaît, et « Annuler » la remet à sa place
+
+  Scénario: Placer une envie
+    Étant donné une envie « Sagrada Família »
+    Quand je choisis le mardi, « Ajouter ce jour-là », puis cette envie
+    Alors elle est calée le mardi et n'est plus dans les envies
 ```
 
 ---

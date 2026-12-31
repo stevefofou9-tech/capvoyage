@@ -66,7 +66,7 @@ describe('Villes, cap et genre de voyage (TC-CAP-009, 016)', () => {
   });
 
   test('le genre ajuste les tâches, sans doublon, avec une échéance', () => {
-    const titles = (country, type) => TodoService.createDefaultTodos(country, { type }).map(t => t.title);
+    const titles = (country, type) => TodoService.createDefaultTodos(country, { types: type ? [type] : [] }).map(t => t.title);
     const plain = titles('Espagne');
     assert.deepEqual(titles('Espagne', 'city').filter(t => !plain.includes(t)), ['Réserver les visites']);
     assert.deepEqual(titles('Espagne', 'hill').filter(t => !plain.includes(t)), ['Chaussures de marche', 'Regarder la météo']);
@@ -80,7 +80,7 @@ describe('Villes, cap et genre de voyage (TC-CAP-009, 016)', () => {
         assert.equal(new Set(list).size, list.length);
       }
     }
-    const due = PrepareView.withDueDates(TodoService.createDefaultTodos('Espagne', { type: 'city' }), '2027-06-30');
+    const due = PrepareView.withDueDates(TodoService.createDefaultTodos('Espagne', { types: ['city'] }), '2027-06-30');
     assert.equal(due.find(t => t.title === 'Réserver les visites').dueDate, '2027-06-16');
     assert.equal(PrepareView.priceOf({ title: 'Réserver le logement de chaque étape' }), 'home');
   });
@@ -88,10 +88,10 @@ describe('Villes, cap et genre de voyage (TC-CAP-009, 016)', () => {
   test('créer sans budget ; genre, compagnie et position gardés, le reste ignoré', () => {
     const base = { country: 'Pérou', mainCity: 'Cuzco', startDate: '2027-05-01', endDate: '2027-05-03' };
     const trip = TripService.createTripFromWizard({ ...base, type: 'route', party: 'deux', place: [-13.5, -72] });
-    assert.deepEqual([trip.totalBudget, trip.type, trip.party, trip.place], [0, 'route', 'deux', [-13.5, -72]]);
+    assert.deepEqual([trip.totalBudget, trip.types, trip.party, trip.place], [0, ['route'], 'deux', [-13.5, -72]]);
     assert.deepEqual(trip.currencies.map(c => c.code), ['EUR'], 'devise inconnue : euro seul');
     const odd = TripService.createTripFromWizard({ ...base, type: 'x', party: '<b>', place: ['1', null] });
-    assert.deepEqual([odd.type, odd.party, odd.place], [undefined, undefined, undefined]);
+    assert.deepEqual([odd.types, odd.party, odd.place], [undefined, undefined, undefined]);
     assert.throws(() => TripService.createTripFromWizard({ ...base, totalBudget: -5 }), /négatif/);
   });
 });

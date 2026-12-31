@@ -414,7 +414,7 @@ export function createServer({
         throw new HttpError(400, err.message);
       }
       newTrip.todos = PrepareView.withDueDates(
-        TodoService.createDefaultTodos(newTrip.country, { days: newTrip.days.length, passports: user.passports, type: newTrip.type }), newTrip.startDate);
+        TodoService.createDefaultTodos(newTrip.country, { days: newTrip.days.length, passports: user.passports, types: newTrip.types }), newTrip.startDate);
       newTrip = createOwnedTrip(user, newTrip);
       if (Array.isArray(payload.initialContacts)) {
         payload.initialContacts

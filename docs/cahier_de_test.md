@@ -720,6 +720,27 @@ Publication B : `tests/ui/home.cdp.test.js` (006 à 011, 016), `layout.cdp.test.
 | `ics`, `templates`, `contact_import` | Retirés avec leur code (REQ-8.9), en publication A |
 | `wizard_and_v2`, `onboarding` | Adaptés à la création en quatre questions, en publication B |
 
+---
+
+### MODULE 30 : RETOURS SUR LA V2.6 (Préfixe : TC-RET) 🆕 v2.7 — *automatisé*
+Exigences : REQ-8.11 à 8.15. Spécification et risques : [`sdd/09_spec_retours_v2.7.md`](sdd/09_spec_retours_v2.7.md).
+
+| ID | Scénario | Résultat attendu |
+|---|---|---|
+| `TC-RET-001` | Créer avec ville et plage ; avec les cinq genres ; aucun choisi ; retour à la question | Tâches des genres, sans doublon ; logement par étape si « Itinérant » ; « Continuer » inactif sans choix ; choix retrouvés |
+| `TC-RET-002` | Voyage v2.6 avec `type` seul ; ancienne route `/api/wizard/trip` avec `type` ; voyage avec `types` renvoyé tel quel | Lus sans erreur ; aucun champ réécrit ni perdu |
+| `TC-RET-003` | Note puis catégorie ; sans note ; « Entrée » dans le champ ; « Annuler » ; dépense nommée depuis une tâche ; deux devises | Note enregistrée une fois ; « Entrée » rend le pavé sans erreur ; nom modifiable |
+| `TC-RET-004` | Saisie avec note à 360 × 640, clavier ouvert (hauteur réduite), 320 px | Champ et catégories visibles ; aucun défilement horizontal |
+| `TC-RET-005` | Saisir montant et note, fermer, rouvrir | Les deux sont retrouvés |
+| `TC-RET-006` | Messages : réussite, information, erreur ; dans un voyage (sept couleurs), à l'accueil, au-dessus d'une feuille | Contraste tenu ; erreur distincte ; actions touchables (44 px) |
+| `TC-RET-007` | Toucher le rond ; toucher le texte ; tâche faite ; titre en grand ; fermer sans rien changer | Coche ; feuille ; rien n'est envoyé au serveur |
+| `TC-RET-008` | Changer échéance, note, nom ; retirer ; « Annuler » chacun ; lecture seule | Valeurs et position restaurées ; en lecture seule, rien ne se touche |
+| `TC-RET-009` | Ajouter ce jour-là : avec envies, sans envie, saisie libre ; « Annuler » ; « Ajouter l'heure » | Envie déplacée, jamais doublée ; « Annuler » la remet dans les envies |
+
+Automatisation : `tests/domain/retours.test.js` (001, 002, 008), `tests/ui/home.cdp.test.js` (001), `budget.cdp.test.js` (003 à 005), `voyage.cdp.test.js` (006 à 009).
+
+**Tests existants :** `voyage.cdp.test.js` (cocher en touchant la ligne, mode de suppression) et `home.cdp.test.js` (création, genre en un toucher) sont adaptés.
+
 ## 3. Matrice de Recette pour l'Utilisateur (Phase 4 & V2)
 
 Pour la **Phase 4 (Recette & Tests Utilisateur)**, voici le tableau de validation manuelle que Steve utilisera pour tester directement son voyage au Cameroun :
@@ -767,4 +788,9 @@ Pour la **Phase 4 (Recette & Tests Utilisateur)**, voici le tableau de validatio
 | **REC-39** 🆕 v2.6 | Créer ton prochain voyage, d'une main | Moins de 30 secondes, sans clavier | ⚪ À tester |
 | **REC-40** 🆕 v2.6 | Mode avion : ouvrir l'application, passer d'un voyage à l'autre | Tout est lisible | ⚪ À tester |
 | **REC-42** 🆕 v2.6 | Après la mise à jour, ouvrir l'application avec ton compte | Tous tes voyages sont là ; le Cameroun a les mêmes dépenses, activités et contacts | ⚪ À tester |
+| **REC-43** 🆕 v2.7 | Créer un voyage « ville et plage » | Les tâches des deux, sans doublon | ⚪ À tester |
+| **REC-44** 🆕 v2.7 | Sur ton Android, noter une dépense avec une note | Le clavier ne cache rien d'utile ; la catégorie enregistre | ⚪ À tester |
+| **REC-45** 🆕 v2.7 | Cocher le transport, regarder le message, « Noter le prix » | Le message te plaît et reste lisible | ⚪ À tester |
+| **REC-46** 🆕 v2.7 | Consulter, modifier, retirer une tâche ; en cocher trois de suite | Pas de feuille ouverte par erreur | ⚪ À tester |
+| **REC-47** 🆕 v2.7 | Placer une envie sur un jour | Deux touches depuis le jour | ⚪ À tester |
 | **REC-41** 🆕 v3.0 | Passer le téléphone en thème sombre, le soir | Tout est lisible, aucun écran resté clair | ⚪ À tester |

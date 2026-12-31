@@ -142,11 +142,11 @@ describe('Voyage dans le navigateur (TC-CAP, Chrome headless via CDP)', { skip: 
     assert.deepEqual([e.label, e.amount, e.currency, e.category], ['Billets d’avion aller-retour', 148, 'EUR', 'Transport']);
     await sleep(200);
     await tab(page, 'todos');
-    await tapRow(page, '#prepare-view', 'Billets');
+    await tap(page, '#prepare-view [data-act="toggle"][data-v="t2"]');
     assert.equal(stored().todos[1].status, 'À faire');
     assert.equal(stored().expenses.length, 1, 'décocher ne supprime pas la dépense');
     // Annuler rend « En cours », pas « À faire »
-    await tapRow(page, '#prepare-view', 'Ordonnance');
+    await tap(page, '#prepare-view [data-act="toggle"][data-v="t3"]');
     assert.equal(await page.evaluate(`document.querySelectorAll('#toast-container button').length`), 1, 'pas de prix à noter pour une ordonnance');
     await toast(page, 'Annuler');
     assert.equal(stored().todos[2].status, 'À faire');
@@ -155,16 +155,92 @@ describe('Voyage dans le navigateur (TC-CAP, Chrome headless via CDP)', { skip: 
 
   test('TC-QS : ajouter une tâche d’une touche, retirer, annuler', async () => {
     const { page, stored } = await openTrip();
-    await tap(page, '#prepare-view [data-act="toggle-remove"]');
-    await tapRow(page, '#prepare-view', 'Ordonnance');
+    await tap(page, '#prepare-view [data-act="open"][data-v="t3"]');
+    await tap(page, '#dialog-todo [data-act="remove"]');
     assert.equal(stored().todos.some(t => t.id === 't3'), false);
+    assert.deepEqual(await opened(page), []);
     await toast(page, 'Annuler');
     assert.deepEqual(stored().todos.map(t => t.id), ['t1', 't2', 't3']);
-    await tap(page, '#prepare-view [data-act="toggle-remove"]');
     await tap(page, '#prepare-view [data-act="add"]');
     await tapRow(page, '#dialog-ask', 'Adaptateur');
     assert.equal(stored().todos.at(-1).title, 'Adaptateur');
     assert.equal(stored().todos.at(-1).dueDate ?? null, null);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('TC-RET-007, 008 : le rond coche, le texte ouvre ; échéance, note et nom s’annulent', async () => {
+    const { page, stored, trip } = await openTrip();
+    const task = () => stored().todos.find(t => t.id === 't3');
+    const version = stored().version;
+    await tap(page, '#prepare-view [data-act="open"][data-v="t3"]');
+    assert.match(await text(page, '#dialog-todo'), /Ordonnance[\s\S]*Sans échéance[\s\S]*Facultative/);
+    await tap(page, '#dialog-todo [data-act="close"]');
+    assert.equal(stored().version, version, 'consulter n’écrit rien');
+
+    await tap(page, '#prepare-view .c-next [data-act="open"]');
+    assert.match(await text(page, '#dialog-todo'), /Billets d’avion aller-retour[\s\S]*Garder le PDF/, 'le titre en grand ouvre sa feuille');
+    await tap(page, '#dialog-todo [data-act="close"]');
+
+    await tap(page, '#prepare-view [data-act="open"][data-v="t3"]');
+    await tap(page, '#dialog-todo [data-act="note"]');
+    await type(page, 'Chez le médecin');
+    assert.equal(task().notes, 'Chez le médecin');
+    await toast(page, 'Annuler');
+    assert.equal(task().notes, '');
+    await tap(page, '#dialog-todo [data-act="rename"]');
+    await type(page, 'Ordonnance Malarone');
+    assert.equal(task().title, 'Ordonnance Malarone');
+    assert.match(await text(page, '#dialog-todo'), /Ordonnance Malarone/);
+    await toast(page, 'Annuler');
+    assert.equal(task().title, 'Ordonnance');
+    await tap(page, '#dialog-todo [data-act="due"]');
+    const due = iso(3);
+    if (!(await page.evaluate(`!!document.querySelector('#dialog-date [data-v="${due}"]')`))) await tap(page, '#dialog-date [data-act="month"][data-v="1"]');
+    await tap(page, `#dialog-date [data-act="day"][data-v="${due}"]`);
+    assert.equal(task().dueDate, due);
+    assert.match(await text(page, '#dialog-todo'), /Avant le/);
+    await toast(page, 'Annuler');
+    assert.equal(task().dueDate, null);
+    await tap(page, '#dialog-todo [data-act="close"]');
+
+    // Une tâche faite s'ouvre aussi, sans « En retard »
+    await tap(page, '#prepare-view [data-act="open"][data-v="t1"]');
+    assert.match(await text(page, '#dialog-todo'), /Demande de Visa[\s\S]*evisacam/);
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('TC-RET-009 : « Ajouter ce jour-là » propose les envies ; en toucher une la place', async () => {
+    const { page, stored, trip } = await openTrip();
+    const date = trip.days[1].date;
+    await tab(page, 'planning');
+    await tap(page, `#plan-view [data-act="filter"][data-v="${date}"]`);
+    await tap(page, '#plan-view [data-act="add"]');
+    assert.match(await text(page, '#dialog-ask'), /Tes envies[\s\S]*Plage de Limbé/);
+    assert.doesNotMatch(await text(page, '#dialog-ask'), /Restaurant/);
+    assert.notEqual(await page.evaluate(`document.activeElement.id`), 'ask-input', 'pas de clavier par-dessus les envies');
+    await tap(page, '#dialog-ask [data-act="pick"][data-v="i1"]');
+    assert.equal(activity(stored(), 'i1').date, date);
+    assert.equal(stored().ideas.length, 0);
+    assert.match(await text(page, '#plan-view'), /Plage de Limbé/);
+    await toast(page, 'Annuler');
+    assert.deepEqual(stored().ideas.map(a => a.id), ['i1']);
+    assert.equal(stored().days[1].activities.length, 0);
+
+    await tap(page, '#plan-view [data-act="add"]');
+    await type(page, 'Autre chose');
+    assert.equal(stored().days[1].activities[0].title, 'Autre chose');
+    assert.deepEqual(stored().ideas.map(a => a.id), ['i1'], 'la saisie libre ne touche pas aux envies');
+    assert.deepEqual(page.errors, []);
+  });
+
+  test('TC-RET-006 : message blanc ; action principale à la couleur du voyage ; une erreur ne ressemble pas à une réussite', async () => {
+    const { page } = await openTrip();
+    await tap(page, '#btn-next-done');
+    const look = await page.evaluate(`(() => { const t = document.querySelector('.toast-item'); const main = t.querySelector('.is-main'); const color = el => getComputedStyle(el).backgroundColor;
+      return { card: color(t), main: color(main), trip: color(document.querySelector('#prepare-view .c-cover')), label: main.textContent, height: Math.round(main.getBoundingClientRect().height), mark: t.querySelector('.toast-mark').innerHTML.includes('m5 12.5') }; })()`);
+    assert.deepEqual([look.card, look.label, look.mark], ['rgb(255, 255, 255)', 'Noter le prix', true]);
+    assert.equal(look.main, look.trip);
+    assert.ok(look.height >= 44, `${look.height} px`);
     assert.deepEqual(page.errors, []);
   });
 

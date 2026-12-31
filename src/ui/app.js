@@ -31,7 +31,7 @@ const PASSPORTS_KEY = 'capvoyage_passports';
 const LAST_EMAIL_KEY = 'capvoyage_last_email';
 const OPEN_TRIP_KEY = 'capvoyage_open_trip'; // sessionStorage : un rechargement rouvre le même voyage
 const DEMO_TRIP_ID = 'trip-cameroun-seed';
-const APP_VERSION = '2.6';
+const APP_VERSION = '2.7';
 const UPDATE_CHECK_MS = 30 * 60 * 1000;
 const SYNC_RETRY_MS = 30000;
 const UNDO_MS = 6000;
@@ -87,6 +87,14 @@ export function showToast(message, options = {}) {
 
   const item = document.createElement('div');
   item.className = `toast-item toast-${type}`;
+  // Dans un voyage, le message prend sa couleur
+  const tripColor = state.view === 'app' && document.getElementById('view-app').className.match(/\btc-\d\b/);
+  if (tripColor) item.classList.add(tripColor[0]);
+
+  const failed = ['warning', 'danger', 'error'].includes(type);
+  if (failed || type === 'success' || actions.length) {
+    item.insertAdjacentHTML('beforeend', `<i class="toast-mark" aria-hidden="true">${icon(failed ? 'alert' : 'check', 20)}</i>`);
+  }
 
   const textSpan = document.createElement('span');
   textSpan.textContent = message;
@@ -96,7 +104,7 @@ export function showToast(message, options = {}) {
 
   actions.forEach(({ label, run }) => {
     const button = document.createElement('button');
-    button.className = 'toast-undo-btn';
+    button.className = `toast-undo-btn ${label === 'Annuler' ? '' : 'is-main'}`;
     button.textContent = label;
     button.addEventListener('click', () => {
       clearTimeout(timerId);
@@ -852,7 +860,7 @@ function startDemoSession() {
 /** Range le voyage sur l'appareil, l'ouvre, puis l'envoie dès que possible. */
 function addTrip(trip) {
   startDemoSession();
-  trip.todos = PrepareView.withDueDates(TodoService.createDefaultTodos(trip.country, { days: trip.days.length, passports: getPassports(), type: trip.type }), trip.startDate);
+  trip.todos = PrepareView.withDueDates(TodoService.createDefaultTodos(trip.country, { days: trip.days.length, passports: getPassports(), types: trip.types }), trip.startDate);
   trip.version = 0; // jamais enregistré par le serveur
   store().put(trip);
   openTrip(trip.id, { tab: 'tab-todos' });

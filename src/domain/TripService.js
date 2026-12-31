@@ -140,6 +140,7 @@ export class TripService {
     totalBudget,
     baseCurrency = 'EUR',
     initialContacts = [],
+    types,
     type,
     party,
     place
@@ -168,7 +169,10 @@ export class TripService {
       totalBudget: numBudget
     });
 
-    if (TRIP_TYPES.includes(type)) trip.type = type;
+    // `type` seul : ce qu'envoient encore les v2.5 ouvertes
+    const chosen = [].concat(types ?? type ?? []);
+    const kinds = TRIP_TYPES.filter(t => chosen.includes(t));
+    if (kinds.length) trip.types = kinds;
     if (TRIP_PARTIES.includes(party)) trip.party = party;
     if (Array.isArray(place) && place.length === 2 && place.every(Number.isFinite)) trip.place = place;
 
