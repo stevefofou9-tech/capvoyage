@@ -1,6 +1,6 @@
 # ADR-009 : Mise à jour fiable de l'application installée (PWA)
 
-**Statut :** Accepté et implémenté (23/10/2026) · **Date :** 23/10/2026
+**Statut :** Accepté et implémenté (23/10/2026), complété le 31/12/2026 (iOS) · **Date :** 23/10/2026
 
 ## Contexte
 Après le déploiement de la v2.1, des utilisateurs sont restés sur l'ancienne version. Le serveur n'était pas en cause (`Cache-Control: no-cache` + `ETag` sur tous les fichiers). Quatre mécanismes côté appareil :
@@ -34,13 +34,27 @@ Décisions complémentaires :
 
 Remarque de test : dans un même onglet, Chrome garde aussi un cache mémoire qui respecte `max-age` ; la purge seule demande donc parfois une 2ᵉ ouverture, d'où l'intérêt des URLs versionnées (`TC-PWA-006`).
 
+## Addendum : code périmé sur iOS (31/12/2026, v2.7.1)
+
+iOS restaure un onglet depuis son cache **sans revalider**. Deux défauts laissaient alors un ancien code tourner sans le savoir : un `app.js` neuf pouvait charger d'anciens modules restés en cache (seuls `app.js` et `style.css` portaient le build), et la page prenait le build **du serveur** pour le sien, donc se croyait à jour.
+
+Décisions complémentaires (commit `259deaf`) :
+11. **La page connaît le build qu'elle exécute**, lu dans l'adresse de `app.js?v=<build>`, et le compare à celui du serveur.
+12. **Tous les modules importés portent le build** : le serveur réécrit aussi les imports relatifs des fichiers `.js`.
+13. **La page HTML n'est jamais stockée** (`Cache-Control: no-store`) : c'est elle qui désigne la version à charger.
+14. **La vérification ne dépend pas du Service Worker** et a lieu aussi au démarrage et à la restauration d'un onglet (`pageshow`). Si rien n'est ouvert ni saisi, la page se recharge seule, **une fois par version** (pas de boucle) ; sinon la barre reste affichée. *Étend le point 3.*
+15. **Service Worker** : il revalide aussi les navigations, ne garde qu'une copie par fichier et, hors connexion, retrouve un fichier quel que soit son build.
+16. **Journal des chargements** (`server.js`, production) : pour la page, `/reset`, `app.js` et `/api/version`, une ligne `[web]` dit le build demandé, le build déjà en cache et le type d'appareil (version d'iOS, Android). Ni IP, ni e-mail, ni jeton. Sert à diagnostiquer un appareil resté sur une ancienne version (`TC-PWA-009`, `tests/api/web_log.test.js`).
+
+**Limite connue :** les points 11 à 15 ne protègent qu'une page qui les a déjà chargés. Sans Service Worker, une page antérieure ne demande jamais de mise à jour : il faut la recharger une fois.
+
 ## Alternatives rejetées
 - `Clear-Site-Data` : efface aussi `localStorage`, donc des modifications non synchronisées.
 - Fichiers versionnés par empreinte (build) : chantier de build disproportionné pour le besoin.
 - Rechargement forcé à chaque nouvelle version : perte de saisie (cas 4).
 
 ## Conséquences
-- Tests `TC-PWA-001` à `005` (`tests/ui/pwa_update.cdp.test.js`) avec de vrais Service Workers dans Chrome headless, dont la reproduction du bug avec un front « ancien » (fixture `tests/ui/fixtures/legacy/`, SW v5 cache-first d'origine).
+- Tests `TC-PWA-001` à `008` (`tests/ui/pwa_update.cdp.test.js` ; `007` : code périmé rechargé une seule fois ; `008` : page non stockée, modules portant le build) avec de vrais Service Workers dans Chrome headless, dont la reproduction du bug avec un front « ancien » (fixture `tests/ui/fixtures/legacy/`, SW v5 cache-first d'origine).
 - `createServer` accepte `uiDir` et `domainDir` pour tester une publication en cours de session.
 - Le numéro `APP_VERSION` (`app.js`) est à faire évoluer à chaque version fonctionnelle ; l'identifiant de build, lui, est automatique.
 - Les appareils déjà sur la v8 (avec `controllerchange` mais sans `PONG`) seront rechargés une fois à l'arrivée de la v9, puis gérés par la barre.
