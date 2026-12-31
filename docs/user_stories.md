@@ -294,7 +294,7 @@ Scénario: Navigateur sans sélecteur natif
 ```gherkin
 Scénario: Configuration du taux de change
   Étant donné une devise de base "EUR" et une devise secondaire "XAF" avec taux "655.957"
-  Quand je consulte le convertisseur ou que j'enregistre une dépense
+  Quand je tape un montant ou que j'enregistre une dépense
   Alors toute somme en XAF est convertie en EUR au centime près
 ```
 
@@ -320,7 +320,21 @@ Scénario: Saisie de dépense en FCFA
 > **Je veux** ne voir que des euros,  
 > **Afin de** lire mon budget d'un coup d'œil.
 
-**Critères d'acceptation :** scénario 12 du PRD. Le Cameroun garde ses deux devises et son convertisseur.
+**Critères d'acceptation :** scénario 12 du PRD. Le Cameroun garde ses deux devises et son taux.
+
+### US-5.4 🆕 v2.4 : Noter une dépense sans y penser (REQ-5.3) — *lot 1, construit*
+> **En tant que** voyageur qui vient de payer,  
+> **Je veux** taper le montant et toucher une catégorie,  
+> **Afin de** ranger mon téléphone tout de suite, même sans réseau.
+
+**Critères d'acceptation :** scénario 14 du PRD. En résumé : 2 touches plus les chiffres, depuis n'importe quel onglet, bonne date et bonne devise proposées, annulable. Révise US-5.2 : le libellé n'est plus demandé.
+
+### US-5.5 🆕 v2.4 : Savoir ce qu'il me reste, et où part l'argent (REQ-5.7 à 5.10) — *lot 1, construit*
+> **En tant que** voyageur en cours de séjour,  
+> **Je veux** voir ce qu'il me reste par jour et ouvrir une catégorie,  
+> **Afin de** savoir si je peux me faire plaisir ce soir.
+
+**Critères d'acceptation :** scénario 15 du PRD.
 
 ---
 

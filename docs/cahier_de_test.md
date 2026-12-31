@@ -47,6 +47,7 @@ Ce cahier de tests définit l'ensemble des cas d'essais nécessaires pour valide
 | REQ-7.5 à 7.7 : Jour courant et rappel 🆕 v2.1 | EPIC-9 (US-9.2, US-9.3) | `TC-NOW-xxx` | 9 scénarios |
 | REQ-6.4 renforcé : Mises à jour PWA 🆕 | EPIC-6 | `TC-PWA-xxx` | 6 scénarios |
 | REQ-1.4, 4.1, 4.3, 4.4, 5.6, 7.2, 7.8 : Selon la destination 🆕 v2.3 | EPIC-1 (US-1.4), EPIC-2 (US-2.3), EPIC-5 (US-5.3) | `TC-DEST-xxx`, `TC-MONO-xxx`, `TC-CRE-xxx`, `TC-PASS-xxx` | 28 scénarios |
+| REQ-5.2, 5.3, 5.4, 5.7 à 5.10, UX-1, UX-7 : Budget 🆕 v2.4 (à construire) | EPIC-5 (US-5.4, US-5.5) | `TC-DEP-xxx` | 20 scénarios |
 | **Total automatisé** | | | **Calculé par la CI** (`npm test` affiche `ℹ tests N`) ; aucun chiffre n'est écrit en dur dans la documentation |
 
 ---
@@ -472,7 +473,7 @@ Exigences : REQ-UX-1 à 4, NFR-1, US-9.1. Chrome headless (CDP), ignoré si Chro
 | `TC-UX-005` | Aucun chevauchement à 360 et 375 px | Aucune paire d'éléments interactifs de l'en-tête dont les rectangles se recoupent ; `scrollWidth <= clientWidth` |
 | `TC-UX-006` | Libellés de boutons | Chaque bouton d'en-tête a un libellé de 1 à 2 mots |
 | `TC-UX-007` | Une action primaire | Chaque `dialog` ouvert contient au plus un `.btn-primary` visible |
-| `TC-UX-008` | Garde-fou tokens (statique) | `style.css` : pas de couleur hexadécimale ni de rayon hors des variables `:root` (liste d'exceptions documentée) |
+| `TC-UX-008` | Garde-fou tokens (statique) | `style.css` : aucune couleur ni rayon en dur hors des variables `:root` |
 
 ### MODULE 21 : IDÉES — ACTIVITÉS SANS JOUR (Préfixe : TC-IDEA) 🆕 v2.1 — `tests/domain/ideas.test.js`
 Exigences : REQ-2.1, REQ-2.4, US-3.4, ADR-007.
@@ -557,10 +558,10 @@ Exigences : REQ-UX-4 à 6, NFR-1, ADR-010. Les cinq `TC-LAY` utilisent Chrome he
 
 | ID | Scénario | Résultat attendu |
 |---|---|---|
-| `TC-UX-009` | Lecture de `style.css` | Tous les jetons Soleil sont dans `:root` ; aucun `var()` orphelin ; contrastes des paires de texte ≥ 4,5:1 ; aucun `border-radius` en dur ; le bloc « Soleil » n'a ni couleur ni `rgb()` en dur ; le texte sous 13 px ne progresse pas (cliquet) |
+| `TC-UX-009` | Lecture de `style.css` | Tous les jetons « Cap » (v2.4) sont dans `:root` ; aucun `var()` orphelin ; contrastes ≥ 7:1 pour le texte principal, 4,5:1 ailleurs, 3:1 pour les icônes ; aucun `border-radius` ni couleur en dur dans toute la feuille ; le texte sous 13 px ne progresse pas (cliquet) |
 | `TC-UI-011` | Polices référencées par `style.css` | Chaque fichier existe, est un woff2 valide (`wOF2`) et est précaché par le Service Worker |
 | `TC-UI-012` | Pages et feuille de style | Aucune dépendance à Google Fonts |
-| `TC-UI-013` | Modules `src/ui` importés par `app.js` | Chacun existe et est précaché |
+| `TC-UI-013` | Modules importés par `app.js`, de proche en proche | Chacun existe et est précaché |
 | `TC-UI-014` | Module d'icônes | Précaché ; un nom inconnu renvoie un SVG vide ; aucune icône ne contient de script |
 | `TC-API-021/022` (étendu) | Polices servies par le serveur | Type `font/woff2`, `Cache-Control: max-age=31536000, immutable`, CSP sans hôte tiers |
 | `TC-LAY-320`, `360`, `390`, `430`, `1280` | Démo enrichie (nom de 30 caractères, titre de 80, lieu de 55, dépense de 1 250 000 FCFA, tâche de 80 caractères) ; Programme, À faire, Budget, Contacts, fiche d'activité, nouvelle dépense, nouveau contact | Aucune page plus large que l'écran, aucun élément hors cadre, toute cible tactile ≥ 44 px, aucune erreur JS |
@@ -627,6 +628,57 @@ Fichiers : `tests/domain/destination.test.js`, `tests/domain/single_currency.tes
 | `ONB-01`, test de l'assistant dans `wizard_and_v2` | Retirer la vérification de `activityPurposes` |
 | `TC-TODO-001`, `REM-02`, `REM-03`, `TC-REM-001`, `E2E` | Inchangés : ils prouvent que le Cameroun ne régresse pas |
 
+### MODULE 28 : BUDGET, SAISIE ET LECTURE (Préfixe : TC-DEP) 🆕 v2.4, lot 1 — *construit, automatisé*
+Exigences : REQ-5.2, 5.3, 5.4, 5.7 à 5.10, REQ-UX-1, REQ-UX-7. Spécification et risques : [`sdd/07_spec_lot1_budget.md`](sdd/07_spec_lot1_budget.md).
+Fichiers : `tests/domain/budget_view.test.js` (règles, calculs et pavé), `tests/ui/budget.cdp.test.js` (parcours, avec de vrais appuis et touches).
+
+**Règles et calculs**
+
+| ID | Scénario | Résultat attendu |
+|---|---|---|
+| `TC-DEP-001` | Voyage au Cameroun de 21 jours créé en v2.3, dépenses en XAF et EUR dans les neuf catégories : lecture avant et après | Total, reste et équivalents identiques ; aucune dépense modifiée, à l'octet près |
+| `TC-DEP-002` | Regroupement : neuf catégories enregistrées, valeur inconnue, catégorie absente | Huit groupes ; frais bancaires, inconnue et absente dans « Autre » ; la somme des groupes égale le total |
+| `TC-DEP-003` | Reste par jour, voyage de 4 jours, 900 €, 520,90 € dépensés : veille du départ, jours 1, 2 et 4, lendemain du retour | 94 €, 94 €, 126 €, 379 €, rien |
+| `TC-DEP-004` | Reste par jour : budget dépassé, sans budget, reste de 9,99 € pour 2 jours, voyage d'un jour | Rien, rien, 4,99 € (vers le bas), reste entier |
+| `TC-DEP-005` | Devise proposée au Cameroun : veille et jour du départ, dernier jour, lendemain du retour ; Espagne | Budget en EUR : EUR, XAF, XAF, XAF ; Espagne toujours EUR |
+| `TC-DEP-006` | Date proposée : téléphone à l'heure de Paris, destination Tokyo, 23 h ; voyage terminé | Lendemain (date de Tokyo) ; dernier jour du séjour |
+| `TC-DEP-007` | Dépense sans libellé, avec des espaces seuls, puis libellé ajouté et retiré | Acceptée, libellé vide ; le nom affiché est celui de la catégorie |
+| `TC-DEP-008` | Montants : 0, 0,004 €, négatif, 18,999 €, 1 250 000 FCFA | Refusé, refusé, refusé, 19,00 €, accepté |
+| `TC-DEP-009` | Budget : fixé, retiré (0), négatif ; dépense de 10 € sans budget ; dépense dans une devise non gérée | 0 accepté, négatif refusé ; jamais « dépassé » ; total lisible, jamais `NaN` |
+| `TC-DEP-010` | Pavé, touche par touche : `0` puis `5` ; `,` puis `5` ; deux virgules ; troisième décimale ; dixième chiffre ; virgule en XAF ; `18,50` passé en XAF ; retour arrière sur vide ; premier chiffre en modification | `5` ; `0,5` ; une seule ; ignorée ; ignoré ; ignorée ; `18` ; rien ; remplace l'ancien montant |
+| `TC-DEP-019` | Tri : dépenses saisies dans le désordre, même jour, date future, sans date | Par date décroissante, puis par heure de saisie ; futur en tête ; « Sans date » à la fin |
+| `TC-DEP-021` | Montants et dates affichés | Espaces, virgule et décimales selon la devise ; « Aujourd'hui », « Hier », puis la date |
+
+**Parcours navigateur**
+
+| ID | Scénario | Résultat attendu |
+|---|---|---|
+| `TC-DEP-011` | Barcelone en cours, depuis Programme : « + », 18,50, « Manger » ; puis « Préciser », puis « Annuler » sur une autre dépense | Une dépense, bonne date, bon reste ; exactement 2 touches hors chiffres ; ville visible dans la saisie ; libellé ajouté ; dépense annulée retirée, elle seule |
+| `TC-DEP-012` | Deux appuis rapprochés sur une catégorie ; appui sans montant | Une seule dépense ; aucune, avec « Tape d'abord le montant » |
+| `TC-DEP-013` | Compte connecté, réseau coupé : noter, recharger, rétablir le réseau | Dépense présente après rechargement, puis sur le serveur, une seule fois |
+| `TC-DEP-014` | Cameroun en cours : 5000, changement de devise, retour | « soit 7,62 € » ; puis 5 000 € ; aucun convertisseur ; ligne de taux modifiable |
+| `TC-DEP-015` | Toucher « Transport », changer de catégorie, ouvrir une dépense, la modifier, la supprimer, annuler | Liste filtrée, total et part justes ; ancienne catégorie et ancienne devise conservées si non touchées ; dépense restaurée à l'identique |
+| `TC-DEP-016` | Fermer le calendrier, la saisie puis la liste par la demande de fermeture du navigateur (Échap, équivalent du geste retour) | Une fenêtre fermée à la fois, dans cet ordre ; montant retrouvé ; focus rendu au bouton d'origine |
+| `TC-DEP-017` | Noter une dépense, onglet Programme déjà affiché | Programme et À faire ne sont pas reconstruits ; Budget et en-tête à jour |
+| `TC-DEP-018` | Modifier `src/ui/budget.js` côté serveur | Le numéro de version change ; tout module importé par `app.js` ou par un autre module est dans le précache |
+| `TC-DEP-020` | Lien de partage avec le budget | Même lecture ; ni « + », ni modification, ni réglage du taux |
+| `TC-DEP-022` | Retirer le budget, en choisir un proposé, annuler | « Tu as dépensé » ; « Il te reste » ; retour à l'état sans budget |
+| `TC-LAY` (étendu) | Budget (en cours, dépassé, sans budget, huit catégories, 80 dépenses), liste, saisie, calendrier, taux, aux cinq largeurs ; texte à 200 % à 360 px | Aucun débordement, aucun libellé coupé, cibles d'au moins 48 px sur ces écrans (44 px ailleurs) ; « + » ne masque aucune action en bas de liste |
+
+**Tests existants à faire évoluer**
+
+| Test | Changement |
+|---|---|
+| `TC-CRE-001`, `TC-CRE-002` | Utilisent l'ancienne fenêtre de dépense et le convertisseur : même intention, avec la nouvelle saisie |
+| `TC-LAY` | Ouvre l'ancienne fenêtre de dépense : remplacée |
+| `TC-UI-013` | Ne lit que les imports de `app.js` : lire aussi ceux des autres modules |
+| `TC-UX-008`, `TC-UX-009` | Jetons « Cap », selon la liste de l'ADR-011 |
+| `TC-UX-007` | Au plus un bouton primaire par fenêtre : inchangé, s'applique aux nouvelles |
+| `TC-BUD`, `TC-MONO`, `E2E` | Inchangés : ils prouvent que les calculs ne régressent pas |
+| `budget_scenarios` | Une valeur attendue : 65 596 FCFA au lieu de 65 595,7 (pas de centimes en FCFA) |
+| `TC-UI-015` (nouveau) | Icônes du manifeste : présentes, aux dimensions annoncées, dont une adaptable (Android) |
+| `TC-API-021/022` | Même contrôle, avec la police Onest |
+
 ## 3. Matrice de Recette pour l'Utilisateur (Phase 4 & V2)
 
 Pour la **Phase 4 (Recette & Tests Utilisateur)**, voici le tableau de validation manuelle que Steve utilisera pour tester directement son voyage au Cameroun :
@@ -665,3 +717,7 @@ Pour la **Phase 4 (Recette & Tests Utilisateur)**, voici le tableau de validatio
 | **REC-30** 🆕 | Téléphone (≈ 375 px) : parcourir les 4 onglets | Pas de défilement horizontal, en-tête compact, barre de navigation basse | ⚪ À tester |
 | **REC-31** 🆕 v2.3 | Créer un voyage à Barcelone, départ dans quelques jours | Ni visa, ni vaccin, ni FCFA ; budget en euros seulement | ⚪ À tester |
 | **REC-32** 🆕 v2.3 | Rouvrir le voyage au Cameroun | Tâches, dépenses et deux devises inchangées | ⚪ À tester |
+| **REC-33** 🆕 v2.4 | Sur ton Android, d'une main : noter une dépense depuis Programme | 2 touches plus les chiffres ; le reste baisse aussitôt | ⚪ À tester |
+| **REC-34** 🆕 v2.4 | Ouvrir la saisie, taper un montant, faire le geste retour, rouvrir | La saisie se ferme, l'application reste ouverte, le montant est toujours là | ⚪ À tester |
+| **REC-35** 🆕 v2.4 | Mode avion : noter deux dépenses, fermer l'application, rouvrir, rétablir le réseau | Les deux sont là, une seule fois, puis « Enregistré » | ⚪ À tester |
+| **REC-36** 🆕 v2.4 | Rouvrir le voyage au Cameroun et comparer au total relevé avant la mise à jour | Même total, même reste, toutes les dépenses présentes | ⚪ À tester |

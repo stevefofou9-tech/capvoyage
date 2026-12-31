@@ -317,10 +317,20 @@ pie title Répartition de l'avancement des phases
 
 ---
 
-### Phase 19 : Lot 0, corrections hors Cameroun (v2.3, 🟢 Terminé, à déployer)
+### Phase 19 : Lot 0, corrections hors Cameroun (v2.3, 🟢 En ligne)
 - [x] **Spécification** : [`docs/sdd/06_spec_lot0_corrections.md`](docs/sdd/06_spec_lot0_corrections.md), PRD v2.3, module de test 27.
 - [x] **Selon la destination** : tâches et alertes tirées de `DestinationRules.js` (libre circulation en Schengen, visa à prévoir ailleurs).
 - [x] **Passeports** facultatifs dans le profil (français, camerounais), gardés sur l'appareil et sur le compte.
 - [x] **Devises du pays seulement** : euro seul en zone euro, sans convertisseur ; dirham et yen ajoutés.
 - [x] **Assistant** en 2 étapes, un seul bouton final ; `activityPurposes` supprimé.
 - [x] **Trouvés en chemin** : ouverture hors ligne après une toute première visite ; fenêtre qui se fermait en cochant une case au clavier ; nom de contact tapé mais non ajouté perdu à la création.
+
+---
+
+### Phase 20 : Lot 1, budget (v2.4, 🟢 Construit, à essayer sur Android puis à déployer)
+- [x] **Spécification** : [`docs/sdd/07_spec_lot1_budget.md`](docs/sdd/07_spec_lot1_budget.md), PRD v2.4, module de test 28.
+- [x] **Saisie** en 2 touches plus les chiffres, « + » sur les quatre onglets, annulable, hors ligne.
+- [x] **Écran Budget** : ce qu'il reste, par jour, par catégorie ; liste par date ; budget facultatif.
+- [x] **« Cap »** : couleurs, police et icônes sur toute l'application, thème clair.
+- [x] **Nettoyage** : ancien budget, convertisseur, polices et icônes précédentes.
+- [ ] **Recette** sur Android : REC-33 à REC-36.

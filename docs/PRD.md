@@ -1,9 +1,9 @@
 # 📄 Product Requirements Document (PRD)
 ## Projet : CapVoyage (ex « Planning Voyage PAYS »)
 **Méthodologie :** Spec-Driven Development (SDD)
-**Version :** 2.3.0
+**Version :** 2.4.0
 **Date :** 31/12/2026
-**Statut :** v2.0, v2.1 et v2.2 implémentées et testées (24/10/2026) ; **v2.3 (lot 0) validée le 31/12/2026**
+**Statut :** v2.0, v2.1 et v2.2 implémentées et testées (24/10/2026) ; v2.3 (lot 0) en ligne depuis le 31/12/2026 ; **v2.4 (lot 1) construite et testée le 31/12/2026, pas encore en ligne**
 
 > **Historique**
 > - v1.0.0 (18/10/2026) : périmètre initial (modules 1 à 6).
@@ -13,6 +13,7 @@
 > - **v2.1.0 (23/10/2026)** : premiers retours d'usage ([discovery](sdd/02_discovery_retours_utilisateurs.md)) : règles de design mesurables (module 9), activités sans jour / « Idées » (REQ-2.1 révisé, REQ-2.4), statut en un tap (REQ-2.5), sélecteur de contacts (REQ-3.5), import du répertoire à la configuration (REQ-3.6), ouverture sur le jour courant et rappel (REQ-7.5 à 7.7).
 > - **v2.2.0 (24/10/2026)** : refonte visuelle, design system « Soleil » ([ADR-010](adr/ADR-010-design-system-soleil.md)) : neutres chauds et accent unique, polices et icônes hébergées (hors-ligne garanti), écran Programme centré sur le jour, onglet « Préparatifs » renommé « À faire », barre latérale sur ordinateur, synchro en icône à trois états, aucune régression fonctionnelle. Nouvelle exigence REQ-UX-5 (aucun débordement de 320 à 430 px et sur grand écran, testé).
 > - **v2.3.0 (31/12/2026, lot 0)** : corrections hors Cameroun ([spécification](sdd/06_spec_lot0_corrections.md)). Reconnaissance du pays (REQ-1.4), préparation et alertes selon la destination (REQ-4.1 révisé, REQ-4.3, REQ-4.4), devises du pays seulement (REQ-5.4 révisé, REQ-5.6), passeports dans le profil (REQ-7.8), assistant en 2 étapes (REQ-7.2 révisé). Supprimé : la question « profil du voyage » et le champ `activityPurposes` (§7).
+> - **v2.4.0 (31/12/2026, lot 1)** : budget ([spécification](sdd/07_spec_lot1_budget.md)). Saisie en 2 touches plus les chiffres (REQ-5.3 révisé), taux sur une ligne (REQ-5.2 révisé), consultation par catégorie et par date (REQ-5.7), reste par jour (REQ-5.8), budget facultatif (REQ-5.9), huit catégories affichées (REQ-5.10), « + » permanent (REQ-UX-1 révisé), geste retour (REQ-UX-7). Supprimés : bloc convertisseur et libellé obligatoire (§7). Tant que le lot n'est pas en ligne, la v2.3 fait foi.
 
 ---
 
@@ -111,8 +112,13 @@ CapVoyage est un planificateur de voyage axé sur :
 
 ### Module 5 : Budget & Dépenses Multi-Devises
 - **REQ-5.1 :** budget global et devise de référence (ex : EUR).
-- **REQ-5.2 :** devises secondaires et taux de change (ex : 1 EUR = 655,957 XAF), modifiables.
-- **REQ-5.3 :** saisie rapide d'une dépense : libellé, montant, devise, catégorie, date, activité rattachée (optionnelle).
+- **REQ-5.2 (révisé v2.4) :** devise secondaire et taux de change (ex : 1 EUR = 655,957 XAF), modifiables. Le taux tient sur une ligne de l'écran Budget, qui ouvre son réglage et son actualisation. La conversion se fait dans la saisie, sans bloc convertisseur.
+- **REQ-5.3 (révisé v2.4) :** noter une dépense prend **2 touches plus les chiffres** : « + », le montant, la catégorie, qui enregistre et ferme.
+  - Seuls le montant et la catégorie sont nécessaires. Le libellé est facultatif et se tape en modification ; sans libellé, la dépense porte le nom de sa catégorie.
+  - La date et la devise sont proposées et toujours visibles : date du jour **à la destination** (dernier jour du séjour s'il est terminé) ; devise du budget avant le départ, devise du pays à partir du départ. Une date future est refusée, une date d'avant le départ est acceptée.
+  - L'équivalent dans la devise du budget s'affiche pendant la saisie, si les devises diffèrent.
+  - Enregistrer, modifier et supprimer sont annulables. Un double appui n'enregistre qu'une dépense. Un montant tapé puis fermé est retrouvé à la réouverture.
+  - Tout fonctionne sans réseau (REQ-6.1).
 - **REQ-5.4 (révisé v2.3) :** calculs instantanés : total dépensé, solde restant, répartition par catégorie, en devise de référence, et aussi en devise locale **si le voyage en a une** (REQ-5.6).
 - **REQ-5.5 (nouveau) :** l'actualisation des taux passe par le serveur CapVoyage (pas d'appel direct du navigateur vers un service tiers). Les devises à parité fixe (XAF, XOF) gardent leur taux officiel et l'interface l'indique.
 - **REQ-5.6 (devises du pays seulement, nouveau v2.3) :** l'application ne propose que l'euro et la devise de la destination : euro seul en zone euro, dollar et euro aux États-Unis, FCFA et euro au Cameroun. Le dirham (Maroc) et le yen (Japon) sont ajoutés. La seconde devise est celle de la destination si elle diffère de celle du budget ; sinon l'euro si le budget n'est pas en euros ; **sinon il n'y en a pas**.
@@ -121,6 +127,10 @@ CapVoyage est un planificateur de voyage axé sur :
   - Une dépense déjà enregistrée dans une autre devise reste comptée, convertie et modifiable dans sa devise.
   - Pays hors catalogue : euro seulement, sans affirmer que c'est la monnaie du pays.
   - Aucun montant ni nom de devise d'exemple n'est écrit dans la page avant le calcul.
+- **REQ-5.7 (consulter, nouveau v2.4) :** les dépenses sont triées par date, la plus récente en premier, et regroupées par jour avec leur total. Toucher une catégorie affiche ses dépenses, leur total et leur part du voyage. Toucher une dépense l'ouvre.
+- **REQ-5.8 (reste par jour, nouveau v2.4) :** l'écran Budget met en avant un seul montant, le reste. Dessous, le reste par jour : divisé par la durée du voyage avant le départ, puis par les jours restants, aujourd'hui compris. Arrondi vers le bas ; absent si le budget est dépassé ou le voyage terminé.
+- **REQ-5.9 (budget facultatif, nouveau v2.4) :** un voyage peut ne pas avoir de budget. Il n'est alors jamais « dépassé » : l'écran montre le total dépensé et propose d'en fixer un. Un budget peut être retiré. La création d'un voyage continue de le demander jusqu'au lot 2.
+- **REQ-5.10 (huit catégories, nouveau v2.4) :** Manger, Transport, Logement, Sorties, Achats, Santé, Internet, Autre. C'est un regroupement **d'affichage** : les catégories enregistrées ne sont jamais réécrites. « Frais bancaires & Change » et toute valeur inconnue s'affichent dans « Autre ».
 
 ### Module 6 : Hors-Ligne, Persistance & Synchronisation
 - **REQ-6.1 (réécrit) : synchronisation hors-ligne sans perte.**
@@ -156,12 +166,13 @@ CapVoyage est un planificateur de voyage axé sur :
 
 ### Module 9 : Ergonomie & Règles de design (nouveau v2.1)
 Ces règles sont inscrites dans `DESIGN.md` et vérifiées par des tests.
-- **REQ-UX-1 (une action primaire par écran) :** chaque écran et chaque modale n'a qu'un bouton primaire ; les autres actions sont secondaires ou dans un menu.
+- **REQ-UX-1 (une action primaire par écran) :** chaque écran et chaque modale n'a qu'un bouton primaire ; les autres actions sont secondaires ou dans un menu. **Révisé v2.4 :** le « + » (noter une dépense) est permanent sur les quatre onglets et ne compte pas dans cette règle ; il est absent en lecture seule.
 - **REQ-UX-2 (en-tête mobile sobre) :** sous 768 px, l'en-tête ne porte que l'identité (titre du voyage, dates sur une ligne, indicateur de synchro) et **un menu « ⋯ »** regroupant Partager, Nouveau voyage, Profil, Déconnexion. Les 4 onglets ne figurent **que** dans la barre basse. Sur ordinateur (> 768 px), les onglets sont dans une barre latérale.
 - **REQ-UX-3 (densité et texte) :** au plus 4 contrôles interactifs dans l'en-tête, aucun texte coupé ou chevauché (ellipse si trop long), libellés de bouton de 1 à 2 mots (« Nouveau », « Partager »).
 - **REQ-UX-4 (cohérence) :** espacements, rayons et tailles de texte proviennent exclusivement des tokens de `DESIGN.md` ; aucune valeur isolée.
 - **REQ-UX-5 (aucun débordement, nouveau v2.2) :** à 320, 360, 390, 430 et 1280 px, avec des textes (noms, titres, lieux) et des montants très longs, aucune page n'est plus large que l'écran, aucun élément ne sort du cadre et toute cible tactile mesure au moins 44 px. Vérifié par `TC-LAY`.
 - **REQ-UX-6 (hors-ligne visuel, nouveau v2.2) :** polices et icônes sont servies par l'application et précachées ; aucune ressource d'un service tiers n'est chargée à l'exécution.
+- **REQ-UX-7 (geste retour, nouveau v2.4) :** sur Android, le geste retour ferme la saisie ou la liste ouverte avant de quitter l'application. Dans ce lot, il concerne la saisie, la liste des dépenses et les fenêtres existantes.
 
 ### Module 8 : Sécurité & Confidentialité (nouveau, v2.0)
 - **REQ-SEC-1 (propriété) :** un voyage n'est lisible et modifiable que par son propriétaire authentifié. L'identifiant de voyage et de propriétaire envoyés par le client ne sont jamais utilisés pour décider de l'accès.
@@ -200,7 +211,7 @@ erDiagram
 5. **Day** (`id`, `dayNumber`, `date`, `city`, `notes`)
 6. **Activity** (`id`, `dayId` *(optionnel depuis v2.1 : absent = idée, stockée dans `trip.ideas[]`, voir ADR-007)*, `title`, `category`, `time`, `location`, `contactIds[]`, `status`, `notes`, `createdAt`)
 7. **Contact** (`id`, `name`, `relationship`, `phone`, `city`, `notes`)
-8. **Expense** (`id`, `activityId`, `label`, `amount`, `currency`, `category`, `date`, `convertedAmountBase`)
+8. **Expense** (`id`, `activityId`, `label` *(peut être vide depuis v2.4)*, `amount`, `currency`, `category`, `date`, `convertedBaseAmount`, `createdAt`)
 9. **TodoItem** (`id`, `title`, `category`, `dueDate`, `priority`, `status`, `key` *(facultatif, v2.3 : identifie une tâche proposée par l'application, par exemple `entree` ou `fievre-jaune`)*)
 10. **CurrencyConfig** (`code`, `name`, `symbol`, `rateToBase`)
 
@@ -392,6 +403,56 @@ Fonctionnalité: Assistant sans question inutile
     Alors le voyage est créé et aucune question sur le "profil" n'a été posée
 ```
 
+### Scénario 14 : Noter une dépense (REQ-5.3, 5.9, 6.1)
+```gherkin
+Fonctionnalité: Saisie rapide
+  Scénario: Deux touches plus les chiffres
+    Étant donné un voyage à Barcelone en cours, ouvert sur l'onglet Programme
+    Quand je touche « + », tape 18,50 et touche « Manger »
+    Alors une dépense de 18,50 EUR datée d'aujourd'hui est enregistrée
+    Et le reste diminue de 18,50 €
+    Et un message propose « Préciser » et « Annuler »
+
+  Scénario: Payer en FCFA sur place
+    Étant donné un voyage au Cameroun en cours, avec un budget en euros
+    Quand j'ouvre la saisie
+    Alors la devise proposée est le FCFA et la virgule est inactive
+    Quand je tape 5000
+    Alors je lis « soit 7,62 € »
+
+  Scénario: Payer les billets avant de partir
+    Étant donné un voyage au Cameroun qui commence dans un mois, avec un budget en euros
+    Quand j'ouvre la saisie
+    Alors la devise proposée est l'euro et la date est aujourd'hui
+
+  Scénario: Sans réseau
+    Étant donné un téléphone hors ligne
+    Quand je note une dépense puis ferme l'application
+    Alors elle est présente à la réouverture et part au retour du réseau
+```
+
+### Scénario 15 : Lire son budget (REQ-5.7 à 5.10)
+```gherkin
+Fonctionnalité: Ce qu'il reste
+  Scénario: Reste par jour
+    Étant donné un voyage de 4 jours, au 2e jour, avec un budget de 900 € et 520,90 € dépensés
+    Alors je lis « Il te reste 379,10 € » et « 126 € par jour »
+
+  Scénario: Une catégorie
+    Quand je touche « Transport »
+    Alors je vois seulement ses dépenses, par jour, la plus récente en haut
+    Et leur total et leur part du voyage
+
+  Scénario: Sans budget
+    Étant donné un voyage sans budget et une dépense de 10 €
+    Alors je lis « Tu as dépensé 10 € » et rien n'indique un dépassement
+
+  Scénario: Le voyage au Cameroun ne change pas
+    Étant donné un voyage créé en v2.3, avec une dépense « Frais bancaires & Change »
+    Alors le total et le reste sont les mêmes qu'en v2.3
+    Et cette dépense s'affiche dans « Autre » et garde sa catégorie d'origine
+```
+
 ---
 
 ## 6. Exigences Non-Fonctionnelles (NFR)
@@ -412,6 +473,7 @@ Fonctionnalité: Assistant sans question inutile
 | Impression / récapitulatif PDF du planning | Jugée inutile (« Imprimer ne sert à rien ») ; le partage paramétrable et l'export `.ics` couvrent le besoin de diffusion | REQ-6.3, US-6.2 |
 | Réordonnancement manuel des activités dans une journée | L'ordre est porté par les blocs temporels et l'heure (temporalité lâche) | REQ-2.3 (partie « changer l'ordre ») |
 | Question « Quel est le profil de ce voyage ? » et champ `activityPurposes` | Réponse enregistrée mais jamais utilisée (v2.3). Le lot 2 introduira un type de voyage qui, lui, règle le contenu | Assistant, étape 2 |
+| Bloc convertisseur de l'écran Budget | L'équivalent s'affiche pendant la saisie (v2.4) ; il poussait les dépenses hors de l'écran | REQ-5.2 |
 | Suppression d'un voyage | Non demandée ; pas d'interface prévue | — |
 | Notifications push / Web Push et notifications locales planifiées | Non fiables sans l'application ouverte ; le push impose une infrastructure serveur. Remplacés par le rappel dans l'application et les alarmes `.ics` (REQ-7.6, 7.7) | v2.1 |
 | Synchronisation continue du répertoire, dédoublonnage automatique des contacts | Un import ponctuel validé par l'utilisateur suffit | v2.1 |

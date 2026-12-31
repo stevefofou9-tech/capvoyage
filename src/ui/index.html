@@ -4,14 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CapVoyage - Planification Jour par Jour & Préparation de Séjours</title>
-  <link rel="icon" type="image/svg+xml" href="icons/icon-192.svg">
-  <link rel="apple-touch-icon" href="icons/icon-192.svg">
+  <link rel="icon" type="image/svg+xml" href="icons/icon-512.svg">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="manifest.webmanifest">
-  <meta name="theme-color" content="#f8f5f0">
-  <link rel="preload" href="fonts/atkinson-hyperlegible-v12-latin-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/atkinson-hyperlegible-v12-latin-700.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/public-sans-v21-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <meta name="theme-color" content="#ffffff">
+  <link rel="preload" href="fonts/onest-v11-latin.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
 
@@ -253,7 +251,6 @@
           </button>
           <button class="tab-btn" data-tab="tab-budget" role="tab" aria-selected="false">
             <span class="ic-slot" data-icon="wallet" aria-hidden="true"></span> <span>Budget</span>
-            <span class="badge-solde" id="header-remaining-badge">...</span>
           </button>
           <button class="tab-btn" data-tab="tab-contacts" role="tab" aria-selected="false">
             <span class="ic-slot" data-icon="users" aria-hidden="true"></span> <span>Contacts</span>
@@ -466,7 +463,7 @@
         <!-- Jauge de progression globale -->
         <div class="progress-card">
           <div class="progress-info">
-            <span>Taux de préparation avant le départ :</span>
+            <span>Taux de préparation avant le départ</span>
             <strong id="todo-progress-percent">0%</strong>
           </div>
           <div class="progress-bar-bg">
@@ -492,71 +489,8 @@
       <!-- ONGLET 3 : BUDGET & DEVISES -->
       <!-- ========================================== -->
       <section id="tab-budget" class="tab-pane" role="tabpanel">
-        <div class="section-header-row">
-          <div>
-            <h2><span class="ic-slot" data-icon="wallet" aria-hidden="true"></span> Budget</h2>
-            <p class="subtitle">Touchez le budget pour le modifier.</p>
-          </div>
-          <button class="btn btn-primary" id="btn-open-add-expense"><span class="ic-slot" data-icon="plus" aria-hidden="true"></span> Dépense</button>
-        </div>
-
-        <!-- Cartes d'indicateurs financiers (Budget cliquable) -->
-        <div class="kpi-grid">
-          <div class="kpi-card clickable" id="kpi-budget-card" title="Cliquer pour modifier le budget">
-            <div class="kpi-label">Budget Prévisionnel <span class="ic-slot" data-icon="pencil" aria-hidden="true"></span></div>
-            <div class="kpi-value" id="kpi-total-budget"></div>
-            <div class="kpi-sub" id="kpi-total-budget-xaf"></div>
-          </div>
-
-          <div class="kpi-card">
-            <div class="kpi-label">Total Dépensé</div>
-            <div class="kpi-value spent" id="kpi-total-spent"></div>
-            <div class="kpi-sub" id="kpi-total-spent-xaf"></div>
-          </div>
-
-          <div class="kpi-card highlight" id="kpi-remaining-card">
-            <div class="kpi-label">Solde Restant</div>
-            <div class="kpi-value" id="kpi-remaining"></div>
-            <div class="kpi-sub" id="kpi-remaining-xaf"></div>
-          </div>
-        </div>
-
-        <!-- Convertisseur Rapide de Poche -->
-        <div class="converter-box" id="converter-box">
-          <div class="converter-header">
-            <h3><span class="ic-slot" data-icon="swap" aria-hidden="true"></span> Convertisseur Rapide de Poche</h3>
-            <div class="rate-indicator">
-              Taux officiel : <strong>1 <span id="rate-base-code">EUR</span> = <span id="current-rate-display"></span> <span id="rate-local-code"></span></strong>
-              <button class="btn-link" id="btn-edit-rate">Modifier manuellement</button>
-              <button class="btn-link" id="btn-sync-rates" style="margin-left: 0.5rem; font-weight: 600;"><span class="ic-slot" data-icon="swap" aria-hidden="true"></span> Actualiser devises en direct</button>
-              <span id="sync-rates-badge" class="sync-status-badge" style="display: none;"></span>
-            </div>
-          </div>
-          <div class="converter-fields">
-            <div class="converter-input-group">
-              <label for="conv-eur" id="conv-base-label">Montant en Euros (€)</label>
-              <input type="number" id="conv-eur" placeholder="Ex: 50" step="any" />
-            </div>
-            <div class="converter-arrow"><span class="ic-slot" data-icon="swap" aria-hidden="true"></span></div>
-            <div class="converter-input-group">
-              <label for="conv-xaf" id="conv-local-label">Montant en devise locale</label>
-              <input type="number" id="conv-xaf" step="any" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Répartition & Dépenses -->
-        <div class="budget-split-layout">
-          <div class="card budget-breakdown-card">
-            <h3><span class="ic-slot" data-icon="wallet" aria-hidden="true"></span>Par catégorie</h3>
-            <div id="budget-breakdown-list" class="breakdown-list"></div>
-          </div>
-
-          <div class="card budget-expenses-card">
-            <h3>Dépenses</h3>
-            <div id="expenses-table-wrapper" class="expenses-table-wrapper"></div>
-          </div>
-        </div>
+        <h2 class="sr-only">Budget</h2>
+        <div id="budget-view" class="c-screen"><!-- Rendu par budget.js --></div>
       </section>
 
       <!-- ========================================== -->
@@ -602,7 +536,40 @@
         <span class="mobile-nav-badge" id="mobile-badge-contacts" style="display:none;">0</span>
       </button>
     </nav>
+
+    <!-- Noter une dépense : présent sur les quatre onglets, absent d'un voyage partagé -->
+    <button type="button" id="btn-add-expense" class="c-plus" aria-label="Noter une dépense">
+      <span class="ic-slot" data-icon="plus" data-icon-size="28" aria-hidden="true"></span>
+    </button>
   </div>
+
+  <!-- ======================================================== -->
+  <!-- BUDGET : feuilles remplies par budget.js -->
+  <!-- ======================================================== -->
+  <dialog id="dialog-expenses" class="c-dialog c-page" aria-label="Dépenses">
+    <div class="c-content" tabindex="-1" autofocus>
+      <header class="c-top">
+        <button type="button" class="c-icon-btn" data-act="close" aria-label="Retour au budget"><span class="ic-slot" data-icon="left" data-icon-size="24" aria-hidden="true"></span></button>
+        <h2>Dépenses<small id="expenses-place"></small></h2>
+      </header>
+      <div id="expenses-body"></div>
+    </div>
+  </dialog>
+
+  <dialog id="dialog-entry" class="c-dialog" aria-label="Noter une dépense">
+    <div class="c-content" id="entry-sheet" tabindex="-1" autofocus>
+      <button type="button" class="c-grab" data-act="close" aria-label="Fermer"></button>
+      <div id="entry-body"></div>
+    </div>
+  </dialog>
+
+  <!-- Fenêtre à part : le geste retour d'Android ramène au montant -->
+  <dialog id="dialog-day" class="c-dialog" aria-label="Date de la dépense">
+    <div class="c-content" tabindex="-1" autofocus>
+      <button type="button" class="c-grab" data-act="close" aria-label="Retour au montant"></button>
+      <div id="day-body"></div>
+    </div>
+  </dialog>
 
   <!-- ======================================================== -->
   <!-- MODALES DE DIALOGUE (<dialog>) -->
@@ -647,32 +614,6 @@
     </div>
   </dialog>
 
-  <!-- Modale Modification du Budget Global -->
-  <dialog id="dialog-edit-budget" class="app-dialog">
-    <div class="dialog-content">
-      <div class="dialog-header">
-        <h3>Modifier le Budget Prévisionnel</h3>
-        <button class="dialog-close" id="btn-close-budget-dialog" aria-label="Fermer la boîte de dialogue">&times;</button>
-      </div>
-      <form id="form-update-budget" class="dialog-form">
-        <div class="form-row">
-          <div class="form-group">
-            <label for="edit-budget-amount">Montant du budget *</label>
-            <input type="number" id="edit-budget-amount" step="any" min="0.01" required />
-          </div>
-          <div class="form-group">
-            <label for="edit-budget-currency">Devise</label>
-            <select id="edit-budget-currency"><!-- Devises du voyage, injectées par app.js --></select>
-          </div>
-        </div>
-        <p class="subtitle">Les dépenses déjà saisies sont reconverties dans cette devise.</p>
-        <div class="dialog-actions">
-          <button type="button" class="btn btn-secondary" id="btn-cancel-budget-edit">Annuler</button>
-          <button type="submit" class="btn btn-primary">Mettre à jour le Budget</button>
-        </div>
-      </form>
-    </div>
-  </dialog>
 
   <!-- Modale Détail & Enrichissement de l'Activité (Ouverte au clic sur la tuile) -->
   <dialog id="dialog-activity-enrich" class="app-dialog">
@@ -796,56 +737,6 @@
     </div>
   </dialog>
 
-  <!-- Modale Ajouter une Dépense -->
-  <dialog id="dialog-add-expense" class="app-dialog">
-    <div class="dialog-content">
-      <div class="dialog-header">
-        <h3 id="expense-dialog-title">Enregistrer une dépense</h3>
-        <button class="dialog-close" id="btn-close-expense-dialog" aria-label="Fermer la boîte de dialogue">&times;</button>
-      </div>
-      <form id="form-add-expense" class="dialog-form">
-        <input type="hidden" id="expense-id" />
-        <div class="form-group">
-          <label for="expense-label">Libellé de la dépense *</label>
-          <input type="text" id="expense-label" placeholder="Ex: Restaurant, taxi, musée" required />
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="expense-amount">Montant *</label>
-            <input type="number" id="expense-amount" step="any" min="0.01" required />
-          </div>
-          <div class="form-group">
-            <label for="expense-currency">Devise</label>
-            <select id="expense-currency"><!-- Devises du voyage, injectées par app.js --></select>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="expense-category">Catégorie</label>
-            <select id="expense-category">
-              <option value="Nourriture/Resto">Nourriture & Restaurants</option>
-              <option value="Transport">Transport (Train, Taxi, Vol)</option>
-              <option value="Hébergement">Hébergement / Hôtels</option>
-              <option value="Activités/Sorties">Activités & Sorties</option>
-              <option value="Achats/Cadeaux">Achats & Cadeaux</option>
-              <option value="Santé/Formalités">Santé & Formalités</option>
-              <option value="Connexion internet">Connexion internet</option>
-              <option value="Frais bancaires & Change">Frais bancaires & Change</option>
-              <option value="Autre">Autre</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label for="expense-date">Date de paiement réelle</label>
-            <input type="date" id="expense-date" required />
-          </div>
-        </div>
-        <div class="dialog-actions">
-          <button type="button" class="btn btn-secondary" id="btn-cancel-expense">Annuler</button>
-          <button type="submit" class="btn btn-primary" id="btn-submit-expense">Ajouter la dépense</button>
-        </div>
-      </form>
-    </div>
-  </dialog>
 
   <!-- Modale Ajouter / Modifier un Contact -->
   <dialog id="dialog-add-contact" class="app-dialog">
@@ -1166,26 +1057,6 @@
     </div>
   </dialog>
 
-  <!-- Modale Modification Taux de Change Manuel (remplace prompt()) -->
-  <dialog id="dialog-edit-rate" class="app-dialog" aria-labelledby="dialog-edit-rate-title">
-    <div class="dialog-content">
-      <div class="dialog-header">
-        <h3 id="dialog-edit-rate-title"><span class="ic-slot" data-icon="swap" aria-hidden="true"></span> Ajuster le taux de change</h3>
-        <button class="dialog-close" id="btn-close-edit-rate-dialog" aria-label="Fermer la boîte de dialogue">&times;</button>
-      </div>
-      <form id="form-edit-rate" class="dialog-form">
-        <p class="subtitle" style="margin-bottom:1rem;">Définissez la valeur exacte de 1 EUR dans la devise locale de référence.</p>
-        <div class="form-group">
-          <label for="input-edit-rate-value" id="edit-rate-label">1 EUR = [Montant en monnaie locale] *</label>
-          <input type="number" id="input-edit-rate-value" step="any" min="0.0001" placeholder="Ex: 655.957" required />
-        </div>
-        <div class="dialog-actions space-between">
-          <button type="button" class="btn btn-secondary" id="btn-cancel-edit-rate">Annuler</button>
-          <button type="submit" class="btn btn-primary">Valider le taux</button>
-        </div>
-      </form>
-    </div>
-  </dialog>
 
   <!-- Partage paramétrable en lecture seule (ADR-006) -->
   <dialog id="dialog-share" class="app-dialog" aria-labelledby="dialog-share-title">

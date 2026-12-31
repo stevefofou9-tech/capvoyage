@@ -19,11 +19,12 @@ import { SyncQueue, SyncStatus } from '../domain/SyncQueue.js';
 import { NowService, getLocalDateTime } from '../domain/NowService.js';
 import { summarizeVersion } from '../domain/VersionSummary.js';
 import { icon } from './icons.js';
+import { createBudgetScreen } from './budget.js';
 import { parseVCard, parseBulk, buildSortRows, toContacts, filterContacts, IMPORT_RELATIONSHIPS } from '../domain/ContactImport.js';
 
 const DEMO_TRIP_KEY = 'capvoyage_demo_trip';
 const PASSPORTS_KEY = 'capvoyage_passports';
-const APP_VERSION = '2.3';
+const APP_VERSION = '2.4';
 const UPDATE_CHECK_MS = 30 * 60 * 1000;
 const SYNC_RETRY_MS = 30000;
 
@@ -124,7 +125,6 @@ const elements = {
   tabButtons: document.querySelectorAll('.tab-btn'),
   tabPanes: document.querySelectorAll('.tab-pane'),
   todoBadgeCount: document.getElementById('todo-badge-count'),
-  headerRemainingBadge: document.getElementById('header-remaining-badge'),
   contactsBadgeCount: document.getElementById('contacts-badge-count'),
   userDisplayPill: document.getElementById('user-display-pill'),
   userEmailText: document.getElementById('user-email-text'),
@@ -147,7 +147,6 @@ const elements = {
   activeDayCityName: document.getElementById('active-day-city-name'),
   btnEditCity: document.getElementById('btn-edit-city'),
   activeDayActivityCount: document.getElementById('active-day-activity-count'),
-  dayAccordionArrow: document.getElementById('day-accordion-arrow'),
   formQuickAddActivity: document.getElementById('form-quick-add-activity'),
   inputQuickActivityTitle: document.getElementById('input-quick-activity-title'),
   btnQuickMentionContact: document.getElementById('btn-quick-mention-contact'),
@@ -215,42 +214,6 @@ const elements = {
   btnCancelEditTodo: document.getElementById('btn-cancel-edit-todo'),
   btnDeleteEditTodo: document.getElementById('btn-delete-edit-todo'),
 
-  // 11. Onglet Budget & Devises
-  kpiBudgetCard: document.getElementById('kpi-budget-card'),
-  kpiTotalBudget: document.getElementById('kpi-total-budget'),
-  kpiTotalBudgetXaf: document.getElementById('kpi-total-budget-xaf'),
-  kpiTotalSpent: document.getElementById('kpi-total-spent'),
-  kpiTotalSpentXaf: document.getElementById('kpi-total-spent-xaf'),
-  kpiRemainingCard: document.getElementById('kpi-remaining-card'),
-  kpiRemaining: document.getElementById('kpi-remaining'),
-  kpiRemainingXaf: document.getElementById('kpi-remaining-xaf'),
-  currentRateDisplay: document.getElementById('current-rate-display'),
-  btnEditRate: document.getElementById('btn-edit-rate'),
-  btnSyncRates: document.getElementById('btn-sync-rates'),
-  syncRatesBadge: document.getElementById('sync-rates-badge'),
-  convEur: document.getElementById('conv-eur'),
-  convXaf: document.getElementById('conv-xaf'),
-  budgetBreakdownList: document.getElementById('budget-breakdown-list'),
-  expensesTableWrapper: document.getElementById('expenses-table-wrapper'),
-  btnOpenAddExpense: document.getElementById('btn-open-add-expense'),
-  dialogEditBudget: document.getElementById('dialog-edit-budget'),
-  formUpdateBudget: document.getElementById('form-update-budget'),
-  editBudgetAmount: document.getElementById('edit-budget-amount'),
-  btnCloseBudgetDialog: document.getElementById('btn-close-budget-dialog'),
-  btnCancelBudgetEdit: document.getElementById('btn-cancel-budget-edit'),
-  dialogAddExpense: document.getElementById('dialog-add-expense'),
-  formAddExpense: document.getElementById('form-add-expense'),
-  expenseId: document.getElementById('expense-id'),
-  expenseDialogTitle: document.getElementById('expense-dialog-title'),
-  btnSubmitExpense: document.getElementById('btn-submit-expense'),
-  expenseLabel: document.getElementById('expense-label'),
-  expenseAmount: document.getElementById('expense-amount'),
-  expenseCurrency: document.getElementById('expense-currency'),
-  expenseCategory: document.getElementById('expense-category'),
-  expenseDate: document.getElementById('expense-date'),
-  btnCloseExpenseDialog: document.getElementById('btn-close-expense-dialog'),
-  btnCancelExpense: document.getElementById('btn-cancel-expense'),
-
   // 12. Onglet Contacts & Contact Picker
   contactsContainer: document.getElementById('contacts-container'),
   btnImportNativeContacts: document.getElementById('btn-import-native-contacts'),
@@ -291,11 +254,6 @@ const elements = {
   inputEditCityName: document.getElementById('input-edit-city-name'),
   btnCancelEditCity: document.getElementById('btn-cancel-edit-city'),
   btnCloseEditCityDialog: document.getElementById('btn-close-edit-city-dialog'),
-  dialogEditRate: document.getElementById('dialog-edit-rate'),
-  formEditRate: document.getElementById('form-edit-rate'),
-  inputEditRateValue: document.getElementById('input-edit-rate-value'),
-  btnCancelEditRate: document.getElementById('btn-cancel-edit-rate'),
-  btnCloseEditRateDialog: document.getElementById('btn-close-edit-rate-dialog'),
 
   // 14 bis. v2.1 : menu d'en-tête, idées, sélecteur, import
   btnHeaderMenu: document.getElementById('btn-header-menu'),
@@ -349,35 +307,43 @@ const elements = {
 // ==========================================================================
 // SYSTÈME DE TOASTS & ACCESSIBILITÉ DES DIALOGUES (WCAG CONFORME)
 // ==========================================================================
+let budgetScreen = null;
 let lastFocusedElement = null;
 
 export function showToast(message, options = {}) {
   const opts = typeof options === 'string' ? { type: options } : (options || {});
   const { type = 'info', undoCallback = null, actionLabel = 'Annuler', duration = 5000 } = opts;
+  const actions = opts.actions || (undoCallback ? [{ label: actionLabel, run: undoCallback }] : []);
   const container = document.getElementById('toast-container');
   if (!container) return;
 
+  // Une fenêtre modale rend le reste de la page inerte : le message doit vivre dedans pour être touché
+  const host = [...document.querySelectorAll('dialog[open]')].pop();
+  if (host && container.parentElement !== host) {
+    host.appendChild(container);
+    host.addEventListener('close', () => document.body.appendChild(container), { once: true });
+  }
+
   const item = document.createElement('div');
   item.className = `toast-item toast-${type}`;
-  
+
   const textSpan = document.createElement('span');
   textSpan.textContent = message;
   item.appendChild(textSpan);
 
   let timerId = null;
 
-  if (undoCallback) {
-    const undoBtn = document.createElement('button');
-    undoBtn.className = 'toast-undo-btn';
-    undoBtn.textContent = actionLabel;
-    undoBtn.setAttribute('aria-label', actionLabel);
-    undoBtn.addEventListener('click', () => {
+  actions.forEach(({ label, run }) => {
+    const button = document.createElement('button');
+    button.className = 'toast-undo-btn';
+    button.textContent = label;
+    button.addEventListener('click', () => {
       clearTimeout(timerId);
       item.remove();
-      undoCallback();
+      run();
     });
-    item.appendChild(undoBtn);
-  }
+    item.appendChild(button);
+  });
 
   container.appendChild(item);
 
@@ -450,7 +416,7 @@ async function initApp() {
       elements.readonlyBanner.style.display = 'flex';
     }
     // Aucune saisie possible en consultation partagée (la lecture seule est aussi garantie par le serveur)
-    const READONLY_BLOCKED = '.icon-action-btn, .activity-card, .todo-item-card, .contact-card, .reminder-chip, #kpi-budget-card, #btn-edit-city, #btn-edit-rate, #btn-sync-rates';
+    const READONLY_BLOCKED = '.icon-action-btn, .activity-card, .todo-item-card, .contact-card, .reminder-chip, #btn-edit-city';
     document.addEventListener('click', (e) => {
       if (e.target.closest(READONLY_BLOCKED) && !e.target.closest('a[href]')) {
         e.preventDefault();
@@ -1212,10 +1178,6 @@ function renderHeader() {
   }
 
   if (state.syncQueue) renderSyncIndicator(state.syncQueue.getStatus());
-
-  const budgetSummary = BudgetEngine.calculateSummary(trip);
-  elements.headerRemainingBadge.textContent = `${formatNumber(budgetSummary.remainingBudgetBase)} ${budgetSummary.baseSymbol} restants`;
-  elements.headerRemainingBadge.className = budgetSummary.isOverBudget ? 'badge-solde overbudget' : 'badge-solde';
 }
 
 // --------------------------------------------------------------------------
@@ -1667,130 +1629,15 @@ function openEditTodoModal(todo) {
 // --------------------------------------------------------------------------
 // Onglet Budget & Devises (Édition directe au clic)
 // --------------------------------------------------------------------------
-const EXPENSE_ICONS = {
-  'Hébergement': 'home', 'Transport': 'train', 'Connexion internet': 'wifi', 'Achats/Cadeaux': 'gift',
-  'Activités/Sorties': 'users', 'Frais bancaires & Change': 'swap', 'Nourriture/Resto': 'utensils', 'Restaurant': 'utensils',
-  'Santé/Formalités': 'shield', 'Formalités': 'shield', 'Cadeaux': 'gift', 'Sorties': 'users', 'Loisirs': 'sun'
-};
-
-// Ouvre la modale de dépense : création (sans argument) ou modification d'une dépense existante
-function openExpenseDialog(exp = null) {
-  elements.formAddExpense.reset();
-  const local = BudgetEngine.getDestinationCurrency(state.trip);
-  elements.expenseId.value = exp ? exp.id : '';
-  elements.expenseDialogTitle.textContent = exp ? 'Modifier la dépense' : 'Enregistrer une dépense';
-  elements.btnSubmitExpense.textContent = exp ? 'Enregistrer les modifications' : 'Ajouter la dépense';
-  elements.expenseLabel.value = exp ? exp.label : '';
-  elements.expenseAmount.value = exp ? exp.amount : '';
-  fillCurrencySelect(elements.expenseCurrency, BudgetEngine.getSelectableCurrencies(state.trip, exp?.currency), exp ? exp.currency : local);
-  elements.expenseCategory.value = exp ? exp.category : 'Nourriture/Resto';
-  elements.expenseDate.value = exp ? exp.date : getLocalDateTime().date;
-  openAccessibleDialog(elements.dialogAddExpense);
-}
-
 function renderBudget() {
-  const summary = BudgetEngine.calculateSummary(state.trip);
-
-  const bs = summary.baseSymbol;
-  const ls = summary.localSymbol;
-  // Une seule devise : ni équivalent, ni taux, ni convertisseur (REQ-5.6)
-  const hasLocal = summary.localCurrency !== null;
-  const localText = amount => (hasLocal ? `~${formatNumber(amount)} ${ls}` : '');
-  elements.kpiTotalBudget.textContent = `${formatNumber(summary.totalBudgetBase)} ${bs}`;
-  elements.kpiTotalBudgetXaf.textContent = localText(summary.totalBudgetLocal);
-
-  elements.kpiTotalSpent.textContent = `${formatNumber(summary.totalSpentBase)} ${bs}`;
-  elements.kpiTotalSpentXaf.textContent = localText(summary.totalSpentLocal);
-
-  elements.kpiRemaining.textContent = `${formatNumber(summary.remainingBudgetBase)} ${bs}`;
-  elements.kpiRemainingXaf.textContent = localText(summary.remainingBudgetLocal);
-
-  if (summary.isOverBudget) {
-    elements.kpiRemainingCard.className = 'kpi-card overbudget';
-  } else {
-    elements.kpiRemainingCard.className = 'kpi-card highlight';
-  }
-
-  document.getElementById('converter-box').style.display = hasLocal ? '' : 'none';
-  if (hasLocal) {
-    elements.currentRateDisplay.textContent = Number(summary.ratePair.value.toFixed(6));
-    document.getElementById('rate-base-code').textContent = summary.ratePair.from;
-    document.getElementById('rate-local-code').textContent = summary.ratePair.to;
-    document.getElementById('conv-base-label').textContent = `Montant en ${summary.baseCurrency} (${bs})`;
-    document.getElementById('conv-local-label').textContent = `Montant en ${summary.localCurrency} (${ls})`;
-  }
-
-  // Répartition par catégorie
-  const breakdownList = elements.budgetBreakdownList;
-  breakdownList.innerHTML = '';
-  if (summary.breakdown.length === 0) {
-    breakdownList.innerHTML = `<p class="empty-hint">Aucune dépense enregistrée pour l'instant.</p>`;
-  } else {
-    summary.breakdown.forEach(b => {
-      const item = document.createElement('div');
-      item.className = 'breakdown-item';
-      item.innerHTML = `
-        <div class="breakdown-meta">
-          <span>${escapeHtml(b.category)}</span>
-          <span>${formatNumber(b.amountBase)} ${bs}${hasLocal ? ` (${formatNumber(b.amountLocal)} ${ls})` : ''} • <strong>${b.percentage}%</strong></span>
-        </div>
-        <div class="breakdown-bar-bg">
-          <div class="breakdown-bar-fill" style="width: ${b.percentage}%;"></div>
-        </div>
-      `;
-      breakdownList.appendChild(item);
-    });
-  }
-
-  // Journal des dépenses
-  const expensesWrapper = elements.expensesTableWrapper;
-  expensesWrapper.innerHTML = '';
-  const expenses = state.trip.expenses || [];
-
-  if (expenses.length === 0) {
-    expensesWrapper.innerHTML = `<p class="empty-hint">Aucune dépense enregistrée.</p>`;
-  } else {
-    expenses.slice().reverse().forEach(exp => {
-      const row = document.createElement('div');
-      row.className = 'expense-row-item';
-      row.innerHTML = `
-        <span class="lead-ic">${icon(EXPENSE_ICONS[exp.category] || 'wallet', 18)}</span>
-        <div class="expense-info-col">
-          <h4>${escapeHtml(exp.label)}</h4>
-          <p class="frags"><span class="frag">${formatDateFr(exp.date)}</span><span class="frag">${escapeHtml(exp.category)}</span></p>
-        </div>
-        <div class="expense-amount-col">
-          <div>
-            <div class="expense-main-val">${formatNumber(exp.amount)} ${exp.currency}</div>
-            ${exp.currency === summary.baseCurrency ? '' : `<div class="expense-sub-val">≈ ${formatNumber(exp.convertedBaseAmount)} ${bs}</div>`}
-          </div>
-          <button type="button" class="icon-action-btn btn-edit-expense" title="Modifier" aria-label="Modifier ${escapeHtml(exp.label)}">${icon('pencil', 18)}</button>
-          <button type="button" class="icon-action-btn btn-del-expense" title="Supprimer" aria-label="Supprimer ${escapeHtml(exp.label)}">${icon('trash', 18)}</button>
-        </div>
-      `;
-
-      row.querySelector('.btn-edit-expense').addEventListener('click', () => openExpenseDialog(exp));
-
-      row.querySelector('.btn-del-expense').addEventListener('click', () => {
-        const deletedExp = { ...exp };
-        const index = state.trip.expenses.findIndex(e => e.id === exp.id);
-        BudgetEngine.deleteExpense(state.trip, exp.id);
-        saveTripData();
-        renderAll();
-        showToast(`Dépense "${deletedExp.label}" supprimée.`, {
-          type: 'info',
-          undoCallback: () => {
-            state.trip.expenses.splice(index, 0, deletedExp);
-            saveTripData();
-            renderAll();
-            showToast(`Dépense "${deletedExp.label}" restaurée.`, { type: 'success' });
-          }
-        });
-      });
-
-      expensesWrapper.appendChild(row);
-    });
-  }
+  budgetScreen ??= createBudgetScreen({
+    getTrip: () => state.trip,
+    isReadOnly: () => state.isReadOnly,
+    save: saveTripData,
+    showBudgetTab: () => switchTab('tab-budget'),
+    toast: showToast
+  });
+  budgetScreen.render();
 }
 
 // --------------------------------------------------------------------------
@@ -1974,8 +1821,8 @@ function setupEventListeners() {
     }
   });
 
-  // Fermeture automatique au clic sur le backdrop pour tous les <dialog> et restauration focus
-  document.querySelectorAll('dialog').forEach(dialog => {
+  // Fermeture automatique au clic sur le backdrop (les feuilles du budget se gèrent elles-mêmes) et restauration focus
+  document.querySelectorAll('.app-dialog').forEach(dialog => {
     dialog.addEventListener('click', (e) => {
       // Le fond est le <dialog> lui-même. Une case activée au clavier émet un clic en (0, 0) :
       // sans ce test, elle fermait la fenêtre.
@@ -2008,18 +1855,6 @@ function setupEventListeners() {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         elements.dayBannerAccordion.click();
-      }
-    });
-  }
-
-  if (elements.kpiBudgetCard) {
-    elements.kpiBudgetCard.setAttribute('role', 'button');
-    elements.kpiBudgetCard.setAttribute('tabindex', '0');
-    elements.kpiBudgetCard.setAttribute('aria-label', 'Modifier le budget prévisionnel');
-    elements.kpiBudgetCard.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        elements.kpiBudgetCard.click();
       }
     });
   }
@@ -2508,106 +2343,6 @@ function setupEventListeners() {
   }
 
   // 11. Gestion du Budget (Clic sur le budget pour modification)
-  elements.kpiBudgetCard.addEventListener('click', () => {
-    elements.editBudgetAmount.value = state.trip.totalBudget;
-    fillCurrencySelect(document.getElementById('edit-budget-currency'), BudgetEngine.getSelectableCurrencies(state.trip), state.trip.baseCurrency || 'EUR');
-    openAccessibleDialog(elements.dialogEditBudget);
-  });
-
-  elements.formUpdateBudget.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const newBudget = parseFloat(elements.editBudgetAmount.value);
-    if (isNaN(newBudget) || newBudget <= 0) return;
-
-    BudgetEngine.setBudget(state.trip, {
-      amount: newBudget,
-      currency: document.getElementById('edit-budget-currency').value
-    });
-
-    elements.dialogEditBudget.close();
-    saveTripData();
-    renderAll();
-  });
-
-  elements.btnCloseBudgetDialog.addEventListener('click', () => elements.dialogEditBudget.close());
-  elements.btnCancelBudgetEdit.addEventListener('click', () => elements.dialogEditBudget.close());
-
-  // Convertisseur Rapide de Devises (base <-> devise locale du voyage)
-  const convert = (amount, from, to) => BudgetEngine.convert({ amount, fromCode: from, toCode: to, currencies: state.trip.currencies });
-  elements.convEur.addEventListener('input', () => {
-    const val = parseFloat(elements.convEur.value);
-    if (isNaN(val)) { elements.convXaf.value = ''; return; }
-    const { baseCurrency, localCurrency } = BudgetEngine.calculateSummary(state.trip);
-    elements.convXaf.value = convert(val, baseCurrency, localCurrency);
-  });
-
-  elements.convXaf.addEventListener('input', () => {
-    const val = parseFloat(elements.convXaf.value);
-    if (isNaN(val)) { elements.convEur.value = ''; return; }
-    const { baseCurrency, localCurrency } = BudgetEngine.calculateSummary(state.trip);
-    elements.convEur.value = convert(val, localCurrency, baseCurrency);
-  });
-
-  // Modification manuelle du Taux de la devise locale (remplace prompt())
-  elements.btnEditRate.addEventListener('click', () => {
-    if (!elements.dialogEditRate) return;
-    const { ratePair } = BudgetEngine.calculateSummary(state.trip);
-    document.getElementById('edit-rate-label').textContent = `1 ${ratePair.from} = [Montant en ${ratePair.to}] *`;
-    elements.inputEditRateValue.value = Number(ratePair.value.toFixed(6));
-    openAccessibleDialog(elements.dialogEditRate);
-    setTimeout(() => elements.inputEditRateValue.focus(), 50);
-  });
-
-  if (elements.formEditRate) {
-    elements.formEditRate.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const parsed = parseFloat(elements.inputEditRateValue.value);
-      if (!isNaN(parsed) && parsed > 0) {
-        const { ratePair } = BudgetEngine.calculateSummary(state.trip);
-        BudgetEngine.setPairRate(state.trip, parsed);
-        saveTripData();
-        closeAccessibleDialog(elements.dialogEditRate);
-        renderAll();
-        showToast(`Taux actualisé : 1 ${ratePair.from} = ${parsed} ${ratePair.to}`, { type: 'success' });
-      }
-    });
-  }
-  if (elements.btnCancelEditRate) {
-    elements.btnCancelEditRate.addEventListener('click', () => closeAccessibleDialog(elements.dialogEditRate));
-  }
-  if (elements.btnCloseEditRateDialog) {
-    elements.btnCloseEditRateDialog.addEventListener('click', () => closeAccessibleDialog(elements.dialogEditRate));
-  }
-
-  // Ajout / modification d'une dépense
-  elements.btnOpenAddExpense.addEventListener('click', () => openExpenseDialog());
-
-  elements.formAddExpense.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const fields = {
-      label: elements.expenseLabel.value,
-      amount: parseFloat(elements.expenseAmount.value),
-      currency: elements.expenseCurrency.value,
-      category: elements.expenseCategory.value,
-      date: elements.expenseDate.value
-    };
-    const editingId = elements.expenseId.value;
-    try {
-      if (editingId) BudgetEngine.updateExpense(state.trip, editingId, fields);
-      else BudgetEngine.addExpense(state.trip, fields);
-    } catch (err) {
-      showToast(err.message, { type: 'error' });
-      return;
-    }
-    closeAccessibleDialog(elements.dialogAddExpense);
-    saveTripData();
-    renderAll();
-    showToast(editingId ? 'Dépense modifiée.' : 'Dépense ajoutée.', { type: 'success' });
-  });
-
-  elements.btnCloseExpenseDialog.addEventListener('click', () => elements.dialogAddExpense.close());
-  elements.btnCancelExpense.addEventListener('click', () => elements.dialogAddExpense.close());
-
   // 12. À faire (tâches)
   elements.btnOpenAddTodo.addEventListener('click', () => {
     elements.formAddTodo.reset();
@@ -2774,34 +2509,6 @@ function setupEventListeners() {
       } catch (err) {
         showToast(`Erreur lors de l'export du calendrier : ${err.message}`, { type: 'danger' });
       }
-    });
-  }
-
-  // 15. Actualisation des Devises en Direct (V4)
-  if (elements.btnSyncRates) {
-    elements.btnSyncRates.addEventListener('click', async () => {
-      elements.btnSyncRates.textContent = 'Actualisation…';
-      const result = await BudgetEngine.syncExchangeRates(state.trip);
-      elements.btnSyncRates.textContent = 'Actualiser les devises en direct';
-
-      if (elements.syncRatesBadge) {
-        elements.syncRatesBadge.style.display = 'inline-block';
-        if (result.success) {
-          elements.syncRatesBadge.className = 'sync-status-badge success';
-          elements.syncRatesBadge.textContent = result.updatedCount > 0
-            ? `Taux à jour (${result.updatedCount} devise${result.updatedCount > 1 ? 's' : ''})`
-            : `Aucun taux à actualiser : ${['XAF', 'XOF'].some(c => state.trip.currencies.some(t => t.code === c)) ? 'FCFA à parité fixe' : 'pas de cours en direct pour cette devise'}, votre taux est conservé`;
-        } else {
-          elements.syncRatesBadge.className = 'sync-status-badge offline';
-          elements.syncRatesBadge.textContent = 'Mode hors-ligne (taux conservés)';
-        }
-        setTimeout(() => {
-          if (elements.syncRatesBadge) elements.syncRatesBadge.style.display = 'none';
-        }, 4000);
-      }
-
-      saveTripData();
-      renderAll();
     });
   }
 
@@ -3037,6 +2744,8 @@ function switchTab(targetTabId) {
 
   const targetPane = document.getElementById(targetTabId);
   if (targetPane) targetPane.classList.add('active');
+  // Le jour a pu changer depuis le dernier affichage, et un montant ne s'ajuste qu'une fois visible
+  if (targetTabId === 'tab-budget' && state.trip) renderBudget();
   state.activeTab = targetTabId;
 }
 
@@ -3524,16 +3233,6 @@ function setupImportDialog() {
   });
 }
 
-
-function toggleQuickContactDropdown() {
-  if (!elements.quickContactDropdown) return;
-  const isHidden = elements.quickContactDropdown.style.display === 'none';
-  if (isHidden) {
-    showQuickContactDropdown();
-  } else {
-    elements.quickContactDropdown.style.display = 'none';
-  }
-}
 
 function showQuickContactDropdown() {
   if (!elements.quickContactDropdown) return;
