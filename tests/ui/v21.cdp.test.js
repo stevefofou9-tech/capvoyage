@@ -196,6 +196,8 @@ describe('Suite Ergonomie v2.1 (TC-UX, TC-IDEA, TC-QS, TC-CTX, TC-NOW, Chrome he
     })()`);
     await page.goto(server.base + '/');
     await page.waitFor(`document.querySelector('.activity-card')`);
+    // La pastille du jour sélectionné est visible dans la bande (elle restait hors écran)
+    assert.equal(await page.evaluate(`(() => { const r = document.querySelector('.day-pill.active').getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; })()`), true);
     const banner = await page.evaluate(`document.getElementById('next-activity-banner').textContent`);
     assert.match(banner, /Prochaine : Déjeuner chez Paul dans 1 h 30/);
 

@@ -43,6 +43,13 @@ Scénario: Chargement du pack formalités Cameroun
   Et la tâche "Traitement préventif Paludisme (Malarone)" est présente
 ```
 
+### US-1.4 🆕 v2.3 : Une préparation qui correspond à ma destination (REQ-4.1, 4.3, 4.4) — *lot 0*
+> **En tant que** voyageur qui part aussi en Europe,  
+> **Je veux** que les tâches et les alertes correspondent au pays où je vais,  
+> **Afin de** pouvoir leur faire confiance.
+
+**Critères d'acceptation :** scénario 12 du PRD. En résumé : ni visa ni vaccin pour Barcelone, visa à prévoir hors de Schengen, affiné par le passeport du profil, liste complète pour le Cameroun, et plus de fausse alerte sur un voyage déjà créé.
+
 ### US-1.2 : Suivi et mise à jour de l'état des préparatifs
 > **En tant que** voyageur,  
 > **Je veux** pouvoir cocher, modifier et ajouter de nouvelles tâches personnalisées avec une date limite,  
@@ -78,6 +85,15 @@ Scénario: Ouverture de la fiche conservée
 
 ---
 
+### US-1.5 🆕 v2.3 : Indiquer mon passeport (REQ-7.8) — *lot 0*
+> **En tant que** voyageur avec un passeport français, camerounais ou les deux,  
+> **Je veux** pouvoir l'indiquer dans mon profil,  
+> **Afin de** ne voir un rappel de visa que lorsqu'il m'en faut un.
+
+**Critères d'acceptation :** facultatif, un toucher suffit, les alertes se mettent à jour aussitôt, mes tâches ne changent pas.
+
+---
+
 ## EPIC 2 : Configuration du Voyage & Calendrier des Jours
 
 ### US-2.1 : Création du voyage avec génération automatique des journées
@@ -106,6 +122,15 @@ Scénario: Définition des villes étapes
   Quand j'assigne "Douala" aux Jours 1 à 7 et "Kribi" aux Jours 15 à 20
   Alors l'en-tête de chaque journée affiche la ville étape correspondante
 ```
+
+---
+
+### US-2.3 🆕 v2.3 : Créer un voyage en deux étapes (REQ-1.4, REQ-7.2) — *lot 0*
+> **En tant que** voyageur pressé,  
+> **Je veux** créer mon voyage sans question inutile, même en tapant le pays à ma façon,  
+> **Afin de** commencer tout de suite.
+
+**Critères d'acceptation :** scénario 13 du PRD. « Côte d'Ivoire », « cote d’ivoire » et « CÔTE D'IVOIRE » donnent le même voyage, en FCFA.
 
 ---
 
@@ -287,6 +312,15 @@ Scénario: Saisie de dépense en FCFA
   Et le total dépensé passe à 100.00 EUR
   Et le solde disponible devient 1900.00 EUR (soit 1 246 318 XAF)
 ```
+
+---
+
+### US-5.3 🆕 v2.3 : Un budget dans ma seule monnaie (REQ-5.6) — *lot 0*
+> **En tant que** voyageur dans la zone euro,  
+> **Je veux** ne voir que des euros,  
+> **Afin de** lire mon budget d'un coup d'œil.
+
+**Critères d'acceptation :** scénario 12 du PRD. Le Cameroun garde ses deux devises et son convertisseur.
 
 ---
 

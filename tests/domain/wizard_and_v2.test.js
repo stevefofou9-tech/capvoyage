@@ -15,15 +15,13 @@ describe('Suite 8 : Wizard Express, Alertes & Cercles Relationnels V2 (TC-V2)', 
       startDate: '2026-11-01',
       endDate: '2026-11-21',
       totalBudget: 2500,
-      baseCurrency: 'EUR',
-      activityPurposes: ['Famille', 'Sorties']
+      baseCurrency: 'EUR'
     });
 
     assert.equal(trip.country, 'Cameroun');
     assert.equal(trip.days.length, 21);
     assert.equal(trip.days[0].city, 'Douala');
     assert.equal(trip.totalBudget, 2500);
-    assert.deepEqual(trip.activityPurposes, ['Famille', 'Sorties']);
   });
 
   test('TC-WIZ-002 : Rejet si l\'un des 4 immanquables est manquant', () => {

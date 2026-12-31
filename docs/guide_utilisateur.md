@@ -114,7 +114,10 @@ Besoin de mettre le programme dans un agenda ? Utilisez **Exporter Calendrier (.
 ## 4. Questions Fréquentes (FAQ)
 
 **Q : Puis-je utiliser l'application pour un autre pays que le Cameroun ?**  
-*R :* Absolument ! Il suffit de créer un voyage avec le pays de votre choix (ex: Japon, Italie, Canada, Sénégal...), d'indiquer la monnaie locale (Yen, Dollar, XOF...) et d'ajuster vos étapes.
+*R :* Absolument ! Il suffit de créer un voyage avec le pays de votre choix (ex: Japon, Italie, Canada, Sénégal...), puis d'ajuster vos tâches. L'application ne propose que les devises utiles : l'euro seul dans la zone euro, l'euro et la monnaie du pays ailleurs.
+
+**Q : Pourquoi l'application me rappelle-t-elle un visa ?**  
+*R :* En France et dans l'espace Schengen, elle n'en parle pas. Ailleurs, elle prévoit un visa par défaut. Indiquez votre passeport (français ou camerounais, facultatif) dans **Mon Profil** : le rappel disparaît quand aucun visa n'est nécessaire. Vérifiez toujours les conditions d'entrée sur diplomatie.gouv.fr avant de partir.
 
 **Q : Est-ce que mes données sont privées ?**  
 *R :* Vos voyages sont enregistrés sur votre appareil et sur votre compte CapVoyage, accessibles uniquement après connexion avec votre adresse e-mail. Personne d'autre ne peut les lire ni les modifier ; un lien de partage ne montre que les sections que vous avez choisies, en lecture seule, et vous pouvez le couper à tout moment. En mode démo, rien n'est envoyé au serveur.

@@ -1,3 +1,6 @@
+import { DestinationRules } from './DestinationRules.js';
+import { GeographyData } from './GeographyData.js';
+
 const generateId = () => globalThis.crypto.randomUUID();
 
 export const VALID_TODO_STATUSES = ['À faire', 'En cours', 'Fait'];
@@ -6,133 +9,66 @@ export const VALID_PRIORITIES = ['Haute', 'Moyenne', 'Basse'];
 
 export class TodoService {
   /**
-   * Génère les tâches par défaut recommandées selon le pays
+   * Tâches proposées à la création d'un voyage, selon la destination (REQ-4.1, REQ-4.3).
+   * `key` identifie les tâches dont dépend une alerte.
    */
-  static createDefaultTodos(country = 'Cameroun') {
-    const isCameroon = country.toLowerCase().includes('cameroun') || country.toLowerCase().includes('cameroon');
+  static createDefaultTodos(country, { days = 0, passports = [] } = {}) {
+    const rules = DestinationRules.getRules(country, { days, passports });
+    const isCameroon = GeographyData.findCountry(country)?.code === 'CM';
+    const todos = [];
+    const add = (category, priority, title, notes = '', key) => {
+      todos.push({ id: generateId(), title, category, priority, status: 'À faire', notes, ...(key ? { key } : {}) });
+    };
 
-    const todos = [
-      // Formalités
-      {
-        id: generateId(),
-        title: 'Vérifier la validité du passeport (> 6 mois après retour)',
-        category: 'Formalités',
-        priority: 'Haute',
-        status: 'À faire',
-        notes: 'Indispensable pour la délivrance du visa.'
-      },
-      {
-        id: generateId(),
-        title: 'Demande et obtention du Visa',
-        category: 'Formalités',
-        priority: 'Haute',
-        status: 'À faire',
-        notes: isCameroon ? 'E-visa pour le Cameroun via evisacam.cm' : 'Visa touristique'
-      },
-      {
-        id: generateId(),
-        title: 'Billets d’avion aller-retour',
-        category: 'Formalités',
-        priority: 'Haute',
-        status: 'À faire',
-        notes: 'Imprimer ou sauvegarder le PDF sur smartphone'
-      },
-      {
-        id: generateId(),
-        title: 'Assurance voyage & assistance rapatriement',
-        category: 'Formalités',
-        priority: 'Moyenne',
-        status: 'À faire',
-        notes: 'Attestation d’assurance obligatoire pour le visa'
-      },
-
-      // Santé
-      {
-        id: generateId(),
-        title: 'Vaccin Fièvre Jaune (carnet jaune obligatoire)',
-        category: 'Santé',
-        priority: 'Haute',
-        status: 'À faire',
-        notes: 'Exigé à l’arrivée à Douala / Yaoundé. Doit être fait au moins 10 jours avant.'
-      },
-      {
-        id: generateId(),
-        title: 'Traitement préventif Paludisme (Malarone/Doxycycline)',
-        category: 'Santé',
-        priority: 'Haute',
-        status: 'À faire',
-        notes: 'Consulter un médecin pour l’ordonnance et démarrer la veille du départ.'
-      },
-      {
-        id: generateId(),
-        title: 'Répulsif moustiques zone tropicale 50% DEET',
-        category: 'Santé',
-        priority: 'Haute',
-        status: 'À faire',
-        notes: 'Format spray pour la peau et les vêtements'
-      },
-      {
-        id: generateId(),
-        title: 'Trousse de premiers secours & désinfectant',
-        category: 'Santé',
-        priority: 'Moyenne',
-        status: 'À faire',
-        notes: 'Pansements, antidiarrhéique, paracétamol, thermomètre'
-      },
-
-      // Bagages
-      {
-        id: generateId(),
-        title: 'Vêtements légers en coton / lin & tenue de pluie',
-        category: 'Bagages',
-        priority: 'Moyenne',
-        status: 'À faire',
-        notes: 'Climat chaud et humide'
-      },
-      {
-        id: generateId(),
-        title: 'Adaptateur prises universel & batterie externe (Powerbank)',
-        category: 'Bagages',
-        priority: 'Moyenne',
-        status: 'À faire',
-        notes: 'Utile pour les trajets longs et coupures d’énergie'
-      },
-      {
-        id: generateId(),
-        title: 'Cadeaux pour la famille et les amis sur place',
-        category: 'Bagages',
-        priority: 'Moyenne',
-        status: 'À faire',
-        notes: 'Chocolats, parfums ou spécialités'
-      },
-
-      // Finances
-      {
-        id: generateId(),
-        title: 'Prévoir espèces de réserve (Euros à changer en FCFA)',
-        category: 'Finances',
-        priority: 'Haute',
-        status: 'À faire',
-        notes: 'Billets d’euros propres sans déchirure'
-      },
-      {
-        id: generateId(),
-        title: 'Informer sa banque du voyage au Cameroun',
-        category: 'Finances',
-        priority: 'Moyenne',
-        status: 'À faire',
-        notes: 'Éviter le blocage préventif de la carte bancaire'
-      },
-      {
-        id: generateId(),
-        title: 'Acheter carte SIM locale à l’arrivée (Orange ou MTN)',
-        category: 'Finances',
-        priority: 'Haute',
-        status: 'À faire',
-        notes: 'Aéroport ou agence officielle avec pièce d’identité'
+    if (rules.zone !== 'autre') {
+      if (rules.zone !== 'france') {
+        add('Formalités', 'Haute', 'Pièce d’identité en cours de validité', 'Carte d’identité ou passeport, avec le titre de séjour si besoin');
       }
-    ];
+      add('Formalités', 'Haute', 'Billets de transport');
+      add('Formalités', 'Moyenne', 'Logement réservé');
+      if (rules.zone === 'schengen') {
+        add('Santé', 'Moyenne', 'Carte européenne d’assurance maladie', 'Gratuite, à demander sur ameli.fr');
+      }
+      add('Bagages', 'Moyenne', 'Chargeur et batterie externe');
+      return todos;
+    }
 
+    // --- Hors libre circulation ---
+    add('Formalités', 'Haute',
+      isCameroon ? 'Vérifier la validité du passeport (> 6 mois après retour)' : 'Vérifier la validité du passeport',
+      rules.passport ? `Passeport ${rules.passport}` : '');
+
+    const { entry } = rules;
+    if (entry.kind === 'visa') {
+      add('Formalités', 'Haute', 'Demande et obtention du Visa',
+        entry.note || 'Selon le passeport. L’indiquer dans le Profil permet de préciser la règle.', 'entree');
+    } else if (entry.kind === 'autorisation') {
+      add('Formalités', 'Haute', `Demander l’autorisation de voyage ${entry.name}`, entry.note, 'entree');
+    } else if (entry.kind === 'verifier') {
+      add('Formalités', 'Haute', 'Vérifier les conditions d’entrée (passeport, visa, vaccins)', 'diplomatie.gouv.fr, Conseils aux voyageurs', 'entree');
+    }
+
+    add('Formalités', 'Haute', 'Billets d’avion aller-retour', 'Garder le PDF sur le téléphone');
+    if (!isCameroon) add('Formalités', 'Moyenne', 'Logement réservé');
+    add('Formalités', 'Moyenne', 'Assurance voyage & assistance rapatriement');
+
+    if (rules.yellowFever === 'exigee') {
+      add('Santé', 'Haute', 'Vaccin Fièvre Jaune (carnet jaune obligatoire)', 'Exigé à l’arrivée. À faire au moins 10 jours avant, dans un centre agréé.', 'fievre-jaune');
+    } else if (rules.yellowFever === 'conseillee') {
+      add('Santé', 'Moyenne', 'Vaccin fièvre jaune (conseillé)', 'À voir avec un médecin', 'fievre-jaune');
+    }
+    if (rules.malaria) {
+      add('Santé', 'Haute', isCameroon ? 'Traitement préventif Paludisme (Malarone/Doxycycline)' : 'Prévention du paludisme', 'Consulter un médecin pour l’ordonnance');
+      add('Santé', 'Haute', isCameroon ? 'Répulsif moustiques zone tropicale 50% DEET' : 'Répulsif moustiques', 'Pour la peau et les vêtements');
+    }
+
+    if (isCameroon) add('Bagages', 'Moyenne', 'Vêtements légers en coton / lin & tenue de pluie', 'Climat chaud et humide');
+    add('Bagages', 'Moyenne', isCameroon ? 'Adaptateur prises universel & batterie externe (Powerbank)' : 'Adaptateur de prise et batterie externe');
+    if (isCameroon) add('Bagages', 'Moyenne', 'Cadeaux pour la famille et les amis sur place', 'Chocolats, parfums ou spécialités');
+
+    if (rules.cfa) add('Finances', 'Haute', 'Prévoir espèces de réserve (Euros à changer en FCFA)', 'Billets d’euros propres sans déchirure');
+    add('Finances', 'Moyenne', isCameroon ? 'Informer sa banque du voyage au Cameroun' : 'Informer sa banque du voyage', 'Éviter le blocage de la carte bancaire');
+    if (isCameroon) add('Finances', 'Haute', 'Acheter carte SIM locale à l’arrivée (Orange ou MTN)', 'Aéroport ou agence officielle avec pièce d’identité');
     return todos;
   }
 

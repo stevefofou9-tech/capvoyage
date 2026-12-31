@@ -68,9 +68,8 @@ export class ContactService {
    */
   static getContactActivities(trip, contactId) {
     const results = [];
-    if (!trip.days) return results;
 
-    trip.days.forEach(day => {
+    (trip.days || []).forEach(day => {
       if (day.activities) {
         day.activities.forEach(act => {
           if (act.contactIds && act.contactIds.includes(contactId)) {
@@ -82,6 +81,13 @@ export class ContactService {
             });
           }
         });
+      }
+    });
+
+    // Les idées (activités sans jour) comptent aussi comme un lien
+    (trip.ideas || []).forEach(act => {
+      if (act.contactIds && act.contactIds.includes(contactId)) {
+        results.push({ dayNumber: null, date: null, city: '', activity: act });
       }
     });
 

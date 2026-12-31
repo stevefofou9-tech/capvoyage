@@ -87,8 +87,6 @@
           <span class="step-dot active" id="dot-step-1">1</span>
           <span class="step-line"></span>
           <span class="step-dot" id="dot-step-2">2</span>
-          <span class="step-line"></span>
-          <span class="step-dot" id="dot-step-3">3</span>
         </div>
         <button class="btn-link" id="btn-wizard-cancel">Annuler</button>
       </div>
@@ -165,67 +163,19 @@
 
             <div class="form-group">
               <label for="wiz-currency">Monnaie du budget</label>
-              <select id="wiz-currency">
-                <option value="EUR" selected>Euros (€ - EUR)</option>
-                <option value="XAF">Franc CFA (FCFA - XAF)</option>
-                <option value="XOF">Franc CFA (FCFA - XOF)</option>
-                <option value="CAD">Dollar Canadien ($ CA - CAD)</option>
-                <option value="CNY">Yuan Chinois (¥ - CNY)</option>
-                <option value="USD">Dollars Américains ($ - USD)</option>
-              </select>
+              <select id="wiz-currency"><!-- Devises du voyage, injectées par app.js --></select>
             </div>
           </div>
 
           <div class="wizard-actions">
-            <button type="submit" class="btn btn-primary btn-lg">Continuer vers l'Étape 2 <span class="ic-slot" data-icon="right" aria-hidden="true"></span></button>
+            <button type="submit" class="btn btn-primary btn-lg">Continuer <span class="ic-slot" data-icon="right" aria-hidden="true"></span></button>
           </div>
         </form>
       </div>
 
-      <!-- Étape 2 : Choix des Catégories & Scope -->
+      <!-- Étape 2 : Contacts initiaux (facultatifs) -->
       <div class="wizard-step-pane" id="wizard-step-2">
-        <h2>2. Quel est le profil de ce voyage ?</h2>
-        <p class="subtitle">Sélectionnez les grandes catégories pour personnaliser vos activités et cercles de contacts.</p>
-
-        <div class="purposes-selection-grid" id="wiz-purposes-grid">
-          <label class="purpose-card checked">
-            <input type="checkbox" name="wiz-purpose" value="Famille" checked />
-            <div class="purpose-icon"></div>
-            <div class="purpose-title">Famille</div>
-            <div class="purpose-desc">Retrouvailles, repas de famille, visites de proches.</div>
-          </label>
-
-          <label class="purpose-card checked">
-            <input type="checkbox" name="wiz-purpose" value="Amis" checked />
-            <div class="purpose-icon"></div>
-            <div class="purpose-title">Amis & Sorties</div>
-            <div class="purpose-desc">Fêtes, déjeuners, soirées et retrouvailles amicales.</div>
-          </label>
-
-          <label class="purpose-card checked">
-            <input type="checkbox" name="wiz-purpose" value="Loisirs / Découverte" checked />
-            <div class="purpose-icon"><span class="ic-slot" data-icon="sun" aria-hidden="true"></span></div>
-            <div class="purpose-title">Loisirs & Tourisme</div>
-            <div class="purpose-desc">Plages, excursions, marchés, musées et visites culturelles.</div>
-          </label>
-
-          <label class="purpose-card">
-            <input type="checkbox" name="wiz-purpose" value="Pro / Affaires" />
-            <div class="purpose-icon"><span class="ic-slot" data-icon="briefcase" aria-hidden="true"></span></div>
-            <div class="purpose-title">Pro & Affaires</div>
-            <div class="purpose-desc">Rendez-vous professionnels, réunions, conférences.</div>
-          </label>
-        </div>
-
-        <div class="wizard-actions space-between">
-          <button type="button" class="btn btn-secondary" id="btn-wiz-back-1"><span class="ic-slot" data-icon="left" aria-hidden="true"></span> Retour</button>
-          <button type="button" class="btn btn-primary btn-lg" id="btn-wiz-to-3">Continuer <span class="ic-slot" data-icon="right" aria-hidden="true"></span></button>
-        </div>
-      </div>
-
-      <!-- Étape 3 : Contacts initiaux (Unitaires & Illimités) -->
-      <div class="wizard-step-pane" id="wizard-step-3">
-        <h2>3. Personnes clés sur place</h2>
+        <h2>2. Personnes clés sur place</h2>
         <p class="subtitle">Ajoutez les contacts importants sur place (famille, amis, guide, collègues). Vous pouvez en ajouter plusieurs ou passer.</p>
 
         <div class="wizard-contacts-card">
@@ -265,13 +215,8 @@
         </div>
 
         <div class="wizard-actions space-between">
-          <button type="button" class="btn btn-secondary" id="btn-wiz-back-2"><span class="ic-slot" data-icon="left" aria-hidden="true"></span> Retour</button>
-          <div class="cta-right">
-            <button type="button" class="btn btn-secondary" id="btn-wiz-skip-3">Passer sans contact <span class="ic-slot" data-icon="right" aria-hidden="true"></span></button>
-            <button type="button" class="btn btn-primary btn-lg" id="btn-wiz-finish" style="white-space: nowrap;">
-              Valider (<span id="wiz-contacts-count">0</span>) contacts & Lancer mon Voyage 
-            </button>
-          </div>
+          <button type="button" class="btn btn-secondary" id="btn-wiz-back-1"><span class="ic-slot" data-icon="left" aria-hidden="true"></span> Retour</button>
+          <button type="button" class="btn btn-primary btn-lg" id="btn-wiz-finish">Créer mon voyage</button>
         </div>
       </div>
     </div>
@@ -513,7 +458,7 @@
         <div class="section-header-row">
           <div>
             <h2><span class="ic-slot" data-icon="checklist" aria-hidden="true"></span> À faire avant le départ</h2>
-            <p class="subtitle">Sécurisez vos vaccins, visas et bagages avant de décoller.</p>
+            <p class="subtitle">Ce qu'il reste à préparer avant de partir.</p>
           </div>
           <button class="btn btn-primary" id="btn-open-add-todo"><span class="ic-slot" data-icon="plus" aria-hidden="true"></span> Nouvelle tâche</button>
         </div>
@@ -533,8 +478,8 @@
         <!-- Filtres par catégorie -->
         <div class="filter-pills" id="todo-category-filters">
           <button class="filter-pill active" data-cat="Tous">Tous</button>
-          <button class="filter-pill" data-cat="Formalités">Formalités (Visa/Passeport)</button>
-          <button class="filter-pill" data-cat="Santé">Santé (Fièvre Jaune & Palu)</button>
+          <button class="filter-pill" data-cat="Formalités">Formalités</button>
+          <button class="filter-pill" data-cat="Santé">Santé</button>
           <button class="filter-pill" data-cat="Bagages">Bagages & Valise</button>
           <button class="filter-pill" data-cat="Finances">Finances & SIM</button>
         </div>
@@ -559,29 +504,29 @@
         <div class="kpi-grid">
           <div class="kpi-card clickable" id="kpi-budget-card" title="Cliquer pour modifier le budget">
             <div class="kpi-label">Budget Prévisionnel <span class="ic-slot" data-icon="pencil" aria-hidden="true"></span></div>
-            <div class="kpi-value" id="kpi-total-budget">2 500 €</div>
-            <div class="kpi-sub" id="kpi-total-budget-xaf">~1 639 893 FCFA</div>
+            <div class="kpi-value" id="kpi-total-budget"></div>
+            <div class="kpi-sub" id="kpi-total-budget-xaf"></div>
           </div>
 
           <div class="kpi-card">
             <div class="kpi-label">Total Dépensé</div>
-            <div class="kpi-value spent" id="kpi-total-spent">0.00 €</div>
-            <div class="kpi-sub" id="kpi-total-spent-xaf">0 FCFA</div>
+            <div class="kpi-value spent" id="kpi-total-spent"></div>
+            <div class="kpi-sub" id="kpi-total-spent-xaf"></div>
           </div>
 
           <div class="kpi-card highlight" id="kpi-remaining-card">
             <div class="kpi-label">Solde Restant</div>
-            <div class="kpi-value" id="kpi-remaining">2 500 €</div>
-            <div class="kpi-sub" id="kpi-remaining-xaf">~1 639 893 FCFA</div>
+            <div class="kpi-value" id="kpi-remaining"></div>
+            <div class="kpi-sub" id="kpi-remaining-xaf"></div>
           </div>
         </div>
 
         <!-- Convertisseur Rapide de Poche -->
-        <div class="converter-box">
+        <div class="converter-box" id="converter-box">
           <div class="converter-header">
             <h3><span class="ic-slot" data-icon="swap" aria-hidden="true"></span> Convertisseur Rapide de Poche</h3>
             <div class="rate-indicator">
-              Taux officiel : <strong>1 <span id="rate-base-code">EUR</span> = <span id="current-rate-display">655.957</span> <span id="rate-local-code">XAF</span></strong>
+              Taux officiel : <strong>1 <span id="rate-base-code">EUR</span> = <span id="current-rate-display"></span> <span id="rate-local-code"></span></strong>
               <button class="btn-link" id="btn-edit-rate">Modifier manuellement</button>
               <button class="btn-link" id="btn-sync-rates" style="margin-left: 0.5rem; font-weight: 600;"><span class="ic-slot" data-icon="swap" aria-hidden="true"></span> Actualiser devises en direct</button>
               <span id="sync-rates-badge" class="sync-status-badge" style="display: none;"></span>
@@ -594,8 +539,8 @@
             </div>
             <div class="converter-arrow"><span class="ic-slot" data-icon="swap" aria-hidden="true"></span></div>
             <div class="converter-input-group">
-              <label for="conv-xaf" id="conv-local-label">Montant en FCFA (XAF)</label>
-              <input type="number" id="conv-xaf" placeholder="Ex: 32798" step="any" />
+              <label for="conv-xaf" id="conv-local-label">Montant en devise locale</label>
+              <input type="number" id="conv-xaf" step="any" />
             </div>
           </div>
         </div>
@@ -717,14 +662,7 @@
           </div>
           <div class="form-group">
             <label for="edit-budget-currency">Devise</label>
-            <select id="edit-budget-currency">
-              <option value="EUR">Euros (€)</option>
-              <option value="XAF">FCFA (XAF)</option>
-              <option value="XOF">FCFA (XOF)</option>
-              <option value="CAD">Dollar Canadien ($ CA)</option>
-              <option value="CNY">Yuan Chinois (¥)</option>
-              <option value="USD">Dollar Américain ($)</option>
-            </select>
+            <select id="edit-budget-currency"><!-- Devises du voyage, injectées par app.js --></select>
           </div>
         </div>
         <p class="subtitle">Les dépenses déjà saisies sont reconverties dans cette devise.</p>
@@ -869,23 +807,16 @@
         <input type="hidden" id="expense-id" />
         <div class="form-group">
           <label for="expense-label">Libellé de la dépense *</label>
-          <input type="text" id="expense-label" placeholder="Ex: Restaurant Youpwé poissons braisés" required />
+          <input type="text" id="expense-label" placeholder="Ex: Restaurant, taxi, musée" required />
         </div>
         <div class="form-row">
           <div class="form-group">
             <label for="expense-amount">Montant *</label>
-            <input type="number" id="expense-amount" placeholder="Ex: 15000" step="any" min="0.01" required />
+            <input type="number" id="expense-amount" step="any" min="0.01" required />
           </div>
           <div class="form-group">
             <label for="expense-currency">Devise</label>
-            <select id="expense-currency">
-              <option value="XAF" selected>FCFA (XAF)</option>
-              <option value="XOF">FCFA (XOF)</option>
-              <option value="EUR">Euros (€)</option>
-              <option value="CAD">Dollar Canadien ($ CA)</option>
-              <option value="CNY">Yuan Chinois (¥)</option>
-              <option value="USD">Dollar Américain ($)</option>
-            </select>
+            <select id="expense-currency"><!-- Devises du voyage, injectées par app.js --></select>
           </div>
         </div>
         <div class="form-row">
@@ -985,8 +916,8 @@
           <div class="form-group">
             <label for="todo-category">Catégorie</label>
             <select id="todo-category">
-              <option value="Formalités">Formalités (Visa/Passeport)</option>
-              <option value="Santé">Santé (Vaccin/Palu)</option>
+              <option value="Formalités">Formalités</option>
+              <option value="Santé">Santé</option>
               <option value="Bagages">Bagages & Valise</option>
               <option value="Finances">Finances & SIM</option>
               <option value="Autre">Autre</option>
@@ -1026,8 +957,8 @@
           <div class="form-group flex-1">
             <label for="edit-todo-category">Catégorie</label>
             <select id="edit-todo-category">
-              <option value="Formalités">Formalités (Visa/Passeport)</option>
-              <option value="Santé">Santé (Vaccin/Palu)</option>
+              <option value="Formalités">Formalités</option>
+              <option value="Santé">Santé</option>
               <option value="Bagages">Bagages & Valise</option>
               <option value="Finances">Finances & SIM</option>
               <option value="Autre">Autre</option>
@@ -1179,6 +1110,21 @@
           <!-- Injecté dynamiquement par app.js -->
         </div>
       </div>
+
+      <fieldset class="share-sections" id="passports-fieldset">
+        <legend>Mon passeport (facultatif)</legend>
+        <p class="subtitle">Pour ne rappeler un visa que lorsqu'il en faut un.</p>
+        <div class="purposes-selection-grid">
+          <label class="purpose-card">
+            <input type="checkbox" name="passport" value="FR" />
+            <div class="purpose-title">Français</div>
+          </label>
+          <label class="purpose-card">
+            <input type="checkbox" name="passport" value="CM" />
+            <div class="purpose-title">Camerounais</div>
+          </label>
+        </div>
+      </fieldset>
 
       <div class="profile-version-row">
         <button type="button" class="btn-link" id="btn-profile-history">Versions précédentes du voyage</button>

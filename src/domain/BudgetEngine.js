@@ -20,7 +20,9 @@ export const SUPPORTED_CURRENCIES = [
   { code: 'XOF', name: 'Franc CFA (BCEAO)', symbol: 'FCFA', rateToBase: 655.957, flag: '🇸🇳' },
   { code: 'CAD', name: 'Dollar Canadien', symbol: '$ CA', rateToBase: 1.48, flag: '🇨🇦' },
   { code: 'CNY', name: 'Yuan Chinois (RMB)', symbol: '¥', rateToBase: 7.75, flag: '🇨🇳' },
-  { code: 'USD', name: 'Dollar US', symbol: '$', rateToBase: 1.08, flag: '🇺🇸' }
+  { code: 'USD', name: 'Dollar US', symbol: '$', rateToBase: 1.08, flag: '🇺🇸' },
+  { code: 'MAD', name: 'Dirham marocain', symbol: 'DH', rateToBase: 10.92, flag: '🇲🇦' },
+  { code: 'JPY', name: 'Yen', symbol: '¥', rateToBase: 172, flag: '🇯🇵' }
 ];
 
 export class BudgetEngine {
@@ -50,7 +52,7 @@ export class BudgetEngine {
   }
 
   static roundFor(code, value) {
-    const zeroDecimals = ['XAF', 'XOF'].includes(code);
+    const zeroDecimals = ['XAF', 'XOF', 'JPY'].includes(code);
     return zeroDecimals ? Math.round(value) : Number(value.toFixed(2));
   }
 
@@ -145,7 +147,7 @@ export class BudgetEngine {
   static addExpense(trip, {
     label,
     amount,
-    currency = 'XAF',
+    currency = BudgetEngine.getDestinationCurrency(trip),
     category = 'Autre',
     date,
     activityId = null
@@ -157,13 +159,6 @@ export class BudgetEngine {
     const numericAmount = Number(amount);
     if (isNaN(numericAmount) || numericAmount <= 0) {
       throw new Error('Le montant de la dépense doit être strictement positif');
-    }
-
-    if (!trip.currencies) {
-      trip.currencies = [
-        { code: 'EUR', name: 'Euro', symbol: '€', rateToBase: 1.0 },
-        { code: 'XAF', name: 'Franc CFA (BEAC)', symbol: 'FCFA', rateToBase: 655.957 }
-      ];
     }
 
     const currCode = currency.toUpperCase();
@@ -291,9 +286,11 @@ export class BudgetEngine {
   /**
    * Paire de taux affichée et modifiable. Quand l'euro est l'une des deux devises, il est toujours
    * du côté « 1 EUR = … » (ex. « 1 EUR = 655,957 XAF » même si le budget est en XAF).
+   * null quand le voyage n'a qu'une devise.
    */
   static getRatePair(trip) {
     const local = BudgetEngine.getLocalCurrency(trip);
+    if (!local) return null;
     const base = trip.currencies.find(c => c.code === trip.baseCurrency);
     if (local.code === 'EUR') return { from: 'EUR', to: base.code, value: base.rateToBase };
     return { from: base.code, to: local.code, value: local.rateToBase / base.rateToBase };
@@ -307,6 +304,7 @@ export class BudgetEngine {
     if (isNaN(r) || r <= 0) throw new Error('Le taux de change doit être strictement positif');
     BudgetEngine.normalize(trip);
     const pair = BudgetEngine.getRatePair(trip);
+    if (!pair) throw new Error('Ce voyage n\'a qu\'une seule devise : aucun taux à régler');
     if (pair.from === 'EUR') {
       BudgetEngine.setCurrencyRate(trip, pair.to, r);
     } else {
@@ -324,18 +322,23 @@ export class BudgetEngine {
   }
 
   /**
+   * Devises proposées dans les écrans : celle de la destination, celle du budget et l'euro (REQ-5.6).
+   * `extraCode` : devise d'une dépense déjà enregistrée, à garder dans la liste pendant sa modification.
+   */
+  static getSelectableCurrencies(trip, extraCode = null) {
+    const codes = [BudgetEngine.getDestinationCurrency(trip), trip.baseCurrency || 'EUR', 'EUR', extraCode];
+    return [...new Set(codes)].map(code => BudgetEngine.findCurrency(code)).filter(Boolean);
+  }
+
+  /**
    * Devise « secondaire » affichée à côté du budget : celle de la destination si elle diffère de la base,
-   * sinon l'euro ; pour un voyage en euros vers un pays de la zone euro, la première autre devise du voyage.
+   * sinon l'euro. null pour un budget en euros dans la zone euro : il n'y a rien à convertir (REQ-5.6).
    */
   static getLocalCurrency(trip) {
     const baseCode = (trip.baseCurrency || 'EUR').toUpperCase();
-    const currencies = trip.currencies || [];
     const dest = trip.country ? GeographyData.getDefaultCurrencyForCountry(trip.country) : null;
-    let code = null;
-    if (dest && dest !== baseCode) code = dest;
-    else if (baseCode !== 'EUR') code = 'EUR';
-    else code = (currencies.find(c => c.code !== 'EUR') || {}).code || 'XAF';
-    return BudgetEngine.ensureCurrency(trip, code);
+    if (dest && dest !== baseCode) return BudgetEngine.ensureCurrency(trip, dest);
+    return baseCode === 'EUR' ? null : BudgetEngine.ensureCurrency(trip, 'EUR');
   }
 
   /**
@@ -348,8 +351,8 @@ export class BudgetEngine {
     const baseCurr = trip.currencies.find(c => c.code === baseCode);
     const localCurr = BudgetEngine.getLocalCurrency(trip);
     // Combien de devise locale pour 1 unité de devise de base (les taux sont exprimés pour 1 EUR)
-    const pairRate = baseCurr && baseCurr.rateToBase ? localCurr.rateToBase / baseCurr.rateToBase : localCurr.rateToBase;
-    const toLocal = amount => BudgetEngine.roundFor(localCurr.code, amount * pairRate);
+    const pairRate = localCurr ? localCurr.rateToBase / ((baseCurr && baseCurr.rateToBase) || 1) : null;
+    const toLocal = amount => (localCurr ? BudgetEngine.roundFor(localCurr.code, amount) : null);
 
     let totalSpentBase = 0;
     let totalSpentLocalExact = 0;
@@ -364,6 +367,7 @@ export class BudgetEngine {
       totalSpentBase += e.convertedBaseAmount;
       const cat = e.category || 'Autre';
       categoryTotals[cat] = (categoryTotals[cat] || 0) + e.convertedBaseAmount;
+      if (!localCurr) return;
       // Montant local calculé depuis la dépense d'origine (évite la perte due à l'arrondi de la base)
       const local = e.currency === localCurr.code
         ? e.amount
@@ -381,7 +385,7 @@ export class BudgetEngine {
       .map(([category, amountBase]) => ({
         category,
         amountBase: Number(amountBase.toFixed(2)),
-        amountLocal: BudgetEngine.roundFor(localCurr.code, categoryTotalsLocal[category] || 0),
+        amountLocal: toLocal(categoryTotalsLocal[category] || 0),
         percentage: totalSpentBase > 0 ? Math.round((amountBase / totalSpentBase) * 100) : 0
       }))
       .sort((a, b) => b.amountBase - a.amountBase);
@@ -389,16 +393,17 @@ export class BudgetEngine {
     return {
       baseCurrency: baseCode,
       baseSymbol: BudgetEngine.symbolOf(trip, baseCode),
-      localCurrency: localCurr.code,
-      localSymbol: BudgetEngine.symbolOf(trip, localCurr.code),
-      localRate: Number(pairRate.toFixed(6)),
+      // Champs « local » : null quand le voyage n'a qu'une devise
+      localCurrency: localCurr ? localCurr.code : null,
+      localSymbol: localCurr ? BudgetEngine.symbolOf(trip, localCurr.code) : null,
+      localRate: localCurr ? Number(pairRate.toFixed(6)) : null,
       ratePair: BudgetEngine.getRatePair(trip),
       totalBudgetBase: totalBudget,
-      totalBudgetLocal: toLocal(totalBudget),
+      totalBudgetLocal: toLocal(totalBudget * pairRate),
       totalSpentBase,
-      totalSpentLocal: BudgetEngine.roundFor(localCurr.code, totalSpentLocalExact),
+      totalSpentLocal: toLocal(totalSpentLocalExact),
       remainingBudgetBase,
-      remainingBudgetLocal: BudgetEngine.roundFor(localCurr.code, totalBudget * pairRate - totalSpentLocalExact),
+      remainingBudgetLocal: toLocal(totalBudget * pairRate - totalSpentLocalExact),
       isOverBudget: remainingBudgetBase < 0,
       breakdown
     };

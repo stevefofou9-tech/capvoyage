@@ -1,9 +1,9 @@
 # 📄 Product Requirements Document (PRD)
 ## Projet : CapVoyage (ex « Planning Voyage PAYS »)
 **Méthodologie :** Spec-Driven Development (SDD)
-**Version :** 2.2.0
-**Date :** 24/10/2026
-**Statut :** v2.0, v2.1 et v2.2 implémentées et testées (24/10/2026)
+**Version :** 2.3.0
+**Date :** 31/12/2026
+**Statut :** v2.0, v2.1 et v2.2 implémentées et testées (24/10/2026) ; **v2.3 (lot 0) validée le 31/12/2026**
 
 > **Historique**
 > - v1.0.0 (18/10/2026) : périmètre initial (modules 1 à 6).
@@ -12,6 +12,7 @@
 
 > - **v2.1.0 (23/10/2026)** : premiers retours d'usage ([discovery](sdd/02_discovery_retours_utilisateurs.md)) : règles de design mesurables (module 9), activités sans jour / « Idées » (REQ-2.1 révisé, REQ-2.4), statut en un tap (REQ-2.5), sélecteur de contacts (REQ-3.5), import du répertoire à la configuration (REQ-3.6), ouverture sur le jour courant et rappel (REQ-7.5 à 7.7).
 > - **v2.2.0 (24/10/2026)** : refonte visuelle, design system « Soleil » ([ADR-010](adr/ADR-010-design-system-soleil.md)) : neutres chauds et accent unique, polices et icônes hébergées (hors-ligne garanti), écran Programme centré sur le jour, onglet « Préparatifs » renommé « À faire », barre latérale sur ordinateur, synchro en icône à trois états, aucune régression fonctionnelle. Nouvelle exigence REQ-UX-5 (aucun débordement de 320 à 430 px et sur grand écran, testé).
+> - **v2.3.0 (31/12/2026, lot 0)** : corrections hors Cameroun ([spécification](sdd/06_spec_lot0_corrections.md)). Reconnaissance du pays (REQ-1.4), préparation et alertes selon la destination (REQ-4.1 révisé, REQ-4.3, REQ-4.4), devises du pays seulement (REQ-5.4 révisé, REQ-5.6), passeports dans le profil (REQ-7.8), assistant en 2 étapes (REQ-7.2 révisé). Supprimé : la question « profil du voyage » et le champ `activityPurposes` (§7).
 
 ---
 
@@ -62,6 +63,7 @@ CapVoyage est un planificateur de voyage axé sur :
 - **REQ-1.1 :** L'utilisateur crée et configure son voyage en renseignant le pays cible, la date de début et la date de fin.
 - **REQ-1.2 :** L'application génère automatiquement la liste ordonnée des journées (`Jour 1 : JJ/MM/AAAA`, etc.).
 - **REQ-1.3 :** L'utilisateur attribue une étape / ville principale à chaque journée (ex : `Jour 1-5 : Douala`).
+- **REQ-1.4 (pays reconnu, nouveau v2.3) :** un pays du catalogue est reconnu quelle que soit la façon de le taper : casse, accents, apostrophe droite ou courbe, espaces en trop. Un nom partiel n'est jamais pris pour un autre pays quand il s'agit de formalités ou de devise. Un pays hors catalogue est accepté et traité comme « destination inconnue » (REQ-4.3).
 
 ### Module 2 : Activités avec Enregistrement Progressif
 - **REQ-2.1 (enregistrement minimal, révisé v2.1) :** l'ajout d'une activité ne requiert qu'un **titre**. Le **jour est optionnel** : sans jour, l'activité est une **idée** (REQ-2.4). Le statut reste manuel : « sans jour » est un état distinct du statut (« À planifier » reste le statut initial).
@@ -90,19 +92,35 @@ CapVoyage est un planificateur de voyage axé sur :
 - **REQ-3.6 (import du répertoire à la configuration, nouveau v2.1) :** l'étape « contacts » de l'assistant (et l'onglet Contacts) permet de charger des contacts depuis : (a) le sélecteur natif quand le navigateur le fournit (Chrome Android), (b) un fichier **vCard (.vcf)**, (c) une **saisie en lot** (un nom par ligne). Les sources alimentent un **écran de tri unique** où chaque contact reçoit sa **relation** en un tap (actions « Tout en Ami » et « Ignorer »). Rien n'est enregistré avant validation ; seuls les contacts conservés entrent dans le voyage.
 
 ### Module 4 : To-Do Pré-Voyage & Formalités
-- **REQ-4.1 :** tâches à accomplir avant le départ, par catégorie :
-  - *Administratif / Formalités :* passeport valide (> 6 mois), visa, billets, assurances.
-  - *Santé / Médical :* vaccin fièvre jaune, traitement antipaludéen, répulsif, trousse à pharmacie.
-  - *Bagages & Valise :* vêtements adaptés, adaptateurs, cadeaux.
-  - *Finances & Télécom :* carte bancaire internationale, cash de secours, SIM locale.
+- **REQ-4.1 (révisé v2.3) :** à la création, l'application propose des tâches à accomplir avant le départ, classées par catégorie (Formalités, Santé, Bagages, Finances). La liste **dépend de la destination** (REQ-4.3). La liste reste courte. La trousse de soins n'est plus proposée. L'utilisateur ajoute et supprime ses tâches librement ; l'application ne modifie jamais une liste existante.
 - **REQ-4.2 :** chaque tâche possède un titre, une échéance, un statut (À faire, En cours, Fait) et une priorité (Haute, Moyenne, Basse).
+- **REQ-4.3 (règles par destination, nouveau v2.3) :**
+  - Les règles d'entrée et de santé sont des **données** (une fiche par pays), jamais des conditions dispersées dans le code. Chaque fiche porte sa **source officielle** et sa **date de vérification**.
+  - Une obligation (visa, autorisation, vaccin) n'est affirmée que si la source la donne. Sinon la tâche dit « à vérifier ».
+  - **Par défaut, sans passeport indiqué :** libre circulation dans l'espace Schengen (29 pays), donc aucune formalité d'entrée ; **hors de Schengen, un visa est à prévoir**, et la tâche invite à indiquer son passeport dans le profil.
+  - **Passeport français indiqué (REQ-7.8) :** la règle du pays s'applique. Visa pour le Cameroun et la Côte d'Ivoire ; ESTA pour les États-Unis ; AVE pour le Canada ; rien pour le Sénégal, le Maroc et le Japon jusqu'à 90 jours, ni pour la Chine jusqu'à 30 jours. Au-delà, ou pour un pays sans fiche, « Vérifier les conditions d'entrée ».
+  - **Passeport camerounais indiqué :** pas de visa pour le Cameroun. Avec les deux passeports, la règle la plus favorable s'applique.
+  - Un vaccin n'est jamais affirmé pour un pays sans fiche.
+  - Aucune tâche ne cite un autre pays, une autre monnaie ou un autre opérateur que ceux de la destination.
+- **REQ-4.4 (alertes justes, nouveau v2.3) :**
+  - L'alerte « formalité d'entrée » (20 jours avant le départ, urgente à 7) n'apparaît que si, pour les passeports indiqués, l'entrée demande un visa, une autorisation ou une vérification. Elle suit le profil : indiquer son passeport la fait disparaître aussitôt si elle n'a plus lieu d'être. Son texte nomme la bonne démarche (visa, AVE, ESTA, conditions d'entrée).
+  - L'alerte « fièvre jaune » (15 jours avant) n'apparaît que si la destination **exige** le vaccin.
+  - Une tâche de visa ou de vaccin **écrite par l'utilisateur** garde son alerte partout, sans le mot « obligatoire ».
+  - Le lecteur d'un lien de partage ne voit pas d'alerte de formalité : son passeport n'est pas celui du voyageur.
+  - La règle s'applique **à l'affichage** : un voyage créé avant la v2.3 cesse d'afficher de fausses alertes. Ses tâches ne sont ni modifiées ni supprimées.
 
 ### Module 5 : Budget & Dépenses Multi-Devises
 - **REQ-5.1 :** budget global et devise de référence (ex : EUR).
 - **REQ-5.2 :** devises secondaires et taux de change (ex : 1 EUR = 655,957 XAF), modifiables.
 - **REQ-5.3 :** saisie rapide d'une dépense : libellé, montant, devise, catégorie, date, activité rattachée (optionnelle).
-- **REQ-5.4 :** calculs instantanés : total dépensé (devise de référence et devise locale), solde restant, répartition par catégorie.
+- **REQ-5.4 (révisé v2.3) :** calculs instantanés : total dépensé, solde restant, répartition par catégorie, en devise de référence, et aussi en devise locale **si le voyage en a une** (REQ-5.6).
 - **REQ-5.5 (nouveau) :** l'actualisation des taux passe par le serveur CapVoyage (pas d'appel direct du navigateur vers un service tiers). Les devises à parité fixe (XAF, XOF) gardent leur taux officiel et l'interface l'indique.
+- **REQ-5.6 (devises du pays seulement, nouveau v2.3) :** l'application ne propose que l'euro et la devise de la destination : euro seul en zone euro, dollar et euro aux États-Unis, FCFA et euro au Cameroun. Le dirham (Maroc) et le yen (Japon) sont ajoutés. La seconde devise est celle de la destination si elle diffère de celle du budget ; sinon l'euro si le budget n'est pas en euros ; **sinon il n'y en a pas**.
+  - Sans seconde devise, l'écran Budget n'affiche ni équivalent, ni taux, ni convertisseur. Aucune devise n'est ajoutée par défaut.
+  - Quand une seule devise est possible, le champ « Devise » disparaît (création, budget, dépense).
+  - Une dépense déjà enregistrée dans une autre devise reste comptée, convertie et modifiable dans sa devise.
+  - Pays hors catalogue : euro seulement, sans affirmer que c'est la monnaie du pays.
+  - Aucun montant ni nom de devise d'exemple n'est écrit dans la page avant le calcul.
 
 ### Module 6 : Hors-Ligne, Persistance & Synchronisation
 - **REQ-6.1 (réécrit) : synchronisation hors-ligne sans perte.**
@@ -122,12 +140,13 @@ CapVoyage est un planificateur de voyage axé sur :
 
 ### Module 7 : Comptes, Multi-Voyages & Partage (formalisation V2–V4 + v2.0)
 - **REQ-7.1 (auth sans mot de passe) :** connexion par code à 6 chiffres envoyé par e-mail, valable 15 minutes, avec 5 essais au plus par code.
-- **REQ-7.2 (multi-voyages) :** un compte possède plusieurs voyages et bascule de l'un à l'autre. Un assistant en 3 étapes crée un voyage (destination, dates et budget, contacts initiaux).
+- **REQ-7.2 (multi-voyages) :** un compte possède plusieurs voyages et bascule de l'un à l'autre. **Révisé v2.3 :** un assistant en **2 étapes** crée un voyage (destination, dates et budget ; puis contacts, facultatifs). La seconde étape a un seul bouton de validation, « Créer mon voyage », avec ou sans contact.
 - **REQ-7.3 (mode démo) :** un visiteur sans compte explore le voyage exemple « Cameroun ».
 - **REQ-7.4 (export calendrier) :** export du programme au format `.ics` (RFC 5545).
 - **REQ-7.5 (ouverture sur le jour courant, v2.1) :** pendant le séjour, le Programme s'ouvre sur **aujourd'hui** ; avant le départ sur le Jour 1 avec un compte à rebours ; après le retour sur le dernier jour. La date du jour est calculée dans le **fuseau du lieu du séjour**.
 - **REQ-7.6 (rappel dans l'application, v2.1) :** à l'ouverture et chaque minute, le jour courant affiche « Prochaine : <titre> dans <durée> » pour la prochaine activité horodatée (hors idées). Aucune permission requise, fonctionne hors-ligne.
 - **REQ-7.7 (alarmes calendrier, v2.1) :** l'export `.ics` ajoute une alarme (`VALARM`) 1 h avant chaque activité horodatée. Pas de notification push (voir §7).
+- **REQ-7.8 (mes passeports, nouveau v2.3) :** dans le Profil, l'utilisateur peut indiquer un passeport français, camerounais, les deux ou aucun. Facultatif, jamais demandé à la création d'un voyage. Seul le pays du passeport est gardé, jamais son numéro. Le choix suit le compte sur ses appareils, marche hors ligne, et n'est jamais transmis au lecteur d'un lien de partage.
 - **REQ-SHARE-1 (partage paramétrable) :**
   - Le propriétaire **active ou désactive** le lien de partage. Désactivé, le lien ne donne plus accès à rien.
   - Il **choisit les sections partagées** parmi : Programme, À faire, Budget, Contacts. **Par défaut, seul le Programme est partagé.**
@@ -174,7 +193,7 @@ erDiagram
 ```
 
 ### 4.1 Entités principales
-1. **User** (`id`, `email`, `createdAt`, `lastLoginAt`, `currentTripId`, `trips[]`, `globalContacts[]`)
+1. **User** (`id`, `email`, `createdAt`, `lastLoginAt`, `currentTripId`, `trips[]`, `globalContacts[]`, `passports[]` *(v2.3)*)
 2. **Session** (`token`, `userId`, `createdAt`, `lastSeenAt`, `expiresAt`) — *nouveau v2.0*
 3. **Trip** (`id`, `userId`, `country`, `title`, `startDate`, `endDate`, `baseCurrency`, `totalBudget`, `version`, `createdAt`, `updatedAt`)
 4. **Sharing** (`enabled`, `token`, `sections { planning, todos, budget, contacts }`, `updatedAt`) — *nouveau v2.0, remplace `shareToken`*
@@ -182,7 +201,7 @@ erDiagram
 6. **Activity** (`id`, `dayId` *(optionnel depuis v2.1 : absent = idée, stockée dans `trip.ideas[]`, voir ADR-007)*, `title`, `category`, `time`, `location`, `contactIds[]`, `status`, `notes`, `createdAt`)
 7. **Contact** (`id`, `name`, `relationship`, `phone`, `city`, `notes`)
 8. **Expense** (`id`, `activityId`, `label`, `amount`, `currency`, `category`, `date`, `convertedAmountBase`)
-9. **TodoItem** (`id`, `title`, `category`, `dueDate`, `priority`, `status`)
+9. **TodoItem** (`id`, `title`, `category`, `dueDate`, `priority`, `status`, `key` *(facultatif, v2.3 : identifie une tâche proposée par l'application, par exemple `entree` ou `fievre-jaune`)*)
 10. **CurrencyConfig** (`code`, `name`, `symbol`, `rateToBase`)
 
 ---
@@ -333,6 +352,46 @@ Fonctionnalité: Aujourd'hui d'abord
     Et pour une activité à 13:00, "Prochaine : <titre> dans 1 h 30" s'affiche à 11:30
 ```
 
+### Scénario 12 : Un voyage qui ne parle que de sa destination (REQ-1.4, 4.1, 4.3, 4.4, 5.6)
+```gherkin
+Fonctionnalité: Préparation et budget selon la destination
+  Scénario: Week-end à Barcelone
+    Étant donné un voyage de 3 jours en "Espagne" avec un budget de 600 EUR
+    Et un départ dans 5 jours
+    Alors aucune tâche ni alerte ne parle de visa, de fièvre jaune ou de paludisme
+    Et l'écran Budget n'affiche ni "FCFA", ni taux, ni convertisseur
+  Scénario: Le Cameroun ne régresse pas
+    Étant donné un voyage au "Cameroun" avec un départ dans 12 jours
+    Alors les alertes "visa" et "fièvre jaune" sont affichées
+    Et le budget est affiché en euros et en FCFA
+  Scénario: Une autorisation n'est pas un visa
+    Étant donné un passeport français indiqué dans le profil
+    Et un voyage aux "États-Unis" avec un départ dans 12 jours
+    Alors l'alerte demande une autorisation "ESTA" et ne parle pas de visa
+  Scénario: Voyage créé avant la correction
+    Étant donné un voyage à "Barcelone" qui contient encore la tâche "Vaccin Fièvre Jaune"
+    Quand je l'ouvre 5 jours avant le départ
+    Alors aucune alerte vaccin n'est affichée
+    Et la tâche est toujours dans ma liste, et je peux la supprimer
+  Scénario: Hors de Schengen, sans passeport indiqué
+    Étant donné un voyage au "Sénégal" avec un départ dans 12 jours
+    Alors un visa est à prévoir
+    Quand j'indique un passeport français dans mon profil
+    Alors l'alerte visa disparaît et ma liste de tâches est inchangée
+  Scénario: Schengen hors catalogue
+    Étant donné un voyage en "Grèce"
+    Alors aucune formalité d'entrée n'est proposée et le budget est en euros
+```
+
+### Scénario 13 : Création en deux étapes (REQ-7.2)
+```gherkin
+Fonctionnalité: Assistant sans question inutile
+  Scénario: Créer un voyage sans contact
+    Étant donné la première étape remplie
+    Quand je continue puis touche "Créer mon voyage"
+    Alors le voyage est créé et aucune question sur le "profil" n'a été posée
+```
+
 ---
 
 ## 6. Exigences Non-Fonctionnelles (NFR)
@@ -352,6 +411,7 @@ Fonctionnalité: Aujourd'hui d'abord
 | Export / import JSON du voyage (sauvegarde/restauration manuelle) | Jugée inutile par l'utilisateur ; la persistance serveur et la synchronisation couvrent le besoin | REQ-6.2, US-6.2 |
 | Impression / récapitulatif PDF du planning | Jugée inutile (« Imprimer ne sert à rien ») ; le partage paramétrable et l'export `.ics` couvrent le besoin de diffusion | REQ-6.3, US-6.2 |
 | Réordonnancement manuel des activités dans une journée | L'ordre est porté par les blocs temporels et l'heure (temporalité lâche) | REQ-2.3 (partie « changer l'ordre ») |
+| Question « Quel est le profil de ce voyage ? » et champ `activityPurposes` | Réponse enregistrée mais jamais utilisée (v2.3). Le lot 2 introduira un type de voyage qui, lui, règle le contenu | Assistant, étape 2 |
 | Suppression d'un voyage | Non demandée ; pas d'interface prévue | — |
 | Notifications push / Web Push et notifications locales planifiées | Non fiables sans l'application ouverte ; le push impose une infrastructure serveur. Remplacés par le rappel dans l'application et les alarmes `.ics` (REQ-7.6, 7.7) | v2.1 |
 | Synchronisation continue du répertoire, dédoublonnage automatique des contacts | Un import ponctuel validé par l'utilisateur suffit | v2.1 |

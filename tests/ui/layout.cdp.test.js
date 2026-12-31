@@ -27,7 +27,7 @@ const STRESS = `(() => {
 const MEASURE = `(() => {
   const scrollers = '.day-selector, .filter-pills-row, .filter-pills, .ribbon-items-scroll';
   const openDialog = document.querySelector('dialog[open]');
-  const root = openDialog ? openDialog.querySelector('.dialog-content') : document.getElementById('view-app');
+  const root = openDialog ? openDialog.querySelector('.dialog-content') : document.querySelector('.view-screen.active');
   const out = { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, out: [], tap: [] };
   const vis = el => { const r = el.getBoundingClientRect(); const cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
   root.querySelectorAll('*').forEach(el => {
@@ -109,6 +109,22 @@ describe('Suite Mise en page Soleil (TC-LAY, Chrome headless via CDP)', { skip: 
       await page.evaluate(`document.getElementById('btn-open-add-contact').click(); true`);
       await page.waitFor(`document.getElementById('dialog-add-contact').open`);
       await sleep(250); await check('Nouveau contact');
+
+      await page.evaluate(`document.getElementById('dialog-add-contact').close(); true`);
+
+      // Profil (passeports), assistant à deux étapes, budget à une seule devise (TC-LAY étendu, lot 0)
+      await page.evaluate(`document.getElementById('user-display-pill').click(); true`);
+      await page.waitFor(`document.getElementById('dialog-user-profile').open`);
+      await sleep(250); await check('Profil');
+      await page.evaluate(`document.getElementById('btn-profile-new-trip').click(); true`);
+      await page.waitFor(`document.getElementById('wizard-step-1').offsetParent !== null`);
+      await sleep(400); await check('Assistant, étape 1');
+      await page.evaluate(`[...document.querySelectorAll('.dest-card')].find(c => c.dataset.country === 'Espagne').click(); document.querySelector('#form-wizard-step-1 button[type="submit"]').click(); true`);
+      await page.waitFor(`document.getElementById('wizard-step-2').offsetParent !== null`);
+      await check('Assistant, étape 2');
+      await page.evaluate(`document.getElementById('btn-wiz-finish').click(); true`);
+      await page.waitFor(`document.getElementById('view-app').classList.contains('active')`);
+      await goTab(page, width, 'tab-budget'); await check('Budget à une devise');
 
       assert.deepEqual(page.errors, []);
       assert.deepEqual(problems, []);

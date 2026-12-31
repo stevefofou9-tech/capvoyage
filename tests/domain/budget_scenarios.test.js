@@ -126,9 +126,4 @@ describe('Budget de bout en bout (TC-BUD-E2E)', () => {
     assert.notEqual(before, after);
     near(after, 100 / 1.2 * 655.957, 0.1);
   });
-
-  test('voyage en zone euro avec budget en euros : une devise secondaire existe', () => {
-    const t = trip('EUR', 1000, 'France');
-    assert.notEqual(BudgetEngine.calculateSummary(t).localCurrency, 'EUR');
-  });
 });

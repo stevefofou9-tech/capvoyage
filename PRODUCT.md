@@ -2,69 +2,78 @@
 
 <!-- impeccable:product-schema 1 -->
 
+> Vérité produit de la v3, validée le 31/12/2026 ([discovery](docs/sdd/04_discovery_voyage_dabord.md)). L'application en ligne suit encore la v2 ; les lots 0 à 6 l'amènent ici.
+
 ## Platform
 
 web
 
+Application web installée, utilisée avant tout sur téléphone Android. Consultable aussi sur ordinateur.
+
 ## Users
 
-Voyageurs internationaux, membres de la diaspora, familles et nomades préparant et vivant des séjours de moyenne à longue durée (2 à 4 semaines) à l'étranger, particulièrement dans des destinations exigeantes ou hors zone euro (ex: Cameroun avec circuit Douala, Yaoundé, Kribi ; Sénégal ; Côte d'Ivoire ; etc.).
-Situation : En mobilité, souvent sur smartphone, sous fort ensoleillement, avec une connectivité intermittente, des environnements à cash dominant (FCFA, etc.) et une coordination logistique forte via WhatsApp.
-Le "Job" : Libérer l'esprit de l'angoisse administrative (visas, vaccins obligatoires), structurer le rythme quotidien sans rigidité, et garder la maîtrise du budget et des contacts locaux en un seul point fiable, utilisable hors-ligne et synchronisé sans perte.
+Une personne qui part plusieurs fois par an, en couple, entre amis, en famille ou seule. Surtout de courts séjours en Europe (ville, plage, nature, 2 à 10 jours, une seule devise), et parfois un long séjour au pays, comme trois semaines au Cameroun, avec deux devises et du liquide.
+Situation : debout, d'une main, à la caisse, dans la rue ou dans un train. Quelques secondes à la fois. Parfois en plein soleil, parfois le soir, parfois sans réseau.
+Le « job » : savoir où j'en suis de mon budget sans effort, ne rien oublier avant de partir, garder en tête les deux ou trois choses que je veux faire.
 
 ## Product Purpose
 
-Fournir un compagnon de voyage fluide, progressif et rassurant qui remplace les tableurs Excel rigides et les notes WhatsApp éparpillées.
-Le succès signifie : le voyageur sait chaque matin en 3 secondes ce qu'il a à faire, avec qui et où, sans jamais se soucier d'une heure stricte, maîtrise ses devises locales et décolle l'esprit serein sans oubli administratif bloquant.
+Suivre ses voyages, de la préparation au bilan, en touchant plus qu'en tapant.
+Le succès signifie : une dépense notée en moins de cinq secondes, un voyage créé en moins de trente, et une vue honnête de ce que coûtent mes voyages dans l'année.
 
 ## Positioning
 
-Contrairement aux outils de gestion de projet d'entreprise (Notion, Trello) ou aux agendas horaires rigides (Google Calendar, TripIt), CapVoyage refuse la planification à la minute près et adopte une **temporalité lâche et progressive** (les 4 blocs : *À caler aujourd'hui, Matin, Après-midi, Soirée*) combinée à la **gestion bimonétaire temps réel (EUR <-> monnaie locale)** et au **carnet relationnel direct WhatsApp**.
+Ni agenda, ni tableur, ni carnet d'adresses. CapVoyage réunit préparer, noter ses envies et suivre son budget, et s'adapte de lui-même au type de voyage : un week-end à Barcelone ne parle ni de visa ni de change.
 
 ## Operating Context
 
-- **Avant départ (J-30 à J-1) :** Préparation sur PC ou mobile, vérification des alertes sanitaires (vaccin fièvre jaune obligatoire à J-10), to-dos valise/visas, estimation budgétaire.
-- **Pendant le voyage (J1 à J21) :** Consultation nomade sur smartphone dans la rue, taxis, marchés ou hôtels. Accès rapide hors-ligne impératif. Saisie d'une idée en 2 secondes au repos, enrichissement le soir.
+- **Toute l'année :** l'accueil montre le prochain voyage, les voyages passés et le bilan de l'année.
+- **Avant :** préparation par petites touches, surtout sur téléphone. Les premières dépenses arrivent ici (transport, logement).
+- **Pendant :** plusieurs dépenses par jour. C'est l'usage principal, constaté sur un voyage réel. Le programme se consulte, il se remplit peu.
+- **Après :** relire où est parti l'argent.
 
 ## Capabilities and Constraints
 
 - **Fonctionnalités :**
-  - Assistant de création express de voyage en 3 étapes (catalogue pays en 1 clic, dates, budget, contacts initiaux).
-  - Calendrier jour par jour avec étapes/villes associées.
-  - Saisie express en 2 secondes avec autocomplétion intelligente de modèles d'activités et déclencheur `@Contact`.
-  - 4 Blocs temporels : À caler aujourd'hui, Matin, Après-midi, Soirée.
-  - Carnet de contacts avec bouton direct WhatsApp (`https://wa.me/...`) et liaison multi-contacts aux activités.
-  - Budget multi-devises en temps réel (EUR, XAF/XOF, CAD, CNY, USD) avec convertisseur de poche et actualisation des cours.
-  - Formalités et rappels automatiques (Fièvre jaune, Visas).
-  - Fonctionnement hors-ligne (PWA, Service Worker) avec file de synchronisation versionnée et indicateur « Enregistré / En attente / Conflit ».
-  - Partage paramétrable : lien activable/désactivable, sections choisies (Programme seul par défaut).
+  - Mes voyages et bilan annuel : total, jours, coût par jour, répartition par catégorie.
+  - Création en quatre questions : où, quel genre, quand, avec qui. Budget facultatif.
+  - Préparer : tâches datées selon la destination et le type, pourcentage de préparation, une alerte à la fois.
+  - Programme : ce qui est calé (jour, heure) et les envies sans date.
+  - Budget : reste, reste par jour, catégories cliquables, dépenses modifiables. Deuxième devise seulement si le voyage en a une.
+  - « Avec qui » : de simples prénoms.
+  - Hors ligne, synchronisation sans perte, annulation, partage en lecture seule, connexion par code e-mail.
+- **Prévu ensuite :** qui a payé, puis import d'une capture bancaire ou d'un ticket.
+- **Exclus :** agenda heure par heure, export calendrier, carnet de contacts, réglage de modules, notifications.
 - **Contraintes techniques :**
-  - Architecture vanilla zéro framework (HTML5, CSS moderne, ES6 modules) pour une légèreté et réactivité absolues.
-  - Zéro dépendance tierce à l'exécution.
-  - Aucune modification des fonctionnalités métier existantes (stabilité du domaine et des tests).
+  - HTML, CSS et modules ES natifs. Aucun framework, aucune dépendance à l'exécution.
+  - Polices, icônes et images servies par l'application.
+  - Le moteur de budget, la synchronisation et la sécurité ne changent pas sans spécification.
 
 ## Brand Commitments
 
-- Nom : **CapVoyage**
-- Emblème : La boussole 🧭
-- Tonalité : Rassurante, nomade, claire, chaleureuse, sans jargon technologique ni gadgets superflus.
+- Nom : **CapVoyage**.
+- Emblème : la boussole. Son dessin peut évoluer.
+- Ton : tutoiement, phrases courtes, calme et direct. Ni jargon, ni emoji.
+- L'identité visuelle est en cours de refonte ([brief](docs/sdd/05_brief_design_system_v3.md)). « Soleil » n'est pas un engagement de marque.
 
 ## Evidence on Hand
 
-- Spécifications complètes dans `docs/PRD.md`, `docs/architecture_technique.md`, `docs/guide_utilisateur.md`.
-- Cas concret de référence validé : Voyage de 21 jours au Cameroun (Douala, Yaoundé, Kribi).
-- Suites automatisées `node --test` : domaine, intégration, API HTTP (sécurité) et parcours navigateur ; le total est affiché par la CI.
+- Un voyage réel mené avec l'application : 21 jours au Cameroun, budget utilisé tous les jours, préparation utile, programme peu utilisé, contacts et export inutiles.
+- Audit mesuré du 31/12/2026 : [`docs/sdd/04_discovery_voyage_dabord.md`](docs/sdd/04_discovery_voyage_dabord.md).
+- Parcours de référence : `prototypes/D-voyage.html` (structure validée, apparence rejetée).
+- Limite : un seul utilisateur jusqu'ici.
 
 ## Product Principles
 
-1. **La temporalité lâche bat la grille horaire :** En voyage, les imprévus font partie de l'expérience ; planifier par blocs naturels plutôt qu'en quarts d'heure.
-2. **L'enregistrement progressif sans friction :** Laisser noter une intention brute en 2 secondes, enrichir les détails plus tard.
-3. **Le temps et l'argent sont locaux :** Afficher toujours les coûts et montants dans la monnaie locale réelle avec repère instantané en devise d'origine.
-4. **La fiabilité nomade absolue :** Zéro écran blanc sans réseau, zéro blocage par pop-up intrusif, zéro mot de passe à retenir.
+1. **Toucher bat saisir.** Un clavier qui s'ouvre doit être justifié.
+2. **Le voyage décide du contenu.** Rien d'affiché qui ne concerne pas cette destination.
+3. **Le budget d'abord.** Noter une dépense est possible partout, tout de suite.
+4. **Souple par défaut, précis quand il faut.** Une envie n'a pas de date ; un vol a une heure.
+5. **Fiable sans réseau.** Rien ne se perd, tout s'annule.
 
 ## Accessibility & Inclusion
 
-- Conformité WCAG 2.1 AA & AAA sur les contrastes des textes critiques.
-- Cibles tactiles adaptées à la manipulation nomade d'une main ($\ge 44\text{px}$).
-- Clarté typographique pour lecture sous forte luminosité extérieure.
-
+- WCAG 2.1 AA au minimum, 7:1 pour les montants et les textes clés.
+- Cibles tactiles de 48 px, usage d'une main.
+- Lisible en plein soleil et dans le noir.
+- Mouvement réduit respecté, texte agrandi à 200 % sans perte.

@@ -12,7 +12,7 @@
 
 ## 🌟 Fonctionnalités
 
-1. **Assistant de création** en 3 étapes : catalogue de 11 pays avec villes et devise, dates et budget, contacts initiaux.
+1. **Assistant de création** en 2 étapes : catalogue de 11 pays avec villes et devise, dates et budget, contacts initiaux.
 2. **Programme jour par jour** en 4 blocs (À caler aujourd'hui, Matin, Après-midi, Soirée), ajout d'une idée en 2 secondes, modèles d'activités, mention `@Contact`, déplacement d'une activité vers un autre jour depuis sa fiche.
 3. **Carnet de contacts** avec lien WhatsApp direct et vue des activités par personne.
 4. **Budget multi-devises** : conversion instantanée, solde, taux modifiable, actualisation des cours via le serveur (FCFA à parité fixe 655,957).

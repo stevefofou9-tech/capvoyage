@@ -176,6 +176,30 @@ export class ActivityService {
   }
 
   /**
+   * Position d'une activité, à mémoriser avant suppression pour pouvoir l'annuler.
+   */
+  static locateActivity(trip, activityId) {
+    const result = ActivityService.findActivity(trip, activityId);
+    if (!result) return null;
+    const list = result.day ? result.day.activities : trip.ideas;
+    return { dayId: result.day ? result.day.id : null, index: list.findIndex(a => a.id === activityId) };
+  }
+
+  /**
+   * Annule une suppression : l'activité revient telle quelle (identifiant, statut) à sa place.
+   */
+  static restoreActivity(trip, activity, { dayId = null, index } = {}) {
+    if (ActivityService.findActivity(trip, activity.id)) return activity;
+    const day = dayId ? trip.days.find(d => d.id === dayId) : null;
+    if (day && !day.activities) day.activities = [];
+    if (!day && !Array.isArray(trip.ideas)) trip.ideas = [];
+    const list = day ? day.activities : trip.ideas;
+    list.splice(index ?? list.length, 0, activity);
+    trip.updatedAt = new Date().toISOString();
+    return activity;
+  }
+
+  /**
    * Place une idée sur un jour (ADR-007). Tous les champs et le statut sont conservés.
    */
   static placeIdea(trip, activityId, dayId, { time } = {}) {
