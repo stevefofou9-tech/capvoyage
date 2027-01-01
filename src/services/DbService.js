@@ -76,6 +76,28 @@ export class DbService {
 
       CREATE INDEX IF NOT EXISTS idx_trip_history_trip ON trip_history(trip_id, id);
 
+      -- Voyage à plusieurs (ADR-014). left_at : accès terminé, gardé pour l'expliquer au téléphone
+      CREATE TABLE IF NOT EXISTS trip_members (
+        trip_id TEXT NOT NULL,
+        user_id TEXT NOT NULL,
+        traveler_id TEXT NOT NULL,
+        joined_at TEXT NOT NULL,
+        left_at TEXT,
+        PRIMARY KEY (trip_id, user_id)
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_trip_members_user ON trip_members(user_id);
+
+      -- Seule l'empreinte du jeton est gardée
+      CREATE TABLE IF NOT EXISTS trip_invites (
+        token_hash TEXT PRIMARY KEY,
+        trip_id TEXT NOT NULL,
+        traveler_id TEXT NOT NULL,
+        expires_at INTEGER NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_trip_invites_trip ON trip_invites(trip_id);
+
       CREATE TABLE IF NOT EXISTS sessions (
         token TEXT PRIMARY KEY,
         user_id TEXT NOT NULL,
@@ -237,6 +259,59 @@ export class DbService {
   getTripHistoryEntry(tripId, historyId) {
     const row = this.db.prepare('SELECT data FROM trip_history WHERE trip_id = ? AND id = ?').get(tripId, historyId);
     return row ? JSON.parse(row.data) : null;
+  }
+
+  /** Copie enregistrée sous un numéro de version : la base commune d'une fusion (ADR-014). */
+  getTripVersion(tripId, version) {
+    const row = this.db.prepare(`SELECT data FROM trip_history WHERE trip_id = ? AND kind = 'remplacee'
+      AND json_extract(data, '$.version') = ? ORDER BY id DESC LIMIT 1`).get(tripId, version);
+    return row ? JSON.parse(row.data) : null;
+  }
+
+  // ---------- Membres et invitations (ADR-014) ----------
+
+  listMembers(tripId) {
+    return this.db.prepare('SELECT user_id, traveler_id FROM trip_members WHERE trip_id = ? AND left_at IS NULL ORDER BY joined_at')
+      .all(tripId).map(r => ({ userId: r.user_id, travelerId: r.traveler_id }));
+  }
+
+  getMember(tripId, userId) {
+    const row = this.db.prepare('SELECT traveler_id, left_at FROM trip_members WHERE trip_id = ? AND user_id = ?').get(tripId, userId);
+    return row ? { travelerId: row.traveler_id, leftAt: row.left_at } : null;
+  }
+
+  getSharedTripIds(userId) {
+    return this.db.prepare('SELECT trip_id FROM trip_members WHERE user_id = ? AND left_at IS NULL').all(userId).map(r => r.trip_id);
+  }
+
+  addMember(tripId, userId, travelerId, nowMs = Date.now()) {
+    this.db.prepare(`INSERT INTO trip_members (trip_id, user_id, traveler_id, joined_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT(trip_id, user_id) DO UPDATE SET traveler_id = excluded.traveler_id, joined_at = excluded.joined_at, left_at = NULL`)
+      .run(tripId, userId, travelerId, new Date(nowMs).toISOString());
+  }
+
+  endMembership(tripId, userId, nowMs = Date.now()) {
+    this.db.prepare('UPDATE trip_members SET left_at = ? WHERE trip_id = ? AND user_id = ? AND left_at IS NULL')
+      .run(new Date(nowMs).toISOString(), tripId, userId);
+  }
+
+  /** Une seule invitation en cours par voyageur : la nouvelle annule la précédente. */
+  createInvite({ tokenHash, tripId, travelerId, expiresAt }) {
+    this.deleteInvites(tripId, travelerId);
+    this.db.prepare('INSERT INTO trip_invites (token_hash, trip_id, traveler_id, expires_at) VALUES (?, ?, ?, ?)').run(tokenHash, tripId, travelerId, expiresAt);
+  }
+
+  getInvite(tokenHash, nowMs = Date.now()) {
+    const row = this.db.prepare('SELECT * FROM trip_invites WHERE token_hash = ? AND expires_at > ?').get(tokenHash, nowMs);
+    return row ? { tripId: row.trip_id, travelerId: row.traveler_id } : null;
+  }
+
+  listInvited(tripId, nowMs = Date.now()) {
+    return this.db.prepare('SELECT traveler_id FROM trip_invites WHERE trip_id = ? AND expires_at > ?').all(tripId, nowMs).map(r => r.traveler_id);
+  }
+
+  deleteInvites(tripId, travelerId) {
+    this.db.prepare('DELETE FROM trip_invites WHERE trip_id = ? AND traveler_id = ?').run(tripId, travelerId);
   }
 
   saveTrip(trip, userId = null) {

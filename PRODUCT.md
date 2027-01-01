@@ -42,7 +42,8 @@ Ni agenda, ni tableur, ni carnet d'adresses. CapVoyage réunit préparer, noter 
   - Budget : reste, reste par jour, catégories cliquables, dépenses modifiables. Deuxième devise seulement si le voyage en a une.
   - « Avec qui » : de simples prénoms.
   - Hors ligne, synchronisation sans perte, annulation, partage en lecture seule, connexion par code e-mail.
-- **Prévu ensuite :** qui a payé, puis import d'une capture bancaire ou d'un ticket.
+- **« Qui a payé » et voyage à plusieurs :** activés voyage par voyage ; un voyage en solo n'en montre rien hors des réglages.
+- **Abandonné :** import d'une capture bancaire ou d'un ticket.
 - **Exclus :** agenda heure par heure, export calendrier, carnet de contacts, réglage de modules, notifications.
 - **Contraintes techniques :**
   - HTML, CSS et modules ES natifs. Aucun framework, aucune dépendance à l'exécution.

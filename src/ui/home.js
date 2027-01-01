@@ -8,11 +8,12 @@ import { getLocalDateTime } from '../domain/NowService.js';
 import { Places } from '../domain/Places.js';
 import { PrepareView } from '../domain/PrepareView.js';
 import { TripDates } from '../domain/TripDates.js';
+import { Split } from '../domain/Split.js';
 import { YearView } from '../domain/YearView.js';
 import { dialHtml, thumbHtml } from './dial.js';
 import { icon } from './icons.js';
 import { NB, chevron, esc, fit, plainDisc, plural, repaint, rowHtml } from './sheet.js';
-import { PARTY } from './trip.js';
+import { companyOf } from './trip.js';
 
 const CATEGORY_ICONS = { food: 'food', train: 'train', home: 'home', ticket: 'ticket', bag: 'bag', heart: 'heart', wifi: 'wifi', more: 'dots' };
 const euros = n => esc(BudgetView.money(n, 'EUR'));
@@ -75,11 +76,10 @@ export function createHomeScreen({ getTrips, getDeleted, getState, hasConflict, 
 
   function cardHtml(trip, color, now) {
     const name = TripDates.nameOf(trip);
-    const party = PARTY[trip.party] ? `, ${PARTY[trip.party].toLowerCase()}` : '';
     return `<button type="button" class="c-trip tc-${color}" data-act="open" data-v="${esc(trip.id)}">${dialHtml(Places.of(trip))}
       <span class="c-when">${TripDates.progress(trip, now)}</span>
       <span class="c-where ${name.length > 12 ? 'is-long' : ''}">${esc(name)}</span>
-      <span class="c-dates">${TripDates.span(trip.startDate, trip.endDate, now)}${party}</span>
+      <span class="c-dates">${TripDates.span(trip.startDate, trip.endDate, now)}${esc(companyOf(trip))}</span>
       <span class="c-facts">${hasConflict(trip.id) ? '<span>Modifié sur un autre appareil<b>À choisir</b></span>' : factsHtml(trip, now)}</span></button>`;
   }
 
@@ -91,7 +91,7 @@ export function createHomeScreen({ getTrips, getDeleted, getState, hasConflict, 
     }
     const v = BudgetView.overview(trip, now);
     const money = n => esc(BudgetView.money(n, v.currency));
-    const label = { left: 'Il te reste', over: 'Dépassé de', spent: 'Dépensé' }[v.kind];
+    const label = { left: Split.isOn(trip) || Split.together(trip) ? 'Il vous reste' : 'Il te reste', over: 'Dépassé de', spent: 'Dépensé' }[v.kind];
     const side = v.kind === 'over' ? `sur ${money(v.budget)}` : v.perDay ? `${money(v.perDay)} par jour` : '';
     return `<span>${label}<b>${money(v.amount)}</b></span>${side ? `<span>${side}</span>` : ''}`;
   }
@@ -104,7 +104,7 @@ export function createHomeScreen({ getTrips, getDeleted, getState, hasConflict, 
     const spent = when ? 0 : BudgetView.overview(trip, now).spent;
     return rowHtml({
       act: 'open', v: trip.id, lead: thumbHtml(Places.of(trip), colors.get(trip.id)), title: TripDates.nameOf(trip),
-      small: [hasConflict(trip.id) ? 'Modifié sur un autre appareil : à choisir' : `${TripDates.span(trip.startDate, trip.endDate, now)}${when ? `, ${when}` : ''}`],
+      small: [hasConflict(trip.id) ? 'Modifié sur un autre appareil : à choisir' : `${TripDates.span(trip.startDate, trip.endDate, now)}${when ? `, ${when}` : ''}${Split.together(trip) ? `, ${esc(Split.together(trip))}` : ''}`],
       end: spent ? `<span class="c-val">${esc(BudgetView.money(Math.round(spent), trip.baseCurrency))}</span>` : chevron()
     });
   }
@@ -144,7 +144,7 @@ export function createHomeScreen({ getTrips, getDeleted, getState, hasConflict, 
       <h2 class="c-h2">Voyages</h2>
       <ul class="c-list">${y.rows.map(r => rowHtml({
         act: 'open', v: r.trip.id, lead: thumbHtml(Places.of(r.trip), colors.get(r.trip.id)), title: TripDates.nameOf(r.trip),
-        small: [`${plural(r.days, 'jour')}, ${euros(r.perDay)} par jour`], end: `<span class="c-val">${euros(Math.round(r.spent))}</span>`
+        small: [`${plural(r.days, 'jour')}, ${euros(r.perDay)} par jour${Split.isOn(r.trip) ? ', ta part' : ''}`], end: `<span class="c-val">${euros(Math.round(r.spent))}</span>`
       })).join('')}</ul>`);
     fit(yearView);
   }

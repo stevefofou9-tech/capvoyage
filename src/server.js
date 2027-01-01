@@ -1,7 +1,7 @@
 import http from 'http';
 import { promises as fs } from 'fs';
 import path from 'path';
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { AuthService } from './domain/AuthService.js';
 import { TripService } from './domain/TripService.js';
@@ -9,6 +9,8 @@ import { DestinationRules } from './domain/DestinationRules.js';
 import { summarizeVersion } from './domain/VersionSummary.js';
 import { TodoService } from './domain/TodoService.js';
 import { TripDates } from './domain/TripDates.js';
+import { TripMerge } from './domain/TripMerge.js';
+import { Split } from './domain/Split.js';
 import { PrepareView } from './domain/PrepareView.js';
 import { StorageService } from './domain/StorageService.js';
 import { createInitialSeedTrip, DEMO_TRIP_ID } from './seed.js';
@@ -32,6 +34,9 @@ const CACHE_EPOCH_COOKIE = 'cv_cache';
 // Un voyage supprimé se récupère pendant 30 jours (REQ-8.4)
 const TRASH_MS = 30 * 24 * 60 * 60 * 1000;
 const TRIP_ID = /^[\w-]{8,64}$/;
+const INVITE_MS = 7 * 24 * 60 * 60 * 1000;
+const INVITE_GONE_MESSAGE = 'Cette invitation n\'est plus valable. Demande un nouveau lien.';
+const hashToken = token => createHash('sha256').update(String(token)).digest('hex');
 const TRIP_DELETED_MESSAGE = 'Ce voyage a été supprimé';
 const SHARE_INACTIVE_MESSAGE = "Ce lien de partage n'est plus actif";
 
@@ -235,15 +240,71 @@ export function createServer({
     return user;
   }
 
-  // Charge un voyage depuis la base et vérifie qu'il appartient à l'utilisateur (ADR-002)
-  function loadOwnedTrip(user, tripId, { deleted = false } = {}) {
+  // Charge un voyage depuis la base et vérifie l'accès : son propriétaire (ADR-002), ou un membre invité (ADR-014)
+  function loadTrip(user, tripId, { deleted = false, owner = false } = {}) {
     const trip = tripId ? dbService.getTripById(tripId) : null;
     if (!trip) throw new HttpError(404, 'Voyage introuvable');
-    if (trip.userId !== user.id) throw new HttpError(403, 'Accès refusé à ce voyage');
+    if (trip.userId !== user.id) {
+      const member = dbService.getMember(trip.id, user.id);
+      if (!member) throw new HttpError(403, 'Accès refusé à ce voyage');
+      if (member.leftAt) throw new HttpError(403, 'Ce voyage n\'est plus partagé avec toi', { left: true });
+      if (owner) throw new HttpError(403, 'Seule la personne qui a créé ce voyage peut faire ça');
+    }
     if (trip.deletedAt && !deleted) throw new HttpError(410, TRIP_DELETED_MESSAGE);
     trip.version = trip.version || 1;
     TripService.normalizeSharing(trip);
     return trip;
+  }
+
+  const loadOwnedTrip = (user, tripId, options) => loadTrip(user, tripId, { ...options, owner: true });
+
+  /** Le voyage tel que cette personne le reçoit : qui elle est, qui y a accès. Un voyage sans membre reste tel quel. */
+  function present(trip, user) {
+    const members = dbService.listMembers(trip.id);
+    const isOwner = trip.userId === user.id;
+    const invited = isOwner ? dbService.listInvited(trip.id, now()) : [];
+    if (!members.length && !invited.length) return trip;
+    const seen = { ...trip, me: isOwner ? Split.OWNER : members.find(m => m.userId === user.id)?.travelerId, members: [Split.OWNER, ...members.map(m => m.travelerId)], invited };
+    if (!isOwner) {
+      delete seen.userId;
+      delete seen.sharing;
+    }
+    return seen;
+  }
+
+  /** Ce que seul le serveur décide ne vient jamais du téléphone, ni d'une ancienne copie (ADR-002, ADR-014). */
+  function saveContent(current, content) {
+    const { deletedAt, shareToken, isReadOnly, isDemo, me, members, invited, ...kept } = content;
+    const saved = {
+      ...kept,
+      id: current.id,
+      userId: current.userId,
+      sharing: current.sharing,
+      createdAt: current.createdAt,
+      version: current.version + 1,
+      updatedAt: new Date(now()).toISOString()
+    };
+    // Un membre reste toujours nommé, même si une ancienne copie l'ignore
+    for (const { travelerId } of dbService.listMembers(current.id)) {
+      if (Split.find(saved, travelerId)) continue;
+      const known = [Split.OWNER, travelerId].map(id => Split.find(current, id)).filter(t => t && !Split.find(saved, t.id));
+      saved.travelers = [...(saved.travelers || []), ...known];
+    }
+    dbService.archiveTrip(current, 'remplacee');
+    dbService.saveTrip(saved, current.userId);
+    return saved;
+  }
+
+  const inviterName = trip => Split.find(trip, Split.OWNER)?.name || 'Quelqu\'un';
+
+  /** L'invitation d'un lien, si elle vaut encore. */
+  function loadInvite(token) {
+    const invite = token ? dbService.getInvite(hashToken(token), now()) : null;
+    const trip = invite && dbService.getTripById(invite.tripId);
+    const traveler = trip && !trip.deletedAt && Split.find(trip, invite.travelerId);
+    if (!traveler || traveler.left) throw new HttpError(404, INVITE_GONE_MESSAGE);
+    trip.version = trip.version || 1;
+    return { trip, traveler };
   }
 
   function summarizeTrip(t, user) {
@@ -264,7 +325,7 @@ export function createServer({
 
   /** Enregistre un voyage neuf pour cette personne. Rien de ce que seul le serveur décide ne vient du téléphone (ADR-002). */
   function createOwnedTrip(user, content) {
-    const { sharing, shareToken, deletedAt, isReadOnly, isDemo, ...kept } = content;
+    const { sharing, shareToken, deletedAt, isReadOnly, isDemo, me, members, invited, ...kept } = content;
     const created = Date.parse(content.createdAt);
     const trip = {
       ...kept,
@@ -280,6 +341,7 @@ export function createServer({
   }
 
   const ownedTrips = user => (user.trips || []).map(id => dbService.getTripById(id)).filter(t => t && t.userId === user.id);
+  const joinedTrips = user => dbService.getSharedTripIds(user.id).map(id => dbService.getTripById(id)).filter(t => t && !t.deletedAt);
   const isRecoverable = trip => now() - Date.parse(trip.deletedAt) < TRASH_MS;
 
   // Supprimer et récupérer passent par l'historique et par une nouvelle version, comme toute modification
@@ -373,10 +435,10 @@ export function createServer({
       const user = requireUser(req);
       const owned = ownedTrips(user);
       // `trip` : le voyage entier, pour qu'il s'ouvre sans réseau (REQ-8.5)
-      const trips = owned.filter(t => !t.deletedAt).map(t => {
+      const trips = [...owned.filter(t => !t.deletedAt), ...joinedTrips(user)].map(t => {
         t.version = t.version || 1;
         TripService.normalizeSharing(t);
-        return { ...summarizeTrip(t, user), trip: t };
+        return { ...summarizeTrip(t, user), trip: present(t, user) };
       });
       const deleted = owned.filter(t => t.deletedAt && isRecoverable(t)).map(t => ({
         ...summarizeTrip(t, user),
@@ -389,14 +451,10 @@ export function createServer({
     if (pathname === '/api/user/trips/switch' && req.method === 'POST') {
       const user = requireUser(req);
       const { tripId } = await parseRequestBody(req);
-      const trip = loadOwnedTrip(user, tripId);
-      try {
-        AuthService.switchCurrentTrip([user], user.sessionToken, tripId);
-      } catch (err) {
-        throw new HttpError(403, err.message);
-      }
+      const trip = loadTrip(user, tripId);
+      user.currentTripId = trip.id;
       dbService.saveUser(user);
-      return sendJson(res, 200, { success: true, trip, currentTripId: tripId });
+      return sendJson(res, 200, { success: true, trip: present(trip, user), currentTripId: tripId });
     }
 
     if (pathname === '/api/user/profile' && ['GET', 'PUT'].includes(req.method)) {
@@ -474,12 +532,13 @@ export function createServer({
       if (getBearerToken(req)) {
         const user = requireUser(req);
         const trip = user.currentTripId ? dbService.getTripById(user.currentTripId) : null;
-        if (!trip || trip.userId !== user.id || trip.deletedAt) {
+        const member = trip && dbService.getMember(trip.id, user.id);
+        if (!trip || trip.deletedAt || (trip.userId !== user.id && (!member || member.leftAt))) {
           return sendJson(res, 200, { hasTrip: false, message: 'Aucun voyage configuré pour ce compte' });
         }
         trip.version = trip.version || 1;
         TripService.normalizeSharing(trip);
-        return sendJson(res, 200, trip);
+        return sendJson(res, 200, present(trip, user));
       }
 
       // 3. Visiteur : voyage démo, jamais modifié par l'API (ADR-001, ADR-003)
@@ -513,7 +572,74 @@ export function createServer({
       }
       user.currentTripId = trip.id;
       dbService.saveUser(user);
-      return sendJson(res, 200, { success: true, trip });
+      return sendJson(res, 200, { success: true, trip: present(trip, user) });
+    }
+
+    // --- VOYAGER À PLUSIEURS (ADR-014) ---
+    // Du nouveau ? Demandé toutes les 20 s par un voyage partagé ouvert : la réponse courante est minuscule
+    if (pathname === '/api/trip/news' && req.method === 'GET') {
+      const user = requireUser(req);
+      const trip = present(loadTrip(user, url.searchParams.get('tripId')), user);
+      const fresh = trip.version === Number(url.searchParams.get('version')) && (trip.members || []).join() === (url.searchParams.get('members') || '');
+      return sendJson(res, 200, fresh ? { fresh } : { trip });
+    }
+
+    if (pathname === '/api/trip/invite' && req.method === 'POST') {
+      const user = requireUser(req);
+      enforceRateLimit(`invite:${user.id}`, 30, 'Trop d\'invitations.');
+      const { tripId, travelerId } = (await parseRequestBody(req)) || {};
+      const trip = loadOwnedTrip(user, tripId);
+      const traveler = Split.find(trip, travelerId);
+      if (!traveler || traveler.left || travelerId === Split.OWNER) throw new HttpError(400, 'Choisis qui inviter');
+      if (dbService.listMembers(trip.id).some(m => m.travelerId === travelerId)) throw new HttpError(400, `${traveler.name} a déjà rejoint le voyage`);
+      const token = randomUUID();
+      dbService.createInvite({ tokenHash: hashToken(token), tripId: trip.id, travelerId, expiresAt: now() + INVITE_MS });
+      return sendJson(res, 200, { success: true, token, trip: present(trip, user) });
+    }
+
+    // Ce que montre un lien d'invitation, avant de se connecter : de quoi reconnaître le voyage, rien de plus
+    if (pathname === '/api/invite/read' && req.method === 'POST') {
+      enforceRateLimit(`invite_read:${getClientIp(req)}`, 40, 'Trop d\'essais.');
+      const { token } = (await parseRequestBody(req)) || {};
+      const { trip, traveler } = loadInvite(token);
+      return sendJson(res, 200, { from: inviterName(trip), to: traveler.name, name: TripDates.nameOf(trip), country: trip.country, startDate: trip.startDate, endDate: trip.endDate });
+    }
+
+    if (pathname === '/api/invite/join' && req.method === 'POST') {
+      const user = requireUser(req);
+      enforceRateLimit(`invite_join:${user.id}`, 40, 'Trop d\'essais.');
+      const { token } = (await parseRequestBody(req)) || {};
+      const { trip, traveler } = loadInvite(token);
+      const member = dbService.getMember(trip.id, user.id);
+      if (trip.userId === user.id) throw new HttpError(400, 'C\'est ton voyage : envoie ce lien à la personne invitée.');
+      if (!member || member.leftAt) {
+        dbService.addMember(trip.id, user.id, traveler.id, now());
+        dbService.deleteInvites(trip.id, traveler.id);
+      }
+      user.currentTripId = trip.id;
+      dbService.saveUser(user);
+      return sendJson(res, 200, { success: true, trip: present(trip, user) });
+    }
+
+    // Quitter un voyage, ou en retirer l'accès à quelqu'un. Ses dépenses restent (REQ-9.7).
+    if (pathname === '/api/trip/leave' && req.method === 'POST') {
+      const user = requireUser(req);
+      const { tripId, travelerId } = (await parseRequestBody(req)) || {};
+      if (travelerId) {
+        const trip = loadOwnedTrip(user, tripId);
+        const member = dbService.listMembers(trip.id).find(m => m.travelerId === travelerId);
+        if (member) dbService.endMembership(trip.id, member.userId, now());
+        dbService.deleteInvites(trip.id, travelerId);
+        return sendJson(res, 200, { success: true, trip: present(trip, user) });
+      }
+      const trip = loadTrip(user, tripId);
+      if (trip.userId === user.id) throw new HttpError(400, 'Ce voyage est le tien : tu peux le supprimer.');
+      dbService.endMembership(trip.id, user.id, now());
+      if (user.currentTripId === trip.id) {
+        user.currentTripId = null;
+        dbService.saveUser(user);
+      }
+      return sendJson(res, 200, { success: true });
     }
 
     if (pathname === '/api/trip' && req.method === 'POST') {
@@ -535,43 +661,33 @@ export function createServer({
         return sendJson(res, 200, { success: true, trip });
       }
 
-      const current = loadOwnedTrip(user, incoming.id, { deleted: true });
+      const current = loadTrip(user, incoming.id, { deleted: true });
       if (current.deletedAt) {
         // Un autre appareil modifiait encore ce voyage : sa copie est gardée avec les versions précédentes
-        dbService.archiveTrip({ ...incoming, id: current.id, userId: user.id }, 'refusee');
+        dbService.archiveTrip({ ...incoming, id: current.id, userId: current.userId }, 'refusee');
         throw new HttpError(410, TRIP_DELETED_MESSAGE);
       }
       // Même envoi répété après une réponse perdue : ce téléphone est le seul à avoir écrit la version 1
       const baseVersion = body.baseVersion === 0 ? 1 : body.baseVersion;
       if (baseVersion !== current.version) {
-        // La copie refusée est conservée : un mauvais choix sur l'appareil ne la détruit pas
-        dbService.archiveTrip({ ...incoming, id: current.id, userId: user.id }, 'refusee');
-        throw new HttpError(409, 'Le voyage a été modifié ailleurs (conflit de version)', { trip: current });
+        // La copie reçue est conservée : ni un mauvais choix sur l'appareil, ni une fusion ne la détruit
+        dbService.archiveTrip({ ...incoming, id: current.id, userId: current.userId }, 'refusee');
+        // Voyage partagé : les deux copies se fusionnent. Un ancien client ne saurait pas reprendre le résultat (ADR-014)
+        const base = body.merge && dbService.listMembers(current.id).length ? dbService.getTripVersion(current.id, baseVersion) : null;
+        if (base) {
+          const saved = saveContent(current, TripMerge.merge(base, current, incoming));
+          return sendJson(res, 200, { success: true, merged: true, trip: present(saved, user) });
+        }
+        throw new HttpError(409, 'Le voyage a été modifié ailleurs (conflit de version)', { trip: present(current, user) });
       }
 
-      // Les champs serveur ne viennent jamais du client (ADR-002)
-      const saved = {
-        ...incoming,
-        id: current.id,
-        userId: user.id,
-        sharing: current.sharing,
-        createdAt: current.createdAt,
-        version: current.version + 1,
-        updatedAt: new Date(now()).toISOString()
-      };
-      delete saved.deletedAt; // seule la route de suppression supprime
-      delete saved.shareToken;
-      delete saved.isReadOnly;
-      delete saved.isDemo;
-      dbService.archiveTrip(current, 'remplacee');
-      dbService.saveTrip(saved, user.id);
-      return sendJson(res, 200, { success: true, trip: saved });
+      return sendJson(res, 200, { success: true, trip: present(saveContent(current, incoming), user) });
     }
 
-    // --- VERSIONS PRÉCÉDENTES (propriétaire uniquement) ---
+    // --- VERSIONS PRÉCÉDENTES (propriétaire et membres) ---
     if (pathname === '/api/trip/history' && req.method === 'GET') {
       const user = requireUser(req);
-      const trip = loadOwnedTrip(user, url.searchParams.get('tripId') || user.currentTripId);
+      const trip = loadTrip(user, url.searchParams.get('tripId') || user.currentTripId);
       const versions = dbService.listTripHistory(trip.id)
         .map(v => ({ id: v.id, kind: v.kind, savedAt: v.savedAt, summary: summarizeVersion(v.trip) }));
       return sendJson(res, 200, { versions });
@@ -580,22 +696,10 @@ export function createServer({
     if (pathname === '/api/trip/restore' && req.method === 'POST') {
       const user = requireUser(req);
       const { tripId, historyId } = (await parseRequestBody(req)) || {};
-      const current = loadOwnedTrip(user, tripId);
+      const current = loadTrip(user, tripId);
       const old = dbService.getTripHistoryEntry(current.id, Number(historyId));
       if (!old) throw new HttpError(404, 'Version introuvable');
-      const { deletedAt, ...content } = old;
-      const restored = {
-        ...content,
-        id: current.id,
-        userId: user.id,
-        sharing: current.sharing,
-        createdAt: current.createdAt,
-        version: current.version + 1,
-        updatedAt: new Date(now()).toISOString()
-      };
-      dbService.archiveTrip(current, 'remplacee');
-      dbService.saveTrip(restored, user.id);
-      return sendJson(res, 200, { success: true, trip: restored });
+      return sendJson(res, 200, { success: true, trip: present(saveContent(current, old), user) });
     }
 
     // --- TAUX DE CHANGE (proxy serveur, cache 6 h) ---

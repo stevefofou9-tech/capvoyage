@@ -92,6 +92,21 @@ Dans les réglages du voyage, **Partager** :
 
 ---
 
+### Étape 8 : Suivre qui a payé
+À activer voyage par voyage, dans les réglages du voyage : **Qui a payé**. Un seul téléphone suffit.
+1. Écrivez le prénom des personnes avec qui vous partagez les frais.
+2. Notez vos dépenses comme d'habitude. Par défaut, vous avez payé, pour tout le monde. Touchez **« Payé par toi, pour vous deux »** pour changer, ou choisir **Perso**.
+3. L'écran Budget dit qui doit combien. **« C'est remboursé »** remet les comptes à zéro.
+
+### Étape 9 : Préparer un voyage à plusieurs
+1. Réglages du voyage, **Avec qui**, **Inviter dans le voyage**, puis envoyez le lien. Il sert une fois, pendant 7 jours.
+2. La personne ouvre le lien, se connecte avec son e-mail et touche **« Rejoindre le voyage »**.
+3. Tout est commun : préparatifs, programme, budget, contacts et leurs numéros. Chacun peut noter hors ligne, rien ne s'écrase.
+
+Vous pouvez retirer un accès depuis **Avec qui**. L'autre personne peut quitter le voyage depuis ses réglages.
+
+---
+
 ## 4. Questions Fréquentes (FAQ)
 
 **Q : Existe-t-il un mode sombre ?**  
@@ -107,7 +122,7 @@ Dans les réglages du voyage, **Partager** :
 *R :* En France et dans l'espace Schengen, elle n'en parle pas. Ailleurs, elle prévoit un visa par défaut. Indiquez votre passeport (français ou camerounais, facultatif) dans **Mon compte**, en haut à droite de vos voyages : le rappel disparaît quand aucun visa n'est nécessaire. Vérifiez toujours les conditions d'entrée sur diplomatie.gouv.fr avant de partir.
 
 **Q : Est-ce que mes données sont privées ?**  
-*R :* Vos voyages sont enregistrés sur votre appareil et sur votre compte CapVoyage, accessibles uniquement après connexion avec votre adresse e-mail. Personne d'autre ne peut les lire ni les modifier ; un lien de partage ne montre que les sections que vous avez choisies, en lecture seule, et vous pouvez le couper à tout moment. En mode démo, rien n'est envoyé au serveur.
+*R :* Vos voyages sont enregistrés sur votre appareil et sur votre compte CapVoyage, accessibles uniquement après connexion avec votre adresse e-mail. Seules les personnes que vous invitez dans un voyage peuvent le lire et le modifier ; un lien de partage ne montre que les sections que vous avez choisies, en lecture seule, et vous pouvez le couper à tout moment. En mode démo, rien n'est envoyé au serveur.
 
 **Q : Puis-je exporter ou imprimer mon voyage ?**  
 *R :* Non. Pour montrer votre programme, utilisez le partage en lecture seule.

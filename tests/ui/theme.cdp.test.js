@@ -124,6 +124,21 @@ describe('Thème sombre et feuilles de la publication C (TC-CAP, Chrome headless
     await click('#dialog-trip [data-act="people"]');
     await check('avec qui');
     await closeAll();
+    // « Qui a payé » (REQ-9.1)
+    await click('#btn-trip-settings');
+    await click('#dialog-trip [data-act="split"]');
+    await page.evaluate(`document.getElementById('ask-input').value = 'Léa'; true`);
+    await sleep(500);
+    await click('#ask-submit');
+    await sleep(500);
+    await check('dépenses déjà notées');
+    await click('#dialog-choice [data-v="0"]');
+    await check('qui a payé');
+    await closeAll();
+    await click('#btn-add-expense');
+    await click('#entry-parts');
+    await check('payeur et parts');
+    await closeAll();
     await click('#btn-trips');
     await check('accueil');
     await click('#home-view [data-act="year"]');

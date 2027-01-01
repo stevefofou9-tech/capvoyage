@@ -3,6 +3,8 @@
 // Module pur : stockage et transport sont injectés (testable sous Node).
 // ==========================================================================
 
+import { TripMerge } from './TripMerge.js';
+
 export const SYNC_STORAGE_KEY = 'capvoyage_sync_v1';
 
 export const SyncStatus = Object.freeze({
@@ -15,21 +17,24 @@ export class SyncQueue {
   /**
    * @param {Object} deps
    * @param {{ getItem: Function, setItem: Function }} deps.storage - ex : localStorage
-   * @param {(trip: Object, baseVersion: number) => Promise<{ status: 'ok'|'conflict'|'gone', trip?: Object }>} deps.transport
+   * @param {(trip: Object, baseVersion: number) => Promise<{ status: 'ok'|'conflict'|'gone'|'left', trip?: Object, merged?: boolean }>} deps.transport
    *        Rejette en cas d'erreur réseau (l'instantané reste en file), avec `refused: true` si le serveur ne veut pas de ce voyage.
    * @param {(status: string) => void} [deps.onStatus]
-   * @param {(serverTrip: Object) => void} [deps.onSaved] - version enregistrée par le serveur
+   * @param {(serverTrip: Object) => void} [deps.onSaved] - version enregistrée par le serveur. Second argument,
+   *        après une fusion (ADR-014) : la copie à montrer, avec ce qui a été modifié pendant l'envoi
    * @param {(serverTrip: Object, localTrip: Object) => void} [deps.onConflict]
    * @param {(tripId: string) => void} [deps.onGone] - voyage supprimé ailleurs : le serveur a gardé la copie envoyée
+   * @param {(tripId: string) => void} [deps.onLeft] - accès retiré : ce voyage n'est plus partagé avec ce compte
    * @param {(error: Error) => void} [deps.onError] - échec du transport (réseau, session expirée...)
    */
-  constructor({ storage, transport, onStatus = () => {}, onSaved = () => {}, onConflict = () => {}, onGone = () => {}, onError = () => {}, storageKey = SYNC_STORAGE_KEY }) {
+  constructor({ storage, transport, onStatus = () => {}, onSaved = () => {}, onConflict = () => {}, onGone = () => {}, onLeft = () => {}, onError = () => {}, storageKey = SYNC_STORAGE_KEY }) {
     this.storage = storage;
     this.transport = transport;
     this.onStatus = onStatus;
     this.onSaved = onSaved;
     this.onConflict = onConflict;
     this.onGone = onGone;
+    this.onLeft = onLeft;
     this.onError = onError;
     this.storageKey = storageKey;
     this.inFlight = null;
@@ -119,6 +124,11 @@ export class SyncQueue {
         this.onGone(tripId);
         continue;
       }
+      if (result.status === 'left') {
+        this.forget(tripId);
+        this.onLeft(tripId);
+        continue;
+      }
 
       const latest = this.state.pending[tripId];
       if (result.status === 'conflict') {
@@ -132,11 +142,13 @@ export class SyncQueue {
       if (latest && latest !== entry) {
         // Modification survenue pendant l'envoi : la rebaser sur la nouvelle version serveur
         latest.baseVersion = result.trip.version;
+        // Le serveur y a joint les ajouts de l'autre : les garder, sinon le prochain envoi les effacerait
+        if (result.merged) latest.trip = TripMerge.merge(entry.trip, result.trip, latest.trip);
       } else {
         delete this.state.pending[tripId];
       }
       this._persist();
-      this.onSaved(result.trip);
+      this.onSaved(result.trip, result.merged ? (this.state.pending[tripId]?.trip || result.trip) : undefined);
     }
     return refused.size === 0;
   }

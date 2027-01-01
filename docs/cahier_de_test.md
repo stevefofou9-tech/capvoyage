@@ -745,6 +745,16 @@ Automatisation : `tests/domain/retours.test.js` (001, 002, 008), `tests/ui/home.
 
 **Tests existants :** `voyage.cdp.test.js` (cocher en touchant la ligne, mode de suppression) et `home.cdp.test.js` (création, genre en un toucher) sont adaptés.
 
+### MODULE 31 : QUI A PAYÉ ET VOYAGE À PLUSIEURS (Préfixe : TC-PLU) 🆕 v3.1 — *automatisé*
+**Exigences :** REQ-9.1 à 9.8 · **Fichiers :** `tests/domain/split.test.js`, `tests/domain/trip_merge.test.js`, `tests/api/members.test.js`, `tests/ui/plusieurs.cdp.test.js`
+
+| ID | Scénario | Résultat attendu |
+|---|---|---|
+| `TC-PLU-001` à `013` | Activation, soldes, 200 dépenses aux parts inégales, perso, franc CFA, départ d'une personne, « Mon année », lien en lecture seule | Soldes nuls au centime ; rien en solo ; payeur et voyageurs absents du lien |
+| `TC-PLU-020` à `028` | Ajouts simultanés, suppression contre modification, activité déplacée, dates changées, taux, modification pendant l'envoi | Rien de perdu, rien en double |
+| `TC-PLU-030` à `040` | Lien à usage unique, expiration, droits d'un membre et d'une personne extérieure, téléphone en v3.0, retrait, départ, suppression, retour à une copie | Le propriétaire ne change jamais ; accès refusé hors du voyage ; aucune adresse e-mail transmise |
+| `TC-PLU-050` à `054` | Deux téléphones : proposer, activer, noter, rembourser, inviter, rejoindre avec et sans compte, quitter, être retiré | Aucune fenêtre de conflit ; rien n'est rejoint sans un appui |
+
 ## 3. Matrice de Recette pour l'Utilisateur (Phase 4 & V2)
 
 Pour la **Phase 4 (Recette & Tests Utilisateur)**, voici le tableau de validation manuelle que Steve utilisera pour tester directement son voyage au Cameroun :
@@ -798,3 +808,7 @@ Pour la **Phase 4 (Recette & Tests Utilisateur)**, voici le tableau de validatio
 | **REC-46** 🆕 v2.7 | Consulter, modifier, retirer une tâche ; en cocher trois de suite | Pas de feuille ouverte par erreur | ⚪ À tester |
 | **REC-47** 🆕 v2.7 | Placer une envie sur un jour | Deux touches depuis le jour | ⚪ À tester |
 | **REC-41** 🆕 v3.0 | Passer le téléphone en thème sombre, le soir | Tout est lisible, aucun écran resté clair | ⚪ À tester |
+| **REC-48** 🆕 v3.1 | Inviter quelqu'un par WhatsApp, depuis ton téléphone | La personne rejoint sans ton aide | ⚪ À tester |
+| **REC-49** 🆕 v3.1 | À deux, en mode avion, noter chacun une dépense, puis rétablir le réseau | Les deux dépenses sur les deux téléphones | ⚪ À tester |
+| **REC-50** 🆕 v3.1 | Activer « Qui a payé » sur un voyage à deux, noter trois dépenses, rembourser | Le solde est celui que tu calcules de tête | ⚪ À tester |
+| **REC-51** 🆕 v3.1 | Ouvrir un voyage en solo | Rien de nouveau hors des réglages | ⚪ À tester |

@@ -3,7 +3,7 @@
 **Méthodologie :** Spec-Driven Development (SDD)
 **Version :** 3.0.0
 **Date :** 31/12/2026
-**Statut :** v2.0, v2.1 et v2.2 implémentées et testées (24/10/2026) ; v2.3 (lot 0) en ligne depuis le 31/12/2026 ; v2.4 (lot 1) en ligne depuis le 31/12/2026 ; v2.5 (lot 2, publication A) en ligne depuis le 31/12/2026 ; v2.6 (publication B) et v2.7 (retours) en ligne depuis le 31/12/2026 ; v3.0 (publication C) construite et testée le 31/12/2026
+**Statut :** v2.0, v2.1 et v2.2 implémentées et testées (24/10/2026) ; v2.3 (lot 0) en ligne depuis le 31/12/2026 ; v2.4 (lot 1) en ligne depuis le 31/12/2026 ; v2.5 (lot 2, publication A) en ligne depuis le 31/12/2026 ; v2.6 (publication B) et v2.7 (retours) en ligne depuis le 31/12/2026 ; v3.0 (publication C) en ligne depuis le 31/12/2026 ; v3.1 (à plusieurs) mise en ligne le 01/01/2027
 
 > **Historique**
 > - v1.0.0 (18/10/2026) : périmètre initial (modules 1 à 6).
@@ -198,8 +198,20 @@ Ces règles sont inscrites dans `DESIGN.md` et vérifiées par des tests.
 - **REQ-8.14 (tâche) :** le rond coche, le texte ouvre la tâche : échéance, note, nom, retrait, tous annulables. *Révise REQ-8.2 (« toucher une tâche la coche »).*
 - **REQ-8.15 (envies sur un jour) :** ajouter à un jour propose d'abord les envies ; en toucher une la place.
 
+### Module 12 : À plusieurs (v3.1)
+[Spécification](sdd/10_spec_a_plusieurs.md).
+
+- **REQ-9.1 (activation) :** « Qui a payé » et l'invitation s'activent voyage par voyage. Un voyage en solo n'en montre rien hors des réglages et de « Avec qui ». Ailleurs, une seule ligne par écran le propose, et se retire pour de bon.
+- **REQ-9.2 (payeur) :** noter une dépense garde le même nombre de touches. Par défaut, la personne qui note paie pour tous.
+- **REQ-9.3 (soldes) :** les soldes s'annulent au centime ; un remboursement n'est pas une dépense.
+- **REQ-9.4 (inviter) :** un lien à usage unique, valable 7 jours, créé par le propriétaire.
+- **REQ-9.5 (rejoindre) :** l'invité voit qui invite et quel voyage, puis confirme.
+- **REQ-9.6 (commun) :** un membre lit et modifie tout le voyage. Inviter, retirer un accès, gérer le lien en lecture seule et supprimer restent au propriétaire.
+- **REQ-9.7 (départ) :** quitter ou être retiré ferme l'accès ; les dépenses et les comptes restent.
+- **REQ-9.8 (en même temps) :** deux modifications concurrentes d'un voyage partagé se fusionnent sans question ni perte.
+
 ### Module 8 : Sécurité & Confidentialité (nouveau, v2.0)
-- **REQ-SEC-1 (propriété) :** un voyage n'est lisible et modifiable que par son propriétaire authentifié. L'identifiant de voyage et de propriétaire envoyés par le client ne sont jamais utilisés pour décider de l'accès.
+- **REQ-SEC-1 (propriété) :** un voyage n'est lisible et modifiable que par son propriétaire et les membres qu'il a invités, authentifiés (v3.1). L'identifiant de voyage et de propriétaire envoyés par le client ne sont jamais utilisés pour décider de l'accès.
 - **REQ-SEC-2 (lecture seule réelle) :** un lien de partage ne permet aucune écriture, quel que soit le contenu de la requête.
 - **REQ-SEC-3 (démo isolée) :** les manipulations faites en démo restent sur l'appareil du visiteur ; elles ne modifient jamais les données du serveur. La réinitialisation serveur de la démo est indisponible en production.
 - **REQ-SEC-4 (sessions et anti-abus) :**

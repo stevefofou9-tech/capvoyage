@@ -22,8 +22,9 @@ const IDEAS = ['Adaptateur', 'Billets imprimés', 'Clés au voisin'];
  * @param {(text: string, undo: Function, more?: object[]) => void} deps.undoable  message avec « Annuler »
  * @param {(entry: { label: string, category: string }) => void} deps.notePrice  ouvre la saisie d'une dépense, déjà nommée
  * @param {() => string[]} deps.getPassports
+ * @param {object} deps.split  invitation : voir split.js
  */
-export function createPrepareScreen({ getTrip, isReadOnly, change, undoable, notePrice, getPassports }) {
+export function createPrepareScreen({ getTrip, isReadOnly, change, undoable, notePrice, getPassports, split }) {
   const view = document.getElementById('prepare-view');
   let openId = null;   // tâche dont la feuille est ouverte
 
@@ -44,7 +45,7 @@ export function createPrepareScreen({ getTrip, isReadOnly, change, undoable, not
       ${rest.length ? '<h2 class="c-h2">Ensuite</h2>' : ''}
       <ul class="c-list">${rest.map(row).join('')}
         ${mine ? rowHtml({ act: 'add', lead: plainDisc('plus'), title: 'Ajouter une tâche' }) : ''}</ul>
-      ${done.length ? `<h2 class="c-h2">Fait</h2><ul class="c-list">${done.map(row).join('')}</ul>` : ''}</div>`);
+      ${done.length ? `<h2 class="c-h2">Fait</h2><ul class="c-list">${done.map(row).join('')}</ul>` : ''}${split.prepareHintHtml(trip)}</div>`);
     if (sheet.isOpen) drawSheet();
   }
 
@@ -177,6 +178,8 @@ export function createPrepareScreen({ getTrip, isReadOnly, change, undoable, not
     done: toggle,
     toggle,
     open,
+    invite: () => split.invite(),
+    'invite-hide': () => split.hide('invite'),
     add: () => askText({ title: 'Quoi de plus ?', placeholder: 'Ex. garder le chat', ideas: IDEAS, submit: 'Ajouter', onDone: add })
   };
   view.addEventListener('click', event => {

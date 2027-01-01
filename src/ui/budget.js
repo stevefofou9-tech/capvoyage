@@ -8,6 +8,7 @@ import { BudgetEngine } from '../domain/BudgetEngine.js';
 import { BudgetView } from '../domain/BudgetView.js';
 import { AmountInput } from '../domain/AmountInput.js';
 import { TripDates } from '../domain/TripDates.js';
+import { Split } from '../domain/Split.js';
 import { Places } from '../domain/Places.js';
 import { coverHtml } from './dial.js';
 import { icon } from './icons.js';
@@ -37,8 +38,9 @@ function bigMoney(amount, code) {
  * @param {() => void} deps.save             enregistre sur l'appareil puis synchronise
  * @param {() => void} deps.showBudgetTab    amène à l'onglet Budget
  * @param {(message: string, options?: object) => void} deps.toast
+ * @param {object} deps.split                « Qui a payé » : voir split.js
  */
-export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, toast }) {
+export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, toast, split }) {
   const $ = id => document.getElementById(id);
   const view = $('budget-view');
   const entryDialog = $('dialog-entry');
@@ -77,10 +79,11 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
 
   function titleFor(v) {
     const mine = !isReadOnly();
-    if (v.kind === 'spent') return mine ? 'Tu as dépensé' : 'Dépensé';
-    if (v.kind === 'over') return mine ? 'Tu as dépassé de' : 'Dépassé de';
+    const us = Split.isOn(getTrip()) || Split.together(getTrip()); // un budget commun ne se tutoie pas
+    if (v.kind === 'spent') return mine ? (us ? 'Vous avez dépensé' : 'Tu as dépensé') : 'Dépensé';
+    if (v.kind === 'over') return mine ? (us ? 'Vous avez dépassé de' : 'Tu as dépassé de') : 'Dépassé de';
     if (v.phase === 'after') return 'Il est resté';
-    return mine ? 'Il te reste' : 'Il reste';
+    return mine ? (us ? 'Il vous reste' : 'Il te reste') : 'Il reste';
   }
 
   function detailFor(v, trip) {
@@ -102,7 +105,8 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
         ${v.localCurrency ? `<p class="c-sub" id="budget-local">soit ${money(v.amountLocal, v.localCurrency)}</p>` : ''}`)}
       <div class="c-paper">
       ${gaugeHtml(v, groups)}
-      ${groups.length ? `${groupsHtml(trip, v, groups)}${lastHtml(trip)}`
+      ${split.lineHtml(trip)}
+      ${groups.length ? `${groupsHtml(trip, v, groups)}${lastHtml(trip)}${split.budgetHintHtml(trip)}`
         : `<div class="c-empty"><b>Aucune dépense</b>${isReadOnly() ? '' : 'Touche + pour noter la première.'}</div>`}
       ${rateHtml(v)}</div>`;
   }
@@ -146,7 +150,7 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
   function expenseHtml(trip, e, day = '') {
     const category = BudgetView.categoryOf(e);
     const named = (e.label || '').trim();
-    const details = named && day ? `${category.label}, ${lowerFirst(day)}` : named ? category.label : day;
+    const details = [named && day ? `${category.label}, ${lowerFirst(day)}` : named ? category.label : day, Split.note(trip, e)].filter(Boolean).join(', ');
     const other = e.currency !== trip.baseCurrency && Number.isFinite(e.convertedBaseAmount);
     const body = `${disc(category.key)}<span class="c-main"><b>${esc(BudgetView.titleOf(e))}</b>${details ? `<small>${esc(details)}</small>` : ''}</span>
       <span class="c-val">${money(e.amount, e.currency)}${other ? `<small>${money(e.convertedBaseAmount, trip.baseCurrency)}</small>` : ''}</span>`;
@@ -221,6 +225,7 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     showEntry({
       mode: 'new', tripId: trip.id, text: '', fresh: false,
       currency: BudgetView.proposedCurrency(trip, day), date: BudgetView.proposedDate(trip, day), dateChosen: false,
+      ...(Split.isOn(trip) ? Split.defaults(trip) : {}),
       ...draft, ...named, named: !!named, noting: false
     });
   }
@@ -229,10 +234,12 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     const e = findExpense(id);
     if (!e || isReadOnly()) return;
     const text = AmountInput.fromNumber(e.amount, BudgetEngine.decimalsOf(e.currency));
+    const { paidBy, ids } = Split.partsOf(getTrip(), e);
+    const parts = Split.isOn(getTrip()) ? { paidBy, for: ids } : {};
     showEntry({
       mode: 'edit', tripId: getTrip().id, id, text, fresh: true, currency: e.currency, date: e.date || '',
-      category: BudgetView.categoryOf(e).key, label: e.label || '',
-      initial: { text, currency: e.currency, date: e.date || '', category: BudgetView.categoryOf(e).key, label: e.label || '' }
+      category: BudgetView.categoryOf(e).key, label: e.label || '', ...parts,
+      initial: { ...parts, text, currency: e.currency, date: e.date || '', category: BudgetView.categoryOf(e).key, label: e.label || '' }
     });
   }
 
@@ -289,7 +296,8 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     $('entry-body').innerHTML = `
       ${isExpense ? '' : `<h2 class="c-title">${titles[m.mode]}</h2>`}
       <div class="c-bar">${dateChip}${currencyChip}${noteChip}${remove}</div>
-      <div class="c-entry"><p class="c-amount" id="entry-amount" role="status"></p><p class="c-sub" id="entry-hint" role="status"></p></div>
+      <div class="c-entry"><p class="c-amount" id="entry-amount" role="status"></p><p class="c-sub" id="entry-hint" role="status"></p>
+        ${m.paidBy ? `<button type="button" class="c-link" id="entry-parts" data-act="parts">${esc(Split.describe(getTrip(), m))}${icon('right', 20)}</button>` : ''}</div>
       ${m.noting ? field('Note, facultative', 'Ex. tapas du soir') : padHtml()}
       ${cats}${m.mode === 'edit' ? field('Précision, facultative', 'Précision, si utile') : ''}
       ${m.mode === 'new' ? '' : '<button type="button" class="c-btn" id="entry-save" data-act="save">Enregistrer</button>'}
@@ -341,6 +349,20 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     renderEntry();
     renderAmount();
     $(entry.noting ? 'entry-label' : 'entry-note').focus({ preventScroll: true });
+  }
+
+  function changeParts() {
+    readLabel();
+    split.askParts({
+      paidBy: entry.paidBy, for: entry.for,
+      onDone: chosen => {
+        if (!entry) return;
+        Object.assign(entry, chosen, { noting: false });
+        renderEntry();
+        renderAmount();
+        $('entry-parts').focus({ preventScroll: true });
+      }
+    });
   }
 
   function press(key) {
@@ -409,7 +431,7 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     let created;
     const done = apply(m, trip => {
       created = BudgetEngine.addExpense(trip, {
-        amount: AmountInput.valueOf(m.text), currency: m.currency, category: category.stored, date: m.date, label: m.label
+        amount: AmountInput.valueOf(m.text), currency: m.currency, category: category.stored, date: m.date, label: m.label, paidBy: m.paidBy, for: m.for
       });
     });
     if (!done) return;
@@ -459,6 +481,7 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     if (m.category !== m.initial.category) updates.category = BudgetView.categoryByKey(m.category).stored;
     if (m.date !== m.initial.date) updates.date = m.date;
     if (m.label.trim() !== m.initial.label.trim()) updates.label = m.label;
+    if (m.paidBy && (m.paidBy !== m.initial.paidBy || [...m.for].sort().join() !== [...m.initial.for].sort().join())) Object.assign(updates, { paidBy: m.paidBy, for: m.for });
     if (Object.keys(updates).length === 0) { entryDialog.close(); return; }
     if (!apply(m, trip => BudgetEngine.updateExpense(trip, m.id, updates))) return;
     render();
@@ -611,6 +634,9 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     currency: nextCurrency,
     'pick-day': openDay,
     note: toggleNote,
+    parts: changeParts,
+    split: split.open,
+    'split-hide': () => split.hide('split'),
     category: touchCategory,
     delete: deleteExpense,
     save: () => ({ edit: saveEdit, budget: saveBudget, rate: saveRate })[entry?.mode]?.(),
@@ -619,7 +645,7 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     day: chooseDay,
     close: (_, el) => el.closest('dialog').close()
   };
-  const NEEDS_ENTRY = new Set(['key', 'currency', 'note', 'pick-day', 'category', 'delete', 'save', 'sync-rates', 'month', 'day']);
+  const NEEDS_ENTRY = new Set(['key', 'currency', 'note', 'parts', 'pick-day', 'category', 'delete', 'save', 'sync-rates', 'month', 'day']);
 
   function onClick(event) {
     const el = event.target.closest('[data-act]');
@@ -635,9 +661,9 @@ export function createBudgetScreen({ getTrip, isReadOnly, save, showBudgetTab, t
     // Fermée sans enregistrer : le montant est retrouvé à la réouverture
     if (entry && !entryDialog.open) {
       readLabel();
-      const { mode, tripId, text, currency, date, dateChosen, named, label } = entry;
+      const { mode, tripId, text, currency, date, dateChosen, named, label, paidBy, for: ids } = entry;
       if (mode === 'new' && !named && (AmountInput.valueOf(text) || label)) {
-        drafts.set(tripId, { text, currency, label, ...(dateChosen ? { date, dateChosen } : {}) });
+        drafts.set(tripId, { text, currency, label, ...(paidBy ? { paidBy, for: ids } : {}), ...(dateChosen ? { date, dateChosen } : {}) });
       }
       entry = null;
     }

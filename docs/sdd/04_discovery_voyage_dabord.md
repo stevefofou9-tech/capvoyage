@@ -107,7 +107,7 @@ Décision proposée : ne le construire qu'après un voyage fait avec la nouvelle
 | **3. Accueil et bilan** | Mes voyages, synthèse annuelle, reprise du voyage au Cameroun, aide « Installer sur iPhone » (voir §7) | M | Le bilan 2026 est exact à partir des données existantes |
 | **4. Programme allégé** | Calé et envies, fin des blocs, fin de l'onglet Contacts et de l'export `.ics` | M | Première activité visible sans défiler ; aucun contact existant perdu |
 | **5. Qui a payé** | Prénoms, payeur, parts égales, solde entre voyageurs | M | Un week-end à quatre se solde sans autre application |
-| **6. Capture et ticket** | Partage d'une capture bancaire ou photo d'un ticket, liste proposée puis validée | M | À confirmer après un voyage avec la nouvelle saisie |
+| **6. Capture et ticket** (**abandonné** le 31/12/2026) | Partage d'une capture bancaire ou photo d'un ticket, liste proposée puis validée | M | À confirmer après un voyage avec la nouvelle saisie |
 | **7. Voyager à plusieurs** | Inviter un autre compte dans un voyage (exemple : son conjoint), chacun sur son téléphone. Périmètre à arbitrer, voir ci-dessous | L | À définir avec les arbitrages |
 
 **Avant le lot 1 : le design system v3**, dans une conversation dédiée ([brief](05_brief_design_system_v3.md)). Les lots 1 à 4 l'attendent ; le lot 0 non.
@@ -115,6 +115,8 @@ Décision proposée : ne le construire qu'après un voyage fait avec la nouvelle
 Ordre : le lot 0 part tout de suite, il ne dépend d'aucun choix. Le lot 1 passe avant l'accueil parce que c'est l'usage quotidien. À la fin du lot 3, l'application convient déjà à un voyage en Europe.
 
 ### Lot 7 : à arbitrer avant toute spécification
+
+> **Spécifié avec le lot 5 le 31/12/2026** : [« Qui a payé » et « Voyager à plusieurs »](10_spec_a_plusieurs.md). Les questions ci-dessous y ont une réponse.
 
 Demande du 31/12/2026, notée pour plus tard. Les comptes existent déjà (connexion par code) ; ce qui manque, c'est qu'un voyage puisse appartenir à plusieurs comptes. Le lien de partage actuel reste en lecture seule et sans compte.
 
@@ -151,7 +153,7 @@ Demande du 31/12/2026, notée pour plus tard. Les comptes existent déjà (conne
 | Q3 | L'onglet Contacts disparaît, les prénoms restent |
 | Q4 | « Qui a payé » : oui, dans un lot à part (lot 5) |
 | Q5 | Téléphone de référence : **Android** |
-| Q6 | Scan : la capture bancaire d'abord, le ticket ensuite, au lot 6 |
+| Q6 | Scan : la capture bancaire d'abord, le ticket ensuite, au lot 6. **Abandonné le 31/12/2026** |
 
 ## 9. Règle de travail : aucun code avant la spécification
 

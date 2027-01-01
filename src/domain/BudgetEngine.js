@@ -60,6 +60,14 @@ export class BudgetEngine {
     return Number(value.toFixed(BudgetEngine.decimalsOf(code)));
   }
 
+  /** Payeur et parts (REQ-9.2) : des voyageurs connus, au moins une part. Vide si le voyage ne les suit pas. */
+  static checkParts(trip, { paidBy, for: ids }) {
+    if (paidBy === undefined && ids === undefined) return {};
+    const known = id => (trip.travelers || []).some(t => t.id === id);
+    if (!known(paidBy) || !Array.isArray(ids) || !ids.length || !ids.every(known)) throw new Error('Choisis qui a payé, et pour qui');
+    return { paidBy, for: [...new Set(ids)] };
+  }
+
   /** Montant d'une dépense, arrondi à sa devise. Refusé s'il ne vaut plus rien une fois arrondi. */
   static checkAmount(amount, code) {
     const value = Number(amount);
@@ -163,9 +171,12 @@ export class BudgetEngine {
     currency = BudgetEngine.getDestinationCurrency(trip),
     category = 'Autre',
     date,
-    activityId = null
+    activityId = null,
+    paidBy,
+    for: ids
   }) {
     const currCode = currency.toUpperCase();
+    const parts = BudgetEngine.checkParts(trip, { paidBy, for: ids });
     const numericAmount = BudgetEngine.checkAmount(amount, currCode);
     BudgetEngine.ensureCurrency(trip, currCode);
     BudgetEngine.normalize(trip);
@@ -188,6 +199,7 @@ export class BudgetEngine {
       category: VALID_EXPENSE_CATEGORIES.includes(category) ? category : 'Autre',
       date: date || new Date().toISOString().split('T')[0],
       activityId: activityId || null,
+      ...parts,
       createdAt: new Date().toISOString()
     };
 
@@ -208,7 +220,9 @@ export class BudgetEngine {
     // Tout est vérifié avant la première écriture : une modification refusée ne laisse rien à moitié changé
     const currency = (updates.currency ?? expense.currency).toUpperCase();
     const amount = updates.amount === undefined ? expense.amount : BudgetEngine.checkAmount(updates.amount, currency);
+    const parts = BudgetEngine.checkParts(trip, updates);
     if (updates.currency !== undefined) BudgetEngine.ensureCurrency(trip, currency);
+    Object.assign(expense, parts);
     expense.currency = currency;
     expense.amount = amount;
 
