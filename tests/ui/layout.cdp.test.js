@@ -176,6 +176,30 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
     await closeSheets(page);
   }
 
+  // « Qui a payé » (REQ-9.1 à 9.3) : prénoms et montants longs, cinq personnes, un remboursement
+  async function checkSplit(page, check) {
+    await page.evaluate(`(() => { const all = JSON.parse(localStorage.getItem('capvoyage_demo_trips_v1')); const trip = all['trip-cameroun-seed'];
+      trip.split = true; trip.party = 'famille';
+      trip.travelers = [{ id: 'owner', name: 'Steve' }, ...['Marie-Bernadette Nkoulou-Mbarga', 'Léa', 'Tom', 'Jean-Baptiste'].map((name, i) => ({ id: 't' + i, name }))];
+      trip.expenses.forEach((e, i) => { e.paidBy = i % 2 ? 't0' : 'owner'; e.for = i % 3 ? ['owner', 't0', 't1'] : trip.travelers.map(t => t.id); });
+      trip.settlements = [{ id: 's1', from: 't0', to: 't3', amount: 12345.67, currency: 'EUR', date: '2026-11-03' }];
+      localStorage.setItem('capvoyage_demo_trips_v1', JSON.stringify(all)); return true; })()`);
+    await page.goto(page.home);
+    await openFirstTrip(page);
+    await goTab(page, 'tab-budget'); await check('Budget partagé');
+    const open = async (selector, label) => { await click(page, selector); await sleep(400); await check(label); };
+    await open('#budget-split [data-act="split"]', 'Qui a payé');
+    await open('#dialog-split [data-act="traveler"][data-v="t0"]', 'Voyageur'); await click(page, '#dialog-traveler [data-act="close"]'); await sleep(400);
+    await open('#dialog-split [data-act="unsettle"]', 'Choix'); await closeSheets(page);
+    await click(page, '#btn-add-expense'); await sleep(400);
+    await page.evaluate(`document.querySelector('#entry-parts').click(); true`); await sleep(400);
+    await click(page, '#dialog-parts [data-act="payer"][data-v="t0"]'); await click(page, '#dialog-parts [data-act="person"][data-v="t2"]'); await check('Payeur et parts');
+    await click(page, '#dialog-parts [data-act="done"]'); await sleep(400); await check('Nouvelle dépense partagée');
+    await closeSheets(page);
+    await click(page, '#btn-trip-settings'); await sleep(400); await check('Réglages, voyage partagé');
+    await open('#dialog-trip [data-act="people"]', 'Avec qui, cinq voyageurs'); await closeSheets(page);
+  }
+
   // Hors d'un voyage : accueil, année, création, page des visiteurs, connexion
   async function checkOutside(page, check, { patient = 700 } = {}) {
     const go = async (selector, label) => { await click(page, selector); await sleep(patient); await check(label); };
@@ -221,6 +245,8 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
     };
     await checkBudget(page, check);
     await checkTrip(page, check);
+    await checkSplit(page, check);
+    await page.evaluate(`document.documentElement.style.fontSize = '32px'; true`);
     await checkOutside(page, check);
     assert.deepEqual(problems, []);
   });
@@ -241,6 +267,7 @@ describe('Suite Mise en page (TC-LAY, Chrome headless via CDP)', { skip: chromeP
       await checkTrip(page, check);
       await checkStates(page, check);
       await closeSheets(page);
+      await checkSplit(page, check);
 
       await checkOutside(page, check);
 

@@ -82,7 +82,7 @@ describe('Voyage dans le navigateur (TC-CAP, Chrome headless via CDP)', { skip: 
     assert.doesNotMatch(plan, /Concert annulé/);
     await tab(page, 'budget');
     await tap(page, '#btn-trip-settings');
-    assert.match(await text(page, '#dialog-trip'), /Douala, Kribi[\s\S]*3 personnes[\s\S]*900 €/);
+    assert.match(await text(page, '#dialog-trip'), /Douala, Kribi[\s\S]*3 contacts[\s\S]*900 €/);
     await tap(page, '#dialog-trip [data-act="stages"]');
     assert.match(await text(page, '#dialog-stages'), /Douala[\s\S]*3 jours[\s\S]*Kribi[\s\S]*5 jours/);
     await tap(page, '#dialog-stages [data-act="close"]');

@@ -6,6 +6,7 @@
 import { BudgetView } from '../domain/BudgetView.js';
 import { ContactService } from '../domain/ContactService.js';
 import { GeographyData } from '../domain/GeographyData.js';
+import { Split } from '../domain/Split.js';
 import { NowService } from '../domain/NowService.js';
 import { TripDates } from '../domain/TripDates.js';
 import { icon } from './icons.js';
@@ -13,14 +14,21 @@ import { askDate, askText, chevron, createSheet, esc, plainDisc, plural, rowHtml
 
 export const PARTY = { seul: 'En solo', deux: 'À deux', amis: 'Entre amis', famille: 'En famille' };
 
+/** « , avec Léa » si le voyage est partagé, sinon « , à deux ». */
+export function companyOf(trip) {
+  const text = Split.together(trip) || PARTY[trip.party]?.toLowerCase();
+  return text ? `, ${text}` : '';
+}
+
 /**
  * @param {object} deps  getTrip, isReadOnly, change, undoable : voir prepare.js
  * @param {(trip: object) => number} deps.colorOf  couleur du voyage, la même que sur l'accueil
  * @param {() => boolean} deps.isAuthenticated
  * @param {() => string[]|null} deps.sharedSections  sections visibles par un lien de partage
- * @param {{ leave, openBudget, openShare, openHistory, deleteTrip }} deps.go  ce que d'autres écrans savent faire
+ * @param {object} deps.split  « Qui a payé », voyageurs, invitation : voir split.js
+ * @param {{ leave, openBudget, openShare, openHistory, deleteTrip, quitTrip }} deps.go  ce que d'autres écrans savent faire
  */
-export function createTripScreen({ getTrip, colorOf, isReadOnly, isAuthenticated, sharedSections, change, undoable, go }) {
+export function createTripScreen({ getTrip, colorOf, isReadOnly, isAuthenticated, sharedSections, change, undoable, split, go }) {
   const header = document.getElementById('trip-header');
   const today = () => NowService.getCurrentDay(getTrip(), new Date()).todayStr;
 
@@ -30,7 +38,7 @@ export function createTripScreen({ getTrip, colorOf, isReadOnly, isAuthenticated
     const name = TripDates.nameOf(trip);
     document.getElementById('trip-name').textContent = name;
     document.getElementById('trip-progress').textContent = TripDates.progress(trip, today());
-    document.getElementById('trip-party').textContent = PARTY[trip.party] ? `, ${PARTY[trip.party].toLowerCase()}` : '';
+    document.getElementById('trip-party').textContent = companyOf(trip);
     const app = document.getElementById('view-app');
     app.className = `${app.className.replace(/\s*\btc-\d\b/g, '')} tc-${colorOf(trip)}`;
     const button = document.getElementById('btn-trip-settings');
@@ -39,6 +47,7 @@ export function createTripScreen({ getTrip, colorOf, isReadOnly, isAuthenticated
     if (stages.isOpen) drawStages();
     if (people.isOpen) drawPeople();
     if (contact.isOpen) drawContact();
+    split.render();
   }
 
   // ---------- Réglages ----------
@@ -50,6 +59,8 @@ export function createTripScreen({ getTrip, colorOf, isReadOnly, isAuthenticated
       stages: () => drawStages(true),
       people: openPeople,
       budget: () => { settings.close(); go.openBudget(); },
+      split: () => { settings.close(); split.open(); },
+      quit: () => { settings.close(); go.quitTrip(); },
       share: () => { settings.close(); go.openShare(); },
       history: () => { settings.close(); go.openHistory(); },
       delete: () => { settings.close(); go.deleteTrip(); }
@@ -60,18 +71,22 @@ export function createTripScreen({ getTrip, colorOf, isReadOnly, isAuthenticated
     const trip = getTrip();
     const cities = TripDates.cities(trip);
     const persons = (trip.contacts || []).filter(c => !c.archived).length;
+    const mine = Split.me(trip) === Split.OWNER;
+    const party = Split.together(trip) || PARTY[trip.party];
     const row = (act, name, title, value) => rowHtml({ act, lead: plainDisc(name), title, small: [esc(value)], end: chevron() });
     settings[opening ? 'open' : 'draw'](`
       <h2 class="c-title">${esc(TripDates.nameOf(trip))}</h2>
       <ul class="c-list">
         ${row('dates', 'calendar', 'Dates', TripDates.span(trip.startDate, trip.endDate, today()))}
         ${row('stages', 'route', 'Étapes', cities.length ? cities.join(', ') : 'Aucune ville')}
-        ${row('people', 'users', 'Avec qui', [PARTY[trip.party], persons ? plural(persons, 'personne') : ''].filter(Boolean).join(', ') || 'À préciser')}
+        ${row('people', 'users', 'Avec qui', [party, persons ? plural(persons, 'contact') : ''].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()) || 'À préciser')}
         ${row('budget', 'wallet', 'Budget', trip.totalBudget > 0 ? BudgetView.money(trip.totalBudget, trip.baseCurrency) : 'Pas fixé')}
-        ${isAuthenticated() ? row('share', 'link', 'Partager', trip.sharing?.enabled ? 'Lien actif, en lecture seule' : 'Lien désactivé') : ''}
+        ${row('split', 'coins', 'Qui a payé', split.settingText(trip))}
+        ${isAuthenticated() && mine ? row('share', 'link', 'Partager', trip.sharing?.enabled ? 'Lien actif, en lecture seule' : 'Lien désactivé') : ''}
         ${isAuthenticated() ? row('history', 'undo', 'Versions précédentes', 'Revenir à une copie enregistrée') : ''}
       </ul>
-      <button type="button" class="c-btn is-danger" id="btn-delete-trip" data-act="delete">${icon('trash', 24)}Supprimer le voyage</button>`, 'Réglages du voyage');
+      ${mine ? `<button type="button" class="c-btn is-danger" id="btn-delete-trip" data-act="delete">${icon('trash', 24)}Supprimer le voyage</button>`
+    : `<button type="button" class="c-btn is-danger" id="btn-quit-trip" data-act="quit">${icon('logout', 24)}Quitter le voyage</button>`}`, 'Réglages du voyage');
   }
 
   function askDates() {
@@ -137,6 +152,8 @@ export function createTripScreen({ getTrip, colorOf, isReadOnly, isAuthenticated
     id: 'dialog-people', page: 'Avec qui',
     actions: {
       open: openContact,
+      traveler: split.openTraveler,
+      invite: () => split.invite(),
       party: value => {
         const before = getTrip().party;
         change(t => { if (t.party === value) delete t.party; else t.party = value; });
@@ -166,8 +183,8 @@ export function createTripScreen({ getTrip, colorOf, isReadOnly, isAuthenticated
       small: [esc([c.relationship === 'Autre' ? '' : c.relationship, c.city].filter(Boolean).join(', ')), esc(c.notes)], end: chevron()
     });
     people[opening ? 'open' : 'draw'](`
-      ${mine ? `<div class="c-chips is-wrap" role="group" aria-label="Avec qui">${Object.entries(PARTY).map(([k, l]) => `<button type="button" class="c-chip" data-act="party" data-v="${k}" aria-pressed="${trip.party === k}">${l}</button>`).join('')}</div>` : ''}
-      <ul class="c-list">${active.map(row).join('')}${mine ? rowHtml({ act: 'add', lead: plainDisc('plus'), title: "Ajouter quelqu'un" }) : ''}</ul>
+      ${mine ? `<div class="c-chips is-wrap" role="group" aria-label="Avec qui">${Object.entries(PARTY).map(([k, l]) => `<button type="button" class="c-chip" data-act="party" data-v="${k}" aria-pressed="${trip.party === k}">${l}</button>`).join('')}</div>${split.peopleHtml(trip)}<h3 class="c-h2">Contacts</h3>` : ''}
+      <ul class="c-list">${active.map(row).join('')}${mine ? rowHtml({ act: 'add', lead: plainDisc('plus'), title: 'Ajouter un contact' }) : ''}</ul>
       ${!all.length && !mine ? '<div class="c-empty"><b>Personne pour le moment</b></div>' : ''}
       ${archived.length ? `<details class="c-fold"><summary>Archivés<small>${archived.length}</small></summary><ul class="c-list">${archived.map(row).join('')}</ul></details>` : ''}`, 'Avec qui');
     people.subtitle(TripDates.nameOf(trip));

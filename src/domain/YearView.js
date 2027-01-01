@@ -4,6 +4,7 @@
 // ==========================================================================
 
 import { BudgetView } from './BudgetView.js';
+import { Split } from './Split.js';
 import { TripDates } from './TripDates.js';
 
 const COLORS = 7;
@@ -52,7 +53,7 @@ export class YearView {
   }
 
   /**
-   * Une année en euros. Un voyage compte dans l'année de son départ, au taux qu'il porte.
+   * Une année en euros. « Qui a payé » actif : seule ma part compte (REQ-9.3). Un voyage compte dans l'année de son départ, au taux qu'il porte.
    * skipped : dépenses dont la devise n'a pas pu être convertie, comptées 0.
    */
   static summary(trips, year, today) {
@@ -63,8 +64,9 @@ export class YearView {
       const rate = rateOf(trip);
       let spent = 0;
       for (const e of trip.expenses) {
-        const amount = rate ? (Number(e.convertedBaseAmount) || 0) / rate : 0;
-        if (!amount && Number(e.amount)) skipped++;
+        const amount = rate ? Split.myShare(trip, e) / rate : 0;
+        if (!(rate && Number(e.convertedBaseAmount)) && Number(e.amount)) skipped++;
+        if (!amount) continue;
         spent += amount;
         const { key, label } = BudgetView.categoryOf(e);
         groups.set(key, { key, label, amount: (groups.get(key)?.amount || 0) + amount });

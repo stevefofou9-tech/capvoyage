@@ -262,6 +262,20 @@ export function calendarHtml({ month, from, to, stay = [], min, max, today }) {
 // Trois questions courantes : un texte, une date (ou une période), une heure
 // ==========================================================================
 
+let choiceSheet = null;
+let choiceAsk = null;
+
+/** @param {object} ask  { title, text, choices: [{ label, soft, danger, run }] }  Fermer sans choisir ne fait rien. */
+export function askChoice(ask) {
+  choiceSheet ??= createSheet({
+    id: 'dialog-choice',
+    actions: { choose: v => { const { run } = choiceAsk.choices[Number(v)]; ignoreGhostTap(); choiceSheet.close(); run(); } }
+  });
+  choiceAsk = ask;
+  choiceSheet.open(`<h2 class="c-title">${esc(ask.title)}</h2>${ask.text ? `<p class="c-sub c-center">${esc(ask.text)}</p>` : ''}
+    ${ask.choices.map((c, i) => `<button type="button" class="c-btn ${c.danger ? 'is-danger' : c.soft ? 'is-soft' : ''}" data-act="choose" data-v="${i}">${esc(c.label)}</button>`).join('')}`, ask.title);
+}
+
 let textSheet = null;
 let textAsk = null;
 

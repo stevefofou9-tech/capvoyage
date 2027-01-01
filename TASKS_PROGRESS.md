@@ -354,3 +354,13 @@ pie title Répartition de l'avancement des phases
 - [x] **Validation** des décisions D1 à D5 (message : carte blanche).
 - [x] **Publication v2.7** : envies, feuille de tâche, note de dépense, genres multiples, messages.
 - [ ] **Recette** sur Android : REC-43 à REC-47.
+
+---
+
+### Phase 23 : Qui a payé, et voyage à plusieurs (🟡 Mise en ligne le 01/01/2027, recette à faire)
+- [x] **Spécification** : [`docs/sdd/10_spec_a_plusieurs.md`](docs/sdd/10_spec_a_plusieurs.md), ADR-014, PRD module 12, module de test 31.
+- [x] **Qui a payé** : payeur et parts par dépense, soldes, remboursements, ta part dans « Mon année ».
+- [x] **À plusieurs** : invitation par lien, membres, fusion des modifications simultanées, départ.
+- [x] **Abandonné** : capture bancaire et ticket (lot 6).
+- [x] **Validation** des choix E1 à E5.
+- [ ] **Recette** à deux téléphones : REC-48 à REC-51.

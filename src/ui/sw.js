@@ -12,7 +12,7 @@
 //   pour gérer la mise à jour elles-mêmes sont rechargées une fois.
 
 const CACHE_PREFIX = 'capvoyage-cache-';
-const CACHE_NAME = CACHE_PREFIX + 'v17';
+const CACHE_NAME = CACHE_PREFIX + 'v18';
 const PING_TIMEOUT_MS = 1500;
 const ASSETS_TO_CACHE = [
   '/',
@@ -29,6 +29,8 @@ const ASSETS_TO_CACHE = [
   '/trip.js',
   '/prepare.js',
   '/plan.js',
+  '/split.js',
+  '/invite.js',
   '/manifest.webmanifest',
   '/fonts/onest-v11-latin.woff2',
   '/domain/TripService.js',
@@ -44,6 +46,8 @@ const ASSETS_TO_CACHE = [
   '/domain/GeographyData.js',
   '/domain/DestinationRules.js',
   '/domain/SyncQueue.js',
+  '/domain/TripMerge.js',
+  '/domain/Split.js',
   '/domain/VersionSummary.js',
   '/domain/NowService.js',
   '/domain/TripDates.js',

@@ -11,6 +11,7 @@ import { TripStore } from '../domain/TripStore.js';
 import { AuthService } from '../domain/AuthService.js';
 import { PrepareView } from '../domain/PrepareView.js';
 import { DestinationRules } from '../domain/DestinationRules.js';
+import { Split } from '../domain/Split.js';
 import { SyncQueue, SyncStatus } from '../domain/SyncQueue.js';
 import { NowService, getLocalDateTime } from '../domain/NowService.js';
 import { summarizeVersion } from '../domain/VersionSummary.js';
@@ -21,9 +22,11 @@ import { createBudgetScreen } from './budget.js';
 import { createCreateScreen } from './create.js';
 import { dialHtml, morph } from './dial.js';
 import { createHomeScreen } from './home.js';
+import { createInviteScreen, keepInvite } from './invite.js';
 import { createPlanScreen } from './plan.js';
 import { createPrepareScreen } from './prepare.js';
-import { bringToFront, clearPages, esc, historySettled, openDialog, plural, popPage, pushPage, setupSheet, startHistory } from './sheet.js';
+import { createSplitScreen } from './split.js';
+import { askChoice, bringToFront, clearPages, esc, historySettled, openDialog, plural, popPage, pushPage, setupSheet, startHistory } from './sheet.js';
 import { createTripScreen } from './trip.js';
 
 const SESSION_KEY = 'capvoyage_session';
@@ -31,13 +34,15 @@ const PASSPORTS_KEY = 'capvoyage_passports';
 const LAST_EMAIL_KEY = 'capvoyage_last_email';
 const OPEN_TRIP_KEY = 'capvoyage_open_trip'; // sessionStorage : un rechargement rouvre le même voyage
 const DEMO_TRIP_ID = 'trip-cameroun-seed';
-const APP_VERSION = '3.0';
+const APP_VERSION = '3.1';
 // Build du code réellement chargé (app.js?v=...). Le demander au serveur ferait croire à un code
 // périmé, restauré par iOS, qu'il est à jour.
 const RUNNING_BUILD = new URL(import.meta.url).searchParams.get('v');
 const RELOADED_FOR_KEY = 'capvoyage_reloaded_for';
 const UPDATE_CHECK_MS = 30 * 60 * 1000;
 const SYNC_RETRY_MS = 30000;
+const NEWS_MS = 20000;         // voyage partagé ouvert : ce que l'autre a changé (REQ-9.8)
+const SERVER_FIELDS = ['version', 'sharing', 'me', 'members', 'invited'];
 const UNDO_MS = 6000;
 const ENTER_MS = 700;
 
@@ -147,6 +152,7 @@ function hydrateIcons(root = document) {
 
 async function initApp() {
   state.reopen = sessionStorage.getItem(OPEN_TRIP_KEY);
+  keepInvite();
   hydrateIcons();
   setupEventListeners();
   initSyncQueue();
@@ -189,6 +195,7 @@ async function initApp() {
   // 3. Les voyages, ou la page des visiteurs
   if (state.session) enterHome();
   else show('visitor');
+  screens.invite.open();
 
   // 4. Enregistrement PWA (Service Worker)
   registerServiceWorker();
@@ -293,7 +300,7 @@ function isIdleForReload() {
   const active = document.activeElement;
   const typing = active && ['INPUT', 'TEXTAREA', 'SELECT'].includes(active.tagName);
   const pending = state.syncQueue && state.syncQueue.getStatus() === SyncStatus.PENDING;
-  const asking = ['create', 'login'].includes(state.view);
+  const asking = ['create', 'login', 'invite'].includes(state.view);
   return !document.querySelector('dialog[open]') && !typing && !pending && !asking;
 }
 
@@ -326,7 +333,7 @@ async function hardRefresh() {
 // PASSER D'UN ÉCRAN À L'AUTRE
 // ==========================================================================
 
-const VIEWS = ['visitor', 'home', 'year', 'create', 'login', 'app'];
+const VIEWS = ['visitor', 'home', 'year', 'create', 'login', 'invite', 'app'];
 const renderers = { home: () => screens.home.render(), year: () => screens.home.renderYear(), app: () => renderAll() };
 
 function show(name) {
@@ -404,9 +411,9 @@ function authHeaders(extra = {}) {
 /** Appel au serveur : renvoie la réponse, ou lève l'erreur telle qu'elle peut s'afficher. */
 async function callApi(method, url, body) {
   const res = await fetch(url, { method, headers: authHeaders(body ? { 'Content-Type': 'application/json' } : {}), body: body && JSON.stringify(body) })
-    .catch(() => { throw new Error('Pas de réseau : réessaie une fois en ligne.'); });
+    .catch(() => { throw Object.assign(new Error('Pas de réseau : réessaie une fois en ligne.'), { offline: true }); });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `Erreur ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(data.error || `Erreur ${res.status}`), { status: res.status, left: data.left });
   return data;
 }
 
@@ -480,32 +487,30 @@ function initSyncQueue() {
       const res = await fetch('/api/trip', {
         method: 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ trip, baseVersion })
+        body: JSON.stringify({ trip, baseVersion, merge: true })
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 409) return { status: 'conflict', trip: data.trip };
       if (res.status === 401) throw new SessionExpiredError(data.error);
       if (res.status === 410) return { status: 'gone' };
+      if (data.left) return { status: 'left' };
       // Refus définitif (voyage d'une autre personne, contenu invalide) : ne pas bloquer les autres envois
       if (!res.ok) throw Object.assign(new Error(data.error || `HTTP ${res.status}`), { refused: res.status >= 400 && res.status < 500 && res.status !== 429 });
-      return { status: 'ok', trip: data.trip };
+      return { status: 'ok', trip: data.trip, merged: data.merged };
     },
     onStatus: renderSyncIndicator,
     onError: (err) => {
       if (err instanceof SessionExpiredError) handleSessionExpired();
       else if (err.refused) say(`Ce voyage reste sur ton téléphone, le compte l'a refusé : ${err.message}`, { type: 'warning', duration: 10000 });
     },
-    onSaved: (serverTrip) => {
-      const trip = stores.account.get(serverTrip.id);
-      if (trip) keep(Object.assign(trip, { version: serverTrip.version, sharing: serverTrip.sharing }));
+    onSaved: (serverTrip, merged) => {
+      const trip = merged || stores.account.get(serverTrip.id);
+      if (!trip) return;
+      keep(withServerFields(trip, serverTrip));
+      if (merged) renderCurrent();
     },
-    onGone: (tripId) => {
-      say('Ce voyage a été supprimé sur un autre appareil. Tu peux le récupérer en bas de tes voyages.', { duration: 10000 });
-      state.writes++;
-      stores.account.remove(tripId);
-      if (state.trip?.id === tripId) leaveTrip();
-      refreshTrips();
-    },
+    onGone: dropGone,
+    onLeft: dropLeft,
     onConflict: (serverTrip) => {
       keep(serverTrip);
       renderCurrent();
@@ -525,6 +530,99 @@ function initSyncQueue() {
   });
   setupVersionDialogs();
   renderSyncIndicator(state.syncQueue.getStatus());
+}
+
+function withServerFields(trip, serverTrip) {
+  for (const key of SERVER_FIELDS) {
+    if (serverTrip[key] === undefined) delete trip[key];
+    else trip[key] = serverTrip[key];
+  }
+  return trip;
+}
+
+function dropTrip(tripId) {
+  state.writes++;
+  stores.account.remove(tripId);
+  if (state.trip?.id === tripId) { closeDialogs(); leaveTrip(); }
+  refreshTrips();
+}
+
+function dropGone(tripId) {
+  const shared = stores.account.get(tripId)?.me && stores.account.get(tripId).me !== Split.OWNER;
+  say(shared ? 'Ce voyage a été supprimé par la personne qui l’a créé.' : 'Ce voyage a été supprimé sur un autre appareil. Tu peux le récupérer en bas de tes voyages.', { duration: 10000 });
+  dropTrip(tripId);
+}
+
+function dropLeft(tripId) {
+  say('Ce voyage n’est plus partagé avec toi.', { duration: 10000 });
+  dropTrip(tripId);
+}
+
+const closeDialogs = () => document.querySelectorAll('dialog[open]').forEach(d => d.close());
+
+// --------------------------------------------------------------------------
+// Voyage partagé (ADR-014)
+// --------------------------------------------------------------------------
+
+/** La copie du serveur remplace celle du téléphone. Des changements pas encore envoyés gardent la leur. */
+function takeServer(serverTrip) {
+  const waiting = state.syncQueue.hasPending(serverTrip.id) && stores.account.get(serverTrip.id);
+  const trip = waiting ? withServerFields(waiting, { ...serverTrip, version: waiting.version }) : serverTrip;
+  state.writes++;
+  stores.account.put(trip);
+  if (state.trip?.id === trip.id) state.trip = trip;
+  renderCurrent();
+}
+
+/** Envoie tout, ou dit pourquoi ce n'est pas possible. */
+async function sendAll() {
+  await flushSync();
+  if (state.trip && state.syncQueue.hasPending(state.trip.id)) throw new Error('Pas de réseau : réessaie une fois en ligne.');
+}
+
+/** Voyage partagé, ouvert et visible : relit ce que les autres ont changé. */
+async function checkNews() {
+  const { trip, writes } = state;
+  if (state.view !== 'app' || !trip || !(trip.members || trip.invited) || !isAuthenticated() || document.hidden || !navigator.onLine) return;
+  if (state.syncQueue.hasPending(trip.id) || state.syncQueue.getConflict(trip.id)) return;
+  const query = new URLSearchParams({ tripId: trip.id, version: trip.version, members: (trip.members || []).join() });
+  try {
+    const news = await callApi('GET', `/api/trip/news?${query}`);
+    // Une modification faite pendant la lecture passe d'abord
+    if (news.trip && writes === state.writes && state.trip?.id === trip.id) takeServer(news.trip);
+  } catch (err) {
+    if (state.trip?.id !== trip.id) return;
+    if (err.status === 401) handleSessionExpired();
+    else if (err.status === 410) dropGone(trip.id);
+    else if (err.left) dropLeft(trip.id);
+  }
+}
+
+function joinedTrip(trip) {
+  state.writes++;
+  stores.account.put(trip);
+  clearPages();
+  show('home');
+  openTrip(trip.id);
+  say(`Tu fais partie du voyage, ${Split.together(trip)}`, { type: 'success' });
+}
+
+async function quitCurrentTrip() {
+  const { id } = state.trip;
+  const name = TripDates.nameOf(state.trip);
+  askChoice({
+    title: `Quitter ${name} ?`,
+    text: 'Le voyage disparaît de ton téléphone. Tes dépenses restent dans les comptes. Pour revenir, il faudra une nouvelle invitation.',
+    choices: [{ label: 'Quitter le voyage', danger: true, run: async () => {
+      try {
+        await sendAll();
+        await callApi('POST', '/api/trip/leave', { tripId: id });
+      } catch (err) { say(err.message, { type: 'warning' }); return; }
+      state.syncQueue.forget(id);
+      dropTrip(id);
+      say(`Tu as quitté ${name}`);
+    } }]
+  });
 }
 
 async function flushSync() {
@@ -718,13 +816,15 @@ function saveTripData() {
 function createScreens() {
   const common = { getTrip: () => state.trip, isReadOnly: () => state.isReadOnly, change, undoable };
   const colorOf = trip => YearView.colors(store().list()).get(trip.id) ?? TripDates.colorIndex(trip);
-  screens.budget = createBudgetScreen({ ...common, save: saveTripData, showBudgetTab, toast: say });
+  const split = createSplitScreen({ ...common, isAuthenticated, toast: say, callApi, sendAll, takeServer, signUp: () => { clearPages(); screens.login.open(); } });
+  screens.budget = createBudgetScreen({ ...common, save: saveTripData, showBudgetTab, toast: say, split });
   screens.trip = createTripScreen({
     ...common,
     colorOf,
     isAuthenticated,
+    split,
     sharedSections: () => state.sharedSections,
-    go: { leave: leaveByButton, openBudget: () => screens.budget.openBudget(), openShare: openShareDialog, openHistory: openHistoryDialog, deleteTrip: deleteCurrentTrip }
+    go: { leave: leaveByButton, openBudget: () => screens.budget.openBudget(), openShare: openShareDialog, openHistory: openHistoryDialog, deleteTrip: askDeleteTrip, quitTrip: quitCurrentTrip }
   });
   screens.home = createHomeScreen({
     getTrips: () => store().list(),
@@ -746,7 +846,11 @@ function createScreens() {
   const leaveQuestions = () => show(state.session ? 'home' : 'visitor');
   screens.create = createCreateScreen({ getTrips: () => store().list(), show: () => show('create'), leave: leaveQuestions, onCreated: addTrip, toast: say });
   screens.login = createLoginScreen({ show: () => show('login'), leave: leaveQuestions, onSignedIn: signIn });
-  screens.prepare = createPrepareScreen({ ...common, getPassports, notePrice: named => screens.budget.openEntry(named) });
+  screens.invite = createInviteScreen({
+    show: () => show('invite'), leave: leaveQuestions, isAuthenticated, callApi, onJoined: joinedTrip,
+    signUp: () => { clearPages(); screens.login.open(); }
+  });
+  screens.prepare = createPrepareScreen({ ...common, split, getPassports, notePrice: named => screens.budget.openEntry(named) });
   screens.plan = createPlanScreen({ ...common, openContact: screens.trip.openContact });
 }
 
@@ -811,6 +915,9 @@ function setupEventListeners() {
       showToast('Connexion rétablie : modifications synchronisées', 'success');
     }
   });
+
+  setInterval(checkNews, NEWS_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNews(); });
 
   // Compte, partage, versions, conflit : le voile, la poignée et le retour les ferment
   document.querySelectorAll('#dialog-user-profile, #dialog-share, #dialog-history, #dialog-sync-conflict').forEach(dialog => {
@@ -889,6 +996,7 @@ async function signIn(data, typedEmail) {
   state.trip = null;
   clearPages();
   enterHome();
+  if (screens.invite.isWaiting()) { screens.invite.open(); return; }
   if (mine.length) say(`${plural(mine.length, 'voyage')} de ce téléphone ${mine.length > 1 ? 'sont' : 'est'} maintenant dans ton compte`, { duration: UNDO_MS });
 }
 
@@ -1046,6 +1154,17 @@ function openAccount() {
 function leaveByButton() {
   if (state.isReadOnly) window.location.assign(window.location.pathname);
   else popPage();
+}
+
+/** Un voyage partagé disparaît aussi pour les autres : on le dit avant. */
+function askDeleteTrip() {
+  const { trip } = state;
+  const company = Split.together(trip);
+  if (!company) { deleteCurrentTrip(); return; }
+  askChoice({
+    title: `Supprimer ${TripDates.nameOf(trip)} ?`, text: `Tu tiens ce voyage ${company} : il disparaît pour tout le monde. Tu peux le récupérer pendant 30 jours.`,
+    choices: [{ label: 'Supprimer pour tous', danger: true, run: deleteCurrentTrip }]
+  });
 }
 
 async function deleteCurrentTrip() {

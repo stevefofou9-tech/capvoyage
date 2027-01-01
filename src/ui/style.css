@@ -288,7 +288,6 @@ a.c-btn { text-decoration: none; }
 
 .c-check { display: grid; place-items: center; flex: none; width: var(--s8); height: var(--s8); margin-inline: calc((var(--disc) - var(--s8)) / 2); border-radius: 50%; border: var(--gap) solid var(--edge); color: transparent; transition: background var(--m-base), border-color var(--m-base); }
 [aria-pressed="true"] > .c-check, .c-check.is-on { background: var(--ok); border-color: var(--ok); color: var(--bg); }
-[aria-pressed="true"] > .c-main b { color: var(--ink-2); font-weight: var(--w-text); }
 .c-task { display: flex; align-items: center; gap: var(--s1); }
 .c-screen .c-task .c-tick { display: grid; place-items: center; flex: none; min-width: var(--h-md); min-height: var(--h-md); border-radius: 50%; }
 .c-list .c-task .c-row { flex: 1; min-width: 0; width: auto; margin-inline: 0 calc(-1 * var(--s3)); }
@@ -423,6 +422,12 @@ dialog:focus-visible { outline: none; } /* le focus d'ouverture n'est pas une ac
 .c-alert.is-calm { background: var(--surface); color: var(--ink-2); }
 .c-alert.is-calm .c-link { color: var(--action); text-decoration: none; }
 .c-alert.is-neg { background: var(--neg-soft); color: var(--neg); }
+/* Proposition qui se retire : une ligne calme, jamais une fenêtre */
+.c-screen .c-hint { margin: var(--s6) 0 0; padding-inline-end: var(--s1); }
+.c-hint b { display: block; color: var(--ink); }
+/* « Qui a payé » */
+.c-dialog .c-owed .c-btn { min-height: var(--h-md); }
+.c-dialog .c-link.c-quiet { display: flex; width: fit-content; margin: var(--s6) auto 0; color: var(--ink-2); }
 .c-alert .c-link { color: inherit; font-size: inherit; text-decoration: underline; text-underline-offset: var(--ring); }
 .app-content { margin-top: calc(-1 * (var(--h-head) + env(safe-area-inset-top, 0px))); padding-bottom: calc(var(--h-nav) + var(--s10) + env(safe-area-inset-bottom, 0px)); }
 .app-content > .c-alert { margin-inline: max(var(--s5), calc((100% - var(--col)) / 2)); }

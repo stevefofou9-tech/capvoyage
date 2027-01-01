@@ -264,7 +264,8 @@ export class TripService {
       view.totalBudget = trip.totalBudget;
       view.baseCurrency = trip.baseCurrency;
       view.currencies = JSON.parse(JSON.stringify(trip.currencies || []));
-      view.expenses = JSON.parse(JSON.stringify(trip.expenses || []));
+      // Qui a payé et pour qui reste entre voyageurs (REQ-9.2)
+      view.expenses = JSON.parse(JSON.stringify(trip.expenses || [])).map(({ paidBy, for: ids, ...expense }) => expense);
     }
     if (sections.contacts) {
       view.contacts = JSON.parse(JSON.stringify(trip.contacts || []));
